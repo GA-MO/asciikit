@@ -1,0 +1,200 @@
+---
+name: ascii
+description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally turning. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat", "วาดรูป ASCII", "ทำโลโก้เป็นตัวอักษร", "ภาพแรเงาด้วยตัวอักษร", art for a README, a terminal banner or a hero, in whatever language the request is written.
+---
+
+# ascii: shaded ASCII art from a scene
+
+You write one small TypeScript file that builds the subject from simple solids. The kit frames it, lights it with a point light, raymarches it and maps each cell to a character from ` .:-=+*#` with a grey for its brightness. You never place a camera, choose characters or draw text by hand: a renderer is exact and repeatable, typed art is neither.
+
+The kit lives next to this file. Call its folder `<skill>` below.
+
+- `lib/scene.ts`: everything a scene file imports (solids, combining, transforms, `Scene`).
+- `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
+- `scripts/check.ts`: draws a scene and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow, an empty picture. It does not see one part lost in another's shadow; the screenshot does.
+- `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-dark.png` and `<name>-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` for one).
+- `examples/`: 16 scenes, one file each (table at the end). Read the closest one before you write.
+
+Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a JPEG or WebP photo, need a browser.
+
+## Steps
+
+1. Read the request, in Thai or English. Name the one subject and the one cue that makes it recognisable (a cat: ears and tail; a cup: the handle; a house: the gable roof and the door). Check it against "What it can and cannot draw" below. If the request is out of scope, say so and offer the nearest thing it can draw.
+2. Pick the view and the light from the art direction table.
+3. Write the scene file (format below) in the user's project, for example `ascii/<name>.ts`. Copy the prompt as given into `prompt`.
+4. Render and read the printed art: `node <skill>/scripts/render.ts ascii/<name>.ts`. Files go to `ascii/out/`.
+5. Check: `node <skill>/scripts/check.ts ascii/<name>.ts`. Fix every warning unless you have a reason, then render again.
+6. Look at it the way the user will: `node <skill>/scripts/screenshot.ts ascii/out/<name>.html --scheme dark` (`light` when you rendered with `--bg light`), then open the PNG it prints. Ask yourself what a stranger who did not see the prompt would call it. If the answer is not the subject, change the view, the sizes or the tones and go back to step 4. A render can succeed and still be blank or unreadable, so never skip this.
+7. Deliver: paste the txt in a code block, and name the files written. Say which background they were made for.
+
+## The scene file
+
+```ts
+import { box, sphere, union, type Scene } from "<relative path to <skill>>/lib/scene.ts";
+
+export const prompt = "the request, copied as is";
+
+export const scene: Scene = {
+  parts: [union(sphere(1), box([1, 1, 1]).at(0, -1.2, 0))],
+  light: "upper-left",
+  edges: false,
+  tone: { ambient: 0.12 },
+};
+```
+
+- Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/ascii/lib/scene.ts"`). It works the same on Windows, macOS and Linux.
+- `parts` is a list of shapes drawn together. `light`, `edges` and `tone` are optional. `tone` keeps the picture's settings with the scene: any of `exposure`, `contrast`, `gamma`, `ambient`, `key` (ranges under Output). A flag given to `render.ts` overrides it.
+- A mistake (a negative size, a lowercase letter in `text3d`, a misspelt key) stops the render with a message that names the function, the argument and the value. Fix it and render again.
+- A photo is a different scene: `export const scene: Scene = { photo: "pear.png" }` (path relative to the scene file). See Photos.
+
+## Coordinates and units
+
+- x points right, y points up, z points toward the viewer.
+- The camera looks straight at the scene from the front, level with its middle, and never moves. Turn the subject instead.
+- Units are yours. The renderer frames the whole scene to fill about 88% of the picture, so `sphere(0.01)` and `sphere(500)` draw the same picture. Build the subject 2 to 4 units tall. Every size must be from 0.001 to 1000.
+- The picture is landscape, 1.425 times wider than tall. A wide subject fills it. A tall thin one comes out narrow; that is fine, or lean it a little.
+- Every solid is centred on the origin. Move it with `.at(x, y, z)`.
+
+## Solids
+
+| Call | Shape |
+|---|---|
+| `sphere(radius)` | ball |
+| `ellipsoid([rx, ry, rz])` | stretched ball. Bodies, heads, leaves, eggs |
+| `box([width, height, depth], round = 0)` | box with full side lengths; `round` rounds the edges, at most half the smallest side |
+| `cylinder(radius, height, round = 0)` | upright cylinder along y |
+| `cone(radius, height, topRadius = 0)` | upright cone, base at the bottom. A `topRadius` makes a cut cone (bucket, lamp shade, trunk) |
+| `capsule(from, to, radius, endRadius = radius)` | rounded rod between two points `[x, y, z]`, tapered with `endRadius`. Legs, arms, necks, tails, horns, handles, stems |
+| `torus(ringRadius, tubeRadius)` | ring lying flat, hole facing up. `.rotate(90, 0, 0)` stands it up facing you |
+| `wedge([width, height, depth])` | triangle (point at the top) pushed out along z. Gable roofs, fins, ears |
+| `pyramid(base, height)` | square pyramid |
+| `extrude(points, depth)` | any flat outline `[[x, y], ...]` (3 to 64 corners, in order, not crossing itself) pushed out along z. Logos, arrows, stars, signs. Cut holes with `subtract` |
+| `text3d(text, { size = 1, depth = 0.3 * size })` | heavy rounded capitals facing you, `size` = capital height. At most 12 characters from A to Z, 0 to 9, space and `. , ! ? - + : ' / ( ) #` |
+
+`text3d` has no lowercase and no Thai: write capitals, and if the user asks for Thai lettering, say the 3D letters are Latin only and offer the word in capitals or a picture of what it means.
+
+## Combining, moving, shading
+
+| Call | Result |
+|---|---|
+| `union(a, b, ...)` | all of them |
+| `smoothUnion(a, b, ..., radius)` | blended into one smooth form; `radius` about 0.1 to 0.3 |
+| `subtract(base, cutter, ...)` | `base` with the cutters carved out |
+| `intersect(a, b, ...)` | only where all overlap |
+| `.at(x, y, z)` | move |
+| `.rotate(x, y, z)` | turn by degrees about x, then y, then z, about the world origin |
+| `.scale(f)` | grow or shrink evenly |
+| `.mirrorX()` | add the mirror image across x = 0. Make one ear, eye, leg or wing at x > 0 and mirror it |
+| `.tone(t)` | surface brightness, 0 (near black) to 1 (white, the default). An inner tone wins over an outer one |
+| `.glow(t)` | the part shines on its own, 0 to 1, whatever the light. Thin lines, neon, lasers, a lit window |
+
+Transforms apply in the order written, each about the world origin: build a part at the origin, rotate it, then move it. `.rotate(0, 30, 0)` turns the front toward the right of the picture, `.rotate(15, 0, 0)` tips the top toward you, `.rotate(0, 0, 30)` leans it counterclockwise. To turn the whole subject, join it and rotate the group: `union(body, head, legs).rotate(10, -25, 0)`. For an isometric box: `.rotate(0, 45, 0).rotate(35.26, 0, 0)`.
+
+## Light and edges
+
+`light` picks one of these. `faces`, `front-flat` and `close` are the lighting the lab tuned for the cube, the word and the heart.
+
+| `light` | What it does | Use for |
+|---|---|---|
+| `"upper-left"` (default) | point light above, left and in front; highlight and soft shadows | round and organic things: balls, animals, people, fruit, cups, rings |
+| `"upper-right"`, `"top"`, `"front"` | the same light moved | when the prompt names the light, or the telling side faces right |
+| `"faces"` | even light from the upper left, no highlight: every flat face one tone, top brightest, left middle, right darkest | boxes, cubes, buildings, furniture, appliances, anything with flat faces |
+| `"front-flat"` | even light from almost the front, no highlight: every face toward you bright | words and lettering, flat logos, signs |
+| `"close"` | a close light above with a broad highlight | puffy single forms: a heart, a pillow, a cushion, a blob |
+
+`edges: true` darkens the cells where two flat faces meet, so the corners of a box show as lines. Use it with `"faces"` for boxy subjects.
+
+## Art direction by subject
+
+| Subject | View | Light | Notes |
+|---|---|---|---|
+| Animals with four legs, fish, birds, cars, planes | side view, turned 15 to 25° (`rotate(0, -20, 0)`) | light on the side the head faces: head on the left `upper-left`, head on the right `upper-right` | legs apart, thick; head big. With the light behind it the head and trunk of an elephant fell into shadow |
+| People, faces, robots | front | upper-left | arms and legs apart from the body; a raised arm reads as waving |
+| Buildings | front-on, turned at most 15° (`rotate(6, -12, 0)`) | faces | dark door and windows (`tone(0)`) on the front face; a house seen at an angle turned into a dome in the lab |
+| Boxes, furniture, appliances | three-quarter or isometric (`rotate(0, 45, 0).rotate(35.26, 0, 0)`) | faces, `edges: true` | |
+| Round things (fruit, cups, balls) | front, tipped 10 to 15° to show the top | upper-left | |
+| Hearts, cushions | face-on | close | |
+| Words, logos, signs | facing you, turned at most 15° | front-flat | letters stand alone, or raise them in front of a dark backing (`tone(0)`) |
+| Arrangements (spirals, rows, orbits) | the view that shows the path | upper-left | join the pieces into one form (`smoothUnion`, or a tube along the path); loose small balls read as scattered blobs |
+| Lines, beams | | | `.glow(0.5)` keeps a thin line even along its whole length |
+
+## What reads
+
+These come from renders at 64 columns.
+
+1. One subject, nothing else. No ground, no background. Every extra object shrinks the subject.
+2. Detail inside the outline shows three ways only: a different tone (black eyes, a dark roof, dark windows), a part that sticks out, or a separate part with a different tone. Small holes cut with `subtract` disappear; put dark thin boxes on the surface instead. Give a patch its own tone by building it as its own piece (panels, stripes that stand out a little); a thin toned copy laid over another part did not show in a test.
+3. Tone contrast reads; middle tones next to each other blur. Use 0 to 0.2 for dark features and leave the rest at 1.
+4. A ball needs a radius of about 1/15 of the subject's height to show as a dot (1/20 at the least). A rod stays a line down to a radius of about 1/60 of the height. `check.ts` measures both and names the part.
+5. A part under an overhang sits in shadow and turns to dots, like a stem under a wide mushroom cap or an umbrella's shaft. Keep important parts out from under others, or `.glow(0.5)` them.
+6. Parts behind other parts are not drawn. The far legs of an animal in side view vanish; that is fine.
+7. Tilt with care: 10 to 15° shows the top of an object; more than 20° squashes what stands upright.
+8. Capitals in `text3d` must be at least a sixth of the subject's height.
+
+## What it can and cannot draw
+
+Found by test renders and blind tests in the lab:
+
+- One subject or a small group: up to about 12 objects at 64 columns, or 48 at 120 (`--cols 120`), each object at least about 30 cells.
+- Matte and glossy surfaces. Glass only as a highlight and a rim, never see-through.
+- Text: up to about 12 capitals across at 64 columns.
+- Buildings front-on, and arrangements joined into one form.
+- Photos only in half blocks (below). A photo as ASCII characters was unreadable at 64 columns in every mapper the lab tried.
+- Not: crowds or scenes past the limits above, landscapes and rooms, Thai lettering in 3D, see-through glass, a particular real person's likeness. Offer the nearest thing it can draw.
+
+## Photos
+
+`{ photo: "path.png" }` draws a picture in half blocks (`▀ ▄`), two grey pixels per cell, the only photo mode that read in the lab. The subject must stand out: a PNG with a transparent background, or a plain background the kit can cut away from the border colour. PNG is read without a browser; JPEG, WebP or GIF go through the browser `screenshot.ts` uses. HEIC is not read: convert it to PNG first. The lights, `--ambient` and `--key` do not change a photo; `--exposure`, `--contrast`, `--gamma`, `--bg` and `--cols` do. Only draw pictures the user owns or made; never fetch other people's photos.
+
+## Output
+
+`node <skill>/scripts/render.ts <scene.ts | folder> [more ...] [options]`
+
+| Option | Values | Default |
+|---|---|---|
+| `--bg` | `dark` (grey on #1c1c1c, the reference look), `light` (ink on cream, the ramp turned round so a lit face gets sparse marks), `auto` | dark |
+| `--formats` | any of `txt,ansi,html,svg,png` | all |
+| `--cols` | 16 to 320 | 64 |
+| `--out` | folder | `out/` next to the scene |
+| `--exposure` | -3 to 3 stops | 0 |
+| `--contrast` | 0.25 to 4 | 1 |
+| `--gamma` | 0.25 to 4, above 1 lifts the midtones | 1 |
+| `--ambient` | 0 to 1, light in the shadows | 0.06 |
+| `--key` | 0 to 4, strength of the main light | 1 |
+
+The five tone flags override the scene's own `tone`.
+| `--motion` | also write `<name>-motion.html`: one full turn, played as text frames at 12 fps (still for reduced motion) | off |
+| `--frames` | 4 to 120 frames per turn | 24 |
+| `--play` | play the turn in this terminal | off |
+
+- `txt`: the characters only. For chat, a README code block or a commit. Made for the background it names: dark art on a light page reads as a negative, so use `--bg light` for light pages.
+- `ansi` (`.ansi.txt`): the same text with 256-colour greys, for `cat` in a terminal.
+- `html`: one standalone page, real monospace font, exact greys, scales to its box. With `--bg auto` it follows the viewer's light or dark setting.
+- `svg`: one small vector file with selectable text, for docs and slides. `--bg auto` works here too.
+- `png`: drawn with the kit's own bitmap font, no browser needed. Pixel-font look.
+- With `--bg auto`, txt, ansi and png come in pairs: `<name>-dark.*` and `<name>-light.*`.
+
+A still takes 0.03 to 1.8 s at 64 columns, longest for text; 24 motion frames take 0.2 to 1.2 s more (the 16 examples on an Apple M4, Node and Bun). Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
+
+## Examples
+
+Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <somewhere>`.
+
+| File | Shows |
+|---|---|
+| `torus.ts` | the reference look: a tilted ring and a glowing line behind it |
+| `sphere.ts` | the smallest scene |
+| `cube.ts` | isometric pose, `light: "faces"`, `edges: true` |
+| `heart.ts` | `smoothUnion`, `mirrorX`, `light: "close"` |
+| `logo.ts` | `extrude` an outline and `subtract` a notch: a fictional letter mark |
+| `word.ts` | `text3d` with `light: "front-flat"` |
+| `photo.ts` | a photo scene; it builds its own picture in code, a PNG path works the same |
+| `cat.ts` | an animal from the side, dark eye and tail by tone |
+| `cup.ts` | `subtract` for a hollow, a torus handle |
+| `house.ts` | a building front-on with `light: "faces"`, dark door and windows |
+| `badge.ts` | a letter in front of a dark disc, inside a ring |
+| `person.ts` | a figure waving, capsules for limbs |
+| `spiral.ts` | an arrangement joined into one form with `smoothUnion` |
+| `mushroom.ts` | a helper function placing dark spots on a cap |
+| `cherries.ts` | one cherry mirrored into a pair, a mid-tone leaf |
+| `sign.ts` | bright letters raised in front of a dark board |
