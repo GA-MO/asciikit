@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>asciikit · Shaded ASCII from a sentence</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="site.css">
+<style>
+:root{--bg:#141414;--panel:#1a1a1a}
+.hero{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);align-items:center;gap:0;min-height:calc(100svh - 60px);max-height:900px;padding:0 var(--pad);overflow:hidden}
+.copy-col{padding:48px 0}
+.stage{position:relative;height:calc(100svh - 60px);max-height:900px;margin-right:calc(var(--pad) * -1);touch-action:pan-y}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.readout{display:flex;align-items:center;gap:16px;margin-top:36px;font:12px/1 var(--mono);color:var(--muted)}
+.readout b{font-weight:500;color:var(--text);min-width:9ch}
+.ticks{display:flex;gap:6px}
+.ticks i{width:18px;height:2px;border-radius:2px;background:var(--line-2);transition:background-color .3s var(--ease)}
+.ticks i.on{background:var(--text)}
+.steps{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(16px,3vw,48px)}
+.steps .sticky{position:sticky;top:60px;height:calc(100svh - 60px);max-height:760px;margin-right:calc(var(--pad) * -1)}
+.steps .sticky canvas{position:absolute;inset:0;width:100%;height:100%}
+.step{min-height:70svh;display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line);padding:48px 0}
+.step:first-child{border-top:0}
+.step .n{font:12px/1 var(--mono);color:var(--muted);margin:0 0 18px;display:flex;gap:10px}
+.step .n b{color:var(--text);font-weight:500}
+.step p{color:var(--muted);max-width:30em;margin:0 0 20px}
+.code{margin:0;white-space:pre-wrap;word-break:break-word;padding:18px 20px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font:13px/1.65 var(--mono);color:var(--text);overflow-x:auto;transition:background-color .45s var(--ease),border-color .45s var(--ease)}
+.code .c{color:var(--faint)}
+@media (max-width:860px){
+  .hero{grid-template-columns:minmax(0,1fr);max-height:none;min-height:0;gap:0}
+  .stage{order:-1;height:52svh;min-height:320px;margin:0 calc(var(--pad) * -1) 24px}
+  .copy-col{padding:8px 0 56px}
+  .readout{margin-top:28px}
+  #poseHint{display:none}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .steps .sticky{display:none}
+  .step{min-height:0}
+}
+.more{padding-top:0}
+</style>
+<header class="top">
+  <a class="mark" href="#">asciikit <i>/ hand</i></a>
+  <nav class="nav"><a href="#light">Light</a><a href="#gallery">What it draws</a><a href="#how">How it works</a><a href="https://github.com/GA-MO/asciikit">GitHub</a></nav>
+  <div class="seg" id="theme" role="group" aria-label="Theme"></div>
+</header>
+<main>
+  <section class="hero">
+    <div class="copy-col">
+      <p class="eyebrow"><b>asciikit</b> A Claude Code skill</p>
+      <h1>3D you can paste as text.</h1>
+      <p class="lede">Describe a shape. The skill builds it from distance fields, lights it and prints it in <code> .:-=+*#</code>. This hand is one scene: real bone lengths, joints that bend the way yours do, posed live.</p>
+      <div class="actions" id="install">
+        <span class="cmd"><span>/asciikit</span> a hand, any gesture <button class="copy" data-copy="cmd0" data-label="Copy">Copy</button></span>
+        <a class="btn" href="#how">How it works</a>
+      </div>
+      <div class="readout"><b id="poseName">Wave</b><span class="ticks" id="ticks"></span><span id="poseHint"></span></div>
+      <span id="cmd0" hidden>/asciikit a hand, any gesture</span>
+    </div>
+    <div class="stage" id="stage" role="img" aria-label="A shaded ASCII hand changing gestures">
+      <canvas id="c"></canvas>
+    </div>
+  </section>
+  <section class="section" id="light"><div class="wrap" id="lightHost"></div></section>
+  <section class="section" id="gallery"><div class="wrap" id="galleryHost"></div></section>
+  <section class="section more" id="more">
+    <div class="wrap">
+      <div class="head"><div><p class="eyebrow"><b>More</b> From the lab, redrawn by the skill</p></div><p>Our favourite lab pictures, each rendered again from a scene file with the skill. Only the ones that came out as good as the lab made it here.</p></div>
+      <div id="moreHost"></div>
+    </div>
+  </section>
+  <section class="section" id="how">
+    <div class="wrap steps">
+      <div>
+        <article class="step" data-pose="point">
+          <p class="n"><b>01</b> Describe</p>
+          <h2>Say what you want drawn.</h2>
+          <p>A sentence is enough. The skill picks the shapes, the pose and the light, and frames the subject so it fills the picture.</p>
+          <pre class="code"><span class="c">&gt;</span> /asciikit a hand pointing up, lit from the left</pre>
+        </article>
+        <article class="step" data-pose="count3">
+          <p class="n"><b>02</b> Shape</p>
+          <h2>It builds the scene in code.</h2>
+          <p>Capsules for fingers, a rounded box for the palm, joined with a smooth union. Change one angle and the gesture changes.</p>
+          <pre class="code">finger(index, { curl: 0 })
+finger(middle, { curl: 0 })
+finger(ring, { curl: 0 })
+finger(pinky, { curl: 1 })</pre>
+        </article>
+        <article class="step" data-pose="thumbsUp">
+          <p class="n"><b>03</b> Print</p>
+          <h2>Text out, anywhere.</h2>
+          <p>Plain text for chats and READMEs, ANSI for terminals, HTML and SVG for the web, in a dark or a light print.</p>
+          <pre class="code"><span class="c">wrote</span> hand.txt  hand.svg  hand.html</pre>
+        </article>
+      </div>
+      <div class="sticky" id="sticky"><canvas id="c2"></canvas></div>
+    </div>
+  </section>
+</main>
+<footer><span>asciikit · MIT</span><span>Every picture on this page is text drawn by the renderer.</span></footer>
+<script type="module">
+import { createAscii } from "./engine.js";
+import { HAND_SDF, HERO, rig, poseAt, still, driver, POSES, LOOP } from "./hand.js";
+import { themeSwitch, tween, topBar, copyButtons } from "./theme.js";
+import { mountLightSection } from "./light-section.js";
+import { mountGallery } from "./gallery/gallery-section.js";
+import { mountMore } from "./more/more-section.js";
+
+const theme = themeSwitch(document.getElementById("theme"), ["Dark", "Light"]);
+const lightSection = mountLightSection(document.getElementById("lightHost"));
+mountGallery(document.getElementById("galleryHost"));
+mountMore(document.getElementById("moreHost"));
+window.lightSection = lightSection;
+topBar();
+copyButtons();
+const Q = new URLSearchParams(location.search);
+const mode = tween(() => theme.mode);
+theme.on((m) => mode.set(m));
+const reduce = () => Q.get("motion") === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const BG = { dark: [20 / 255, 20 / 255, 20 / 255], light: [242 / 255, 242 / 255, 242 / 255] };
+const LIGHT = [-4, 2.5, -2.2];
+const GROUPS = [["wave"], ["point"], ["count1", "count2", "count3", "count4", "count5"], ["peace"], ["thumbsUp"], ["fist"]];
+const ticks = document.getElementById("ticks");
+ticks.innerHTML = GROUPS.map(() => "<i></i>").join("");
+const nameEl = document.getElementById("poseName"), hintEl = document.getElementById("poseHint");
+
+function view(canvas, host, opts) {
+  const eng = createAscii(canvas, { sdf: HAND_SDF, bound: 3.2, sub: [3, 3], steps: 110 });
+  let size = [0, 0], visible = true;
+  const fit = () => {
+    const r = host.getBoundingClientRect();
+    if (!r.width || (r.width === size[0] && r.height === size[1])) return;
+    size = [r.width, r.height];
+    eng.resize(r.width, r.height, Math.round(r.width / (r.width < 600 ? 6.4 : 8.2)));
+  };
+  new ResizeObserver(fit).observe(host);
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(host);
+  fit();
+  const framing = () => (size[0] >= size[1] ? opts.wide : opts.narrow);
+  return {
+    eng, get visible() { return visible && size[0] > 0; },
+    draw(pose, look) { eng.render({ light: LIGHT, key: 1.0, ambient: 0.16, falloff: 5, spec: 0.28, specPow: 16, ao: 0.9, zoom: framing().zoom, mode: mode.value, darkBg: BG.dark, lightBg: BG.light, u: rig(pose, look, framing().drop) }); },
+  };
+}
+
+const stage = document.getElementById("stage");
+const SIDE = { zoom: 0.9, drop: 0 };
+const hero = view(document.getElementById("c"), stage, HERO);
+const side = view(document.getElementById("c2"), document.getElementById("sticky"), { wide: SIDE, narrow: SIDE });
+
+let look = [0, 0], lookGoal = [0, 0];
+stage.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const r = stage.getBoundingClientRect();
+  lookGoal = [-((e.clientX - r.left) / r.width - 0.5) * 0.9, -((e.clientY - r.top) / r.height - 0.5) * 0.5];
+});
+stage.addEventListener("pointerleave", () => (lookGoal = [0, 0]));
+
+const sideHand = driver("point");
+let sidePose = "point", sideT = null;
+const io = new IntersectionObserver((es) => {
+  for (const e of es) if (e.isIntersecting) sideHand.set((sidePose = e.target.dataset.pose));
+}, { rootMargin: "-45% 0px -45% 0px" });
+document.querySelectorAll(".step").forEach((s) => io.observe(s));
+
+const clock = { fixed: Q.get("t") ? Number(Q.get("t")) : null, now: () => clock.fixed ?? performance.now() / 1000 };
+window.__clock = () => clock.now() * 1000;
+let prevT = clock.now();
+if (Q.get("look")) { lookGoal = Q.get("look").split(",").map(Number); look = lookGoal; }
+function frame() {
+  const still_ = reduce();
+  if (hero.visible) {
+    const pose = still_ ? still(Q.get("pose") ?? "wave") : Q.get("pose") ? still(Q.get("pose")) : poseAt(clock.now());
+    const t = clock.now(), dt = Math.min(0.1, Math.max(0, t - prevT));
+    prevT = t;
+    look = look.map((v, i) => v + (lookGoal[i] - v) * (1 - Math.exp(-dt * 5)));
+    hero.draw(pose, still_ ? [0, 0] : look);
+    document.documentElement.classList.toggle("still", still_);
+    const g = GROUPS.findIndex((ids) => ids.includes(pose.id));
+    [...ticks.children].forEach((t, i) => t.classList.toggle("on", i === g));
+    const label = pose.id.startsWith("count") ? `Count ${POSES[pose.id].label.toLowerCase()}` : POSES[pose.id].label;
+    if (nameEl.textContent !== label) nameEl.textContent = label;
+    hintEl.textContent = still_ ? "Reduced motion: one pose" : matchMedia("(hover: hover)").matches ? "Move your pointer to turn it" : "";
+  }
+  if (side.visible) {
+    const now = performance.now() / 1000, dt = sideT === null ? 0 : now - sideT;
+    sideT = now;
+    side.draw(still_ ? still(sidePose) : sideHand.advance(dt), [0, 0]);
+  }
+}
+const loop = () => { frame(); requestAnimationFrame(loop); };
+requestAnimationFrame(loop);
+window.proto = { rec() { document.documentElement.classList.add("rec"); }, at(t) { clock.fixed = t; frame(); }, look(v) { lookGoal = v; look = v; }, LOOP };
+</script>
+</html>

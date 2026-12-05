@@ -25,9 +25,9 @@ const RULES: { name: string; re: RegExp; macOnly: boolean }[] = [
   { name: "swiftc or Vision binary", re: /\bswiftc\b/, macOnly: true },
 ];
 
-const files = [...sources(join(ROOT, "lab")), ...sources(join(ROOT, "skill"))];
+const files = [...sources(join(ROOT, "lab")), ...sources(join(ROOT, "skill")), ...sources(join(ROOT, "site"))];
 
-describe("lab and skill run on Windows, macOS and Linux", () => {
+describe("lab, skill and site run on Windows, macOS and Linux", () => {
   test("there are files to check", () => expect(files.length).toBeGreaterThan(20));
   for (const rule of RULES)
     test(`no ${rule.name}${rule.macOnly ? " outside a darwin guard" : ""}`, () => {
