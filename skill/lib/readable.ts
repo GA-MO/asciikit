@@ -30,6 +30,9 @@ function sizes(n: Node, scale: number, out: Sized[]): Sized[] {
     case "subtract":
       sizes(n.base, scale, out);
       break;
+    case "blend":
+      sizes(n.t < 0.5 ? n.a : n.b, scale, out);
+      break;
     case "scale":
       sizes(n.kid, scale * n.s, out);
       break;
@@ -60,6 +63,8 @@ export function untoned(n: Node): Node {
       return { ...n, kids: n.kids.map(untoned) };
     case "subtract":
       return { ...n, base: untoned(n.base), cutters: n.cutters.map(untoned) };
+    case "blend":
+      return { ...n, a: untoned(n.a), b: untoned(n.b) };
     case "move":
     case "rotate":
     case "scale":

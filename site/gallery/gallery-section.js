@@ -15,10 +15,11 @@ const CSS = `
 .agx-head h2{margin:0;font-size:clamp(26px,3vw,40px);line-height:1.08;letter-spacing:-.03em;font-weight:600;text-wrap:balance}
 .agx-head p{margin:0;max-width:30em;color:var(--agx-muted);font-size:15px;line-height:1.5;text-wrap:pretty}
 .agx-head code{font-family:var(--agx-mono);font-size:.9em;color:var(--agx-text)}
-.agx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(400px,36vw,460px);gap:12px}
+.agx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(400px,36vw,460px);grid-auto-flow:row dense;gap:12px}
 .agx-tile{position:relative;margin:0;display:flex;flex-direction:column;min-width:0;border-radius:10px;overflow:hidden;background:var(--agx-field);box-shadow:inset 0 0 0 1px var(--agx-line);transition:background-color var(--agx-fade) var(--agx-ease),box-shadow .25s var(--agx-ease);outline:none;cursor:default}
 .agx-tile:focus-visible{box-shadow:inset 0 0 0 1px var(--agx-text)}
 .agx-strip{grid-column:1/-1}
+.agx-tall{grid-row:span 2}
 .agx-art{position:relative;flex:1;min-height:0;display:grid}
 .agx-fit{grid-area:1/1;container-type:size;display:grid;place-items:center;margin:28px 28px 6px;min-height:0}
 .agx-layer{grid-area:1/1;display:grid;place-items:center;width:100%;height:100%;transition:opacity var(--agx-fade) var(--agx-ease)}
@@ -52,14 +53,14 @@ ${levelRules}
 .agx-files a:focus-visible{outline:1px solid var(--agx-text);outline-offset:-1px}
 .agx-files span{color:var(--agx-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .agx-files em{font-style:normal;color:var(--agx-muted);font-variant-numeric:tabular-nums;text-align:right}
-@media (max-width:960px){.agx-grid{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.agx-tile{height:clamp(380px,62vw,460px)}.agx-export{height:auto}.agx-export .agx-fit{height:320px}}
+@media (max-width:960px){.agx-grid{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.agx-tile{height:clamp(380px,62vw,460px)}.agx-tall{grid-row:auto;height:clamp(560px,120vw,760px)}.agx-export{height:auto}.agx-export .agx-fit{height:320px}}
 @media (max-width:600px){.agx-grid{gap:10px}.agx-tile{height:400px}.agx-fit{margin:20px 18px 4px}.agx-export .agx-art{grid-template-columns:minmax(0,1fr)}.agx-export .agx-fit{height:260px}.agx-files{padding:8px 10px 4px}.agx-files p{margin-left:10px}}
 @media (prefers-reduced-motion:reduce){.agx{--agx-fade:.01ms}}
 `;
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function paint(side) {
+export function paint(side) {
   const lines = side.text.split("\n"), levels = side.levels.split("\n");
   return lines
     .map((line, r) => {
@@ -87,7 +88,7 @@ const seconds = (ms) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
 const kb = (b) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
 const perMode = (f) => MODES.map((m) => `<span class="agx-on-${m}">${f(m)}</span>`).join("");
 
-function layers(tile) {
+export function layers(tile) {
   const fit = document.createElement("div");
   fit.className = "agx-fit";
   fit.style.setProperty("--c", String(tile.crop[0]));
@@ -128,7 +129,7 @@ function player(tile, pres, art, signal) {
   const label = () => {
     button.hidden = reduce.matches;
     button.textContent = paused ? "Play" : "Pause";
-    button.setAttribute("aria-label", paused ? "Play the turn" : "Pause the turn");
+    button.setAttribute("aria-label", paused ? "Play the animation" : "Pause the animation");
   };
   const tick = (t) => {
     raf = 0;
@@ -181,24 +182,27 @@ function files() {
   return box;
 }
 
+export function galleryStyle() {
+  if (document.getElementById("agx-style")) return;
+  const style = document.createElement("style");
+  style.id = "agx-style";
+  style.textContent = CSS;
+  document.head.append(style);
+}
+
 export function mountGallery(el) {
-  if (!document.getElementById("agx-style")) {
-    const style = document.createElement("style");
-    style.id = "agx-style";
-    style.textContent = CSS;
-    document.head.append(style);
-  }
+  galleryStyle();
   const controller = new AbortController(), { signal } = controller;
   const section = document.createElement("div");
   section.className = "agx";
-  section.innerHTML = `<div class="agx-head"><h2>Every tile is the skill's own output.</h2><p>${TILES.length} scenes, each one TypeScript file drawn by the skill for each background. Copy the prompt under a tile to draw it yourself.</p></div>`;
+  section.innerHTML = `<div class="agx-head"><h2>Every tile is the skill's own output.</h2><p>${TILES.length} scenes, each written by an agent from the prompt under it and drawn by the skill for each background. Copy a prompt to draw it yourself.</p></div>`;
   const grid = document.createElement("div");
   grid.className = "agx-grid";
   section.append(grid);
 
   for (const tile of TILES) {
     const fig = document.createElement("figure");
-    fig.className = `agx-tile${tile.layout === "strip" ? " agx-strip" : ""}${tile.kind === "export" ? " agx-export" : ""}`;
+    fig.className = `agx-tile${tile.layout === "strip" ? " agx-strip" : tile.layout === "tall" ? " agx-tall" : ""}${tile.kind === "export" ? " agx-export" : ""}`;
     fig.dataset.id = tile.id;
     const art = document.createElement("div");
     art.className = "agx-art";

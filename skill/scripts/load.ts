@@ -7,7 +7,7 @@ import { BGS, isBg, type Bg } from "../lib/export.ts";
 import { FRAMES } from "../lib/motion.ts";
 import { PHOTO_WORK } from "../lib/photo.ts";
 import { decodePng, isPng } from "../lib/png.ts";
-import { ASPECT, COLS, parseSceneModule, type Image } from "../lib/scene.ts";
+import { ASPECT, COLS, parseSceneModule, type Image, type Timeline } from "../lib/scene.ts";
 import { TONE_KEYS, TONE_SPEC, type Tone, type ToneKey } from "../lib/tone.ts";
 import { decodeWithBrowser } from "./browser.ts";
 
@@ -126,14 +126,14 @@ export function readImage(file: string): Image {
 
 const frameOf = (img: Image) => Math.min(ASPECT.max, Math.max(ASPECT.min, +(img.width / img.height).toFixed(3)));
 
-export async function loadScene(file: string): Promise<{ name: string; prompt: string; scene: Ready }> {
+export async function loadScene(file: string): Promise<{ name: string; prompt: string; scene: Ready; timeline: Timeline | null }> {
   if (isPicture(file)) {
     const photo = readImage(file);
-    return { name: basename(file, extname(file)), prompt: `the picture ${basename(file)}`, scene: { kind: "photo", photo, tone: {}, cols: null, aspect: frameOf(photo) } };
+    return { name: basename(file, extname(file)), prompt: `the picture ${basename(file)}`, scene: { kind: "photo", photo, tone: {}, cols: null, aspect: frameOf(photo) }, timeline: null };
   }
   const mod: unknown = await import(pathToFileURL(file).href);
-  const { prompt, scene } = parseSceneModule(mod, basename(file));
+  const { prompt, scene, timeline } = parseSceneModule(mod, basename(file));
   const name = basename(file, extname(file));
-  if (scene.kind !== "photo") return { name, prompt, scene };
-  return { name, prompt, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), expandHome(scene.photo))) : scene.photo, tone: scene.tone, cols: scene.cols, aspect: scene.aspect } };
+  if (scene.kind !== "photo") return { name, prompt, scene, timeline };
+  return { name, prompt, timeline: null, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), expandHome(scene.photo))) : scene.photo, tone: scene.tone, cols: scene.cols, aspect: scene.aspect } };
 }

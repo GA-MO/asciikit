@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { draw, type Picture } from "../lib/draw.ts";
+import { animate, draw, type Picture } from "../lib/draw.ts";
 import { modesOf, toAnsi, toHtml, toMotionHtml, toPng, toSvg, toText } from "../lib/export.ts";
 import { spin } from "../lib/motion.ts";
 import type { Mode } from "../lib/tone.ts";
@@ -42,7 +42,7 @@ async function main(argv: string[]): Promise<number> {
   for (const file of files) {
     try {
       const t0 = performance.now();
-      const { name, prompt, scene } = await loadScene(file);
+      const { name, prompt, scene, timeline } = await loadScene(file);
       const picture = draw(scene, o.cols, o.tone);
       const ms = performance.now() - t0;
       const dir = resolve(o.out ?? join(dirname(file), "out"));
@@ -50,7 +50,7 @@ async function main(argv: string[]): Promise<number> {
       const written = outputs(picture, o, name, prompt);
       if ((o.motion || o.play) && scene.kind === "photo") console.error(`note: ${name} is a photo, which cannot turn, so --motion and --play skip it`);
       else if (o.motion || o.play) {
-        const frames = spin(scene, o.frames, o.cols, o.tone);
+        const frames = timeline ? animate(Array.from({ length: o.frames }, (_, i) => timeline(i / o.frames)), o.cols, o.tone) : spin(scene, o.frames, o.cols, o.tone);
         if (o.motion) written.push([`${name}-motion.html`, toMotionHtml(frames, o.bg, prompt)]);
         if (o.play) await play(frames, modesOf(o.bg)[0] ?? "dark");
       }

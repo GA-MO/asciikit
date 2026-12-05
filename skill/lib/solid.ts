@@ -249,6 +249,10 @@ function compile(n: Node, ctx: Ctx): Solid {
         box: base.box,
       };
     }
+    case "blend": {
+      const a = compile(n.a, ctx), b = compile(n.b, ctx), t = n.t;
+      return { d: (p) => a.d(p) * (1 - t) + b.d(p) * t, leaf: (p) => (t < 0.5 ? a : b).leaf(p), box: joinBoxes([a.box, b.box]) };
+    }
     case "intersect": {
       const kids = n.kids.map((k) => compile(k, ctx));
       const lo = (a: number) => Math.max(...kids.map((k) => k.box.lo[a]!)), hi = (a: number) => Math.min(...kids.map((k) => k.box.hi[a]!));
@@ -317,6 +321,11 @@ function strip(n: Node, drop: (n: Node) => boolean): Node | null {
       if (kids.every((k, i) => k === n.kids[i])) return n;
       const left = kids.filter((k): k is Node => k !== null);
       return left.length === 0 || (n.kind === "intersect" && left.length < n.kids.length) ? null : { ...n, kids: left };
+    }
+    case "blend": {
+      const a = again(n.a), b = again(n.b);
+      if (a === n.a && b === n.b) return n;
+      return a && b ? { ...n, a, b } : (a ?? b);
     }
     case "subtract": {
       const base = again(n.base);

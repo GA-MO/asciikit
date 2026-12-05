@@ -30,6 +30,7 @@ export type Node =
   | { kind: "smooth"; kids: Node[]; k: number }
   | { kind: "subtract"; base: Node; cutters: Node[] }
   | { kind: "intersect"; kids: Node[] }
+  | { kind: "blend"; a: Node; b: Node; t: number }
   | { kind: "move"; by: Vec3; kid: Node }
   | { kind: "rotate"; deg: Vec3; kid: Node }
   | { kind: "scale"; s: number; kid: Node }
@@ -218,6 +219,12 @@ export function subtract(base: Shape, ...cutters: Shape[]): Shape {
 
 export const intersect = (...parts: Shape[]) => new Shape({ kind: "intersect", kids: shapes("intersect", parts, 2) });
 
+export function blend(a: Shape, b: Shape, t: number): Shape {
+  const [na, nb] = shapes("blend", [a, b], 2);
+  if (!na || !nb) fail("blend", "needs two shapes");
+  return new Shape({ kind: "blend", a: na, b: nb, t: unit("blend", t, "all the first shape", "all the second shape") });
+}
+
 export type Image = { width: number; height: number; data: Uint8Array };
 
 export type Look = "glyphs" | "blocks";
@@ -306,10 +313,19 @@ export function parseScene(x: unknown, where = "scene"): Parsed {
   return { kind: "solid", parts: kids, bleed, light, edges, look, fov, tone, cols, aspect };
 }
 
-export function parseSceneModule(mod: unknown, file: string): { prompt: string; scene: Parsed } {
+export type Timeline = (t: number) => Extract<Parsed, { kind: "solid" }>;
+
+export function parseSceneModule(mod: unknown, file: string): { prompt: string; scene: Parsed; timeline: Timeline | null } {
   if (!isRecord(mod)) fail(file, "is not a module");
   const prompt = mod["prompt"];
   if (typeof prompt !== "string" || prompt.trim() === "") fail(file, `must export prompt: a non-empty string (the request, copied as is), got ${show(prompt)}`);
-  if (!("scene" in mod)) fail(file, "must export scene: { parts: Shape[] } or { photo }");
-  return { prompt, scene: parseScene(mod["scene"], `${file} scene`) };
+  if (!("scene" in mod)) fail(file, "must export scene: { parts: Shape[] }, { photo }, or a function (t) => { parts } for a scene that changes over time");
+  const raw = mod["scene"];
+  if (typeof raw !== "function") return { prompt, scene: parseScene(raw, `${file} scene`), timeline: null };
+  const timeline: Timeline = (t) => {
+    const where = `${file} scene(${+t.toFixed(4)})`, parsed = parseScene(Reflect.apply(raw, undefined, [t]), where);
+    if (parsed.kind === "photo") fail(where, "a scene that changes over time must return { parts }, not a photo");
+    return parsed;
+  };
+  return { prompt, scene: timeline(0), timeline };
 }

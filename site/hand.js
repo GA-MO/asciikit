@@ -64,15 +64,15 @@ const define = (label, { arm = [0, 0, 0, 0], at = [0, 0], wrist = [0, 0], finger
 
 export const POSES = {
   wave: define("Wave", { arm: [12, 8, 22, 0], at: [0.04, -0.5], wrist: [-8, 0], fingers: OPEN, thumb: [44, 18, 6, 4], wave: 15 }),
-  point: define("Point", { arm: [65, 22.5, 0, 3.5], at: [0.85, -0.35], wrist: [27, -11], fingers: [STRAIGHT(2), CURL, CURL, CURL], thumb: [12, 52, 40, 25] }),
-  count1: define("One", { arm: [8, 8, 20, 0], at: [0.12, -0.56], fingers: [STRAIGHT(2), HELD(), HELD(), HELD()], thumb: [14, 52, 40, 30] }),
-  count2: define("Two", { arm: [8, 8, 20, 0], at: [0.12, -0.56], fingers: [STRAIGHT(6), STRAIGHT(-2), HELD(), HELD()], thumb: [-15, 56, 30, 30] }),
-  count3: define("Three", { arm: [8, 8, 20, 0], at: [0.12, -0.56], fingers: [STRAIGHT(7), STRAIGHT(0), STRAIGHT(-7), HELD()], thumb: [-15, 60, 40, 20] }),
-  count4: define("Four", { arm: [8, 8, 20, 0], at: [0.12, -0.56], fingers: [STRAIGHT(8), STRAIGHT(0), STRAIGHT(-7), STRAIGHT(-14)], thumb: [-4, 30, 55, 20] }),
-  count5: define("Five", { arm: [8, 8, 20, 0], at: [0.12, -0.56], fingers: OPEN, thumb: [44, 18, 6, 4] }),
-  peace: define("Peace", { arm: [8, 6, 30, -6], at: [0.02, -0.58], fingers: [STRAIGHT(15), STRAIGHT(-14), HELD(), HELD()], thumb: [-15, 56, 30, 30] }),
+  point: define("Point", { arm: [65, 22.5, 0, 3.5], at: [0.85, -0.35], wrist: [27, -11], fingers: [STRAIGHT(2), CURL, CURL, CURL], thumb: [-5, 47, 22, 30] }),
+  count1: define("One", { arm: [8, 8, -4, 0], at: [0.12, -0.56], fingers: [STRAIGHT(2), HELD(), HELD(), HELD()], thumb: [-5, 48, 18, 24] }),
+  count2: define("Two", { arm: [8, 8, -4, 0], at: [0.12, -0.56], fingers: [STRAIGHT(6), STRAIGHT(-2), HELD(), HELD()], thumb: [-10, 45, 18, 26] }),
+  count3: define("Three", { arm: [8, 8, -4, 0], at: [0.12, -0.56], fingers: [STRAIGHT(7), STRAIGHT(0), STRAIGHT(-7), HELD()], thumb: [-22, 30, 14, 18] }),
+  count4: define("Four", { arm: [8, 8, -4, 0], at: [0.12, -0.56], fingers: [STRAIGHT(8), STRAIGHT(0), STRAIGHT(-7), STRAIGHT(-14)], thumb: [-4, 30, 55, 20] }),
+  count5: define("Five", { arm: [8, 8, -4, 0], at: [0.12, -0.56], fingers: OPEN, thumb: [44, 18, 6, 4] }),
+  peace: define("Peace", { arm: [8, 6, 2, -6], at: [0.02, -0.58], fingers: [STRAIGHT(15), STRAIGHT(-14), HELD(), HELD()], thumb: [-10, 45, 18, 26] }),
   thumbsUp: define("Thumbs up", { arm: [75, 25, -5, 34.7], at: [0.85, -0.08], wrist: [38, 0], fingers: [CURL, CURL, CURL, CURL], thumb: [48, 6, 0, -12] }),
-  fist: define("Fist", { arm: [10, 6, 30, 0], at: [0.3, -0.45], wrist: [6, 0], fingers: [CURL, CURL, CURL, CURL], thumb: [30, 52, 50, 35] }),
+  fist: define("Fist", { arm: [10, 6, 4, 0], at: [0.3, -0.48], wrist: [6, 0], fingers: [CURL, CURL, CURL, CURL], thumb: [-5, 47, 26, 34] }),
 };
 
 export const SEQUENCE = [
@@ -253,7 +253,7 @@ function solve(pose, look, drop) {
     return [F.cmc, head, p1, p2, p3];
   });
 
-  const radial = clamp(g("t.cmc"), -15, 60), palmar = clamp(g("t.abd"), 0, 70);
+  const radial = clamp(g("t.cmc"), -30, 60), palmar = clamp(g("t.abd"), 0, 70);
   const pron = 55 + 0.45 * palmar + 0.55 * (45 - radial);
   let T = chainMul(rz(-radial), rx(-palmar), ry(pron));
   const t0 = THUMB.cmc;

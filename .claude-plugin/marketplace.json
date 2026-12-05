@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "asciikit",
+  "description": "The ascii skill: describe a 3D object and get shaded ASCII art you can paste anywhere",
+  "owner": { "name": "GA-MO", "url": "https://github.com/GA-MO" },
+  "plugins": [
+    {
+      "name": "ascii",
+      "source": "./skill",
+      "description": "Draw lit, shaded ASCII art of 3D objects and export it as text, ANSI, HTML, SVG or PNG",
+      "category": "design"
+    }
+  ]
+}

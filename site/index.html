@@ -36,25 +36,35 @@
   .steps .sticky{display:none}
   .step{min-height:0}
 }
-.more{padding-top:0}
+.inst{display:grid;gap:10px}
+.inst-row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px 32px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
+.inst-row:first-child{border-top:0}
+.inst-row p{margin:0;color:var(--muted);font-size:14.5px;text-wrap:pretty}
+.inst-row p b{display:block;color:var(--text);font-weight:500}
+.inst .cmd{justify-self:start;max-width:100%;height:auto;min-height:42px;padding:6px 6px 6px 16px;line-height:1.4;flex-wrap:wrap}
+.inst .cmd span{word-break:break-all}
+.ask{margin-top:36px;padding:22px 24px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ask p{margin:0;font:14px/1.55 var(--mono);color:var(--text);max-width:52em}
+.ask p i{font-style:normal;color:var(--faint)}
+@media (max-width:720px){.inst-row{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header class="top">
   <a class="mark" href="#">asciikit <i>/ hand</i></a>
-  <nav class="nav"><a href="#light">Light</a><a href="#gallery">What it draws</a><a href="#how">How it works</a><a href="https://github.com/GA-MO/asciikit">GitHub</a></nav>
+  <nav class="nav"><a href="#gallery">What it draws</a><a href="#ask-light">Light</a><a href="#how">How it works</a><a href="#install">Install</a><a href="https://github.com/GA-MO/asciikit">GitHub</a></nav>
   <div class="seg" id="theme" role="group" aria-label="Theme"></div>
 </header>
 <main>
   <section class="hero">
     <div class="copy-col">
-      <p class="eyebrow"><b>asciikit</b> A Claude Code skill</p>
+      <p class="eyebrow"><b>asciikit</b> A skill for any coding agent</p>
       <h1>3D you can paste as text.</h1>
       <p class="lede">Describe a shape. The skill builds it from distance fields, lights it and prints it in <code> .:-=+*#</code>. This hand is one scene: real bone lengths, joints that bend the way yours do, posed live.</p>
-      <div class="actions" id="install">
-        <span class="cmd"><span>/asciikit</span> a hand, any gesture <button class="copy" data-copy="cmd0" data-label="Copy">Copy</button></span>
-        <a class="btn" href="#how">How it works</a>
+      <div class="actions">
+        <span class="cmd"><span>npx skills add</span> GA-MO/asciikit <button class="copy" data-copy="cmd0" data-label="Copy">Copy</button></span>
+        <a class="btn" href="#install">Install guide</a>
       </div>
       <div class="readout"><b id="poseName">Wave</b><span class="ticks" id="ticks"></span><span id="poseHint"></span></div>
-      <span id="cmd0" hidden>/asciikit a hand, any gesture</span>
+      <span id="cmd0" hidden>npx skills add GA-MO/asciikit</span>
     </div>
     <div class="stage" id="stage" role="img" aria-label="A shaded ASCII hand changing gestures">
       <canvas id="c"></canvas>
@@ -62,20 +72,15 @@
   </section>
   <section class="section" id="light"><div class="wrap" id="lightHost"></div></section>
   <section class="section" id="gallery"><div class="wrap" id="galleryHost"></div></section>
-  <section class="section more" id="more">
-    <div class="wrap">
-      <div class="head"><div><p class="eyebrow"><b>More</b> From the lab, redrawn by the skill</p></div><p>Our favourite lab pictures, each rendered again from a scene file with the skill. Only the ones that came out as good as the lab made it here.</p></div>
-      <div id="moreHost"></div>
-    </div>
-  </section>
+  <section class="section" id="ask-light"><div class="wrap" id="askHost"></div></section>
   <section class="section" id="how">
     <div class="wrap steps">
       <div>
         <article class="step" data-pose="point">
           <p class="n"><b>01</b> Describe</p>
           <h2>Say what you want drawn.</h2>
-          <p>A sentence is enough. The skill picks the shapes, the pose and the light, and frames the subject so it fills the picture.</p>
-          <pre class="code"><span class="c">&gt;</span> /asciikit a hand pointing up, lit from the left</pre>
+          <p>A sentence is enough, in any language. The agent picks the shapes, the pose and the light, and the kit frames the subject so it fills the picture.</p>
+          <pre class="code"><span class="c">&gt;</span> draw a hand pointing up, lit from the left, as shaded ASCII art</pre>
         </article>
         <article class="step" data-pose="count3">
           <p class="n"><b>02</b> Shape</p>
@@ -96,6 +101,18 @@ finger(pinky, { curl: 1 })</pre>
       <div class="sticky" id="sticky"><canvas id="c2"></canvas></div>
     </div>
   </section>
+  <section class="section" id="install">
+    <div class="wrap">
+      <div class="head"><div><p class="eyebrow"><b>Install</b> Any agent that reads skills</p><h2>One line, then ask in words.</h2></div><p>The skill is a folder: a <code class="mono">SKILL.md</code> and a small kit that runs on Node 22.18 or later, or Bun, on Windows, macOS and Linux. Nothing else to install.</p></div>
+      <div class="inst">
+        <div class="inst-row"><p><b>Most agents</b>Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, opencode and more</p><span class="cmd"><span>npx skills add GA-MO/asciikit</span><button class="copy" data-copy="cmd1" data-label="Copy">Copy</button></span></div>
+        <div class="inst-row"><p><b>Claude Code plugin</b>Updates arrive with the plugin</p><span class="cmd"><span>claude plugin install ascii --marketplace GA-MO/asciikit</span><button class="copy" data-copy="cmd2" data-label="Copy">Copy</button></span></div>
+        <div class="inst-row"><p><b>Everything else</b>The Claude app, a copy per project, every agent by hand</p><a class="btn" href="https://github.com/GA-MO/asciikit#install">Read the install guide</a></div>
+      </div>
+      <div class="ask"><p><i>&gt;</i> <span id="cmd3">Draw a red fox sitting in the snow, three-quarter view, low warm light from the left, high contrast, as shaded ASCII art.</span></p><button class="copy" data-copy="cmd3" data-label="Copy prompt">Copy prompt</button></div>
+      <span id="cmd1" hidden>npx skills add GA-MO/asciikit</span><span id="cmd2" hidden>claude plugin install ascii --marketplace GA-MO/asciikit</span>
+    </div>
+  </section>
 </main>
 <footer><span>asciikit · MIT</span><span>Every picture on this page is text drawn by the renderer.</span></footer>
 <script type="module">
@@ -104,12 +121,12 @@ import { HAND_SDF, HERO, rig, poseAt, still, driver, POSES, LOOP } from "./hand.
 import { themeSwitch, tween, topBar, copyButtons } from "./theme.js";
 import { mountLightSection } from "./light-section.js";
 import { mountGallery } from "./gallery/gallery-section.js";
-import { mountMore } from "./more/more-section.js";
+import { mountAskLight } from "./light/ask-section.js";
 
 const theme = themeSwitch(document.getElementById("theme"), ["Dark", "Light"]);
 const lightSection = mountLightSection(document.getElementById("lightHost"));
 mountGallery(document.getElementById("galleryHost"));
-mountMore(document.getElementById("moreHost"));
+mountAskLight(document.getElementById("askHost"));
 window.lightSection = lightSection;
 topBar();
 copyButtons();

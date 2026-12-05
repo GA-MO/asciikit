@@ -13,7 +13,7 @@ The kit lives next to this file. Call its folder `<skill>` below.
 - `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
 - `scripts/check.ts`: draws a scene at its own `cols` (64 when it sets none) and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
 - `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). An SVG gives `<name>-svg-shot-*.png`. The `-shot` names never overwrite the PNG `render.ts` exports.
-- `examples/`: 6 finished scenes that between them use nearly every solid, combiner and transform, point and even light, edges, glow with its halo, glass, the ground, scene tone, `cols` and `aspect` (table at the end). The pyramid and the photo mode have plain scenes in `tests/scenes/`. Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
+- `examples/`: 10 finished scenes that between them use nearly every solid, combiner and transform, point and even light, edges, glow with its halo, glass, gloss, the ground, scene tone, `cols` and `aspect`, and one scene that changes shape over time (table at the end). The pyramid and the photo mode have plain scenes in `tests/scenes/`. Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
 
 Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a photo that is not a plain PNG, need a browser.
 
@@ -143,7 +143,7 @@ These come from renders at 64 columns.
 3. Tone contrast reads; middle tones next to each other blur. Use 0 to 0.2 for dark features and leave the rest at 1. Stripes or panels in alternating tones on a round form (an umbrella, a striped ball) vanish on its shaded side under a side light; light it from `"top"` with more `ambient`, and give the handle or stem that tells it apart from a mushroom real length.
 4. A ball needs a radius of about 1/15 of the subject's height to show as a dot (1/20 at the least). A rod stays a line down to a radius of about 1/60 of the height. Both limits are for 64 columns and shrink in proportion with more columns (1/20 becomes 1/42 at 135). `check.ts` measures both at the scene's own columns and names the part.
 5. A part under an overhang sits in shadow and turns to dots, like a stem under a wide mushroom cap or an umbrella's shaft. Keep important parts out from under others, or `.glow(0.5)` them.
-6. A flat part on the near side (an ear, a wing, a shield) hides what sits behind it, such as an eye: move one of them. Parts behind or inside other parts are not drawn. The far legs of an animal in side view vanish; that is fine. An eye placed inside the head never shows: let it stick out of the surface, toward you (negative z) and well inside the outline, about 0.7 of the head's radius from its centre; on the outline it reads as a notch. `check.ts` does not see buried parts.
+6. A flat part on the near side (an ear, a wing, a shield) hides what sits behind it, such as an eye: move one of them. Parts behind or inside other parts are not drawn. The far legs of an animal in side view vanish; that is fine. An eye placed inside the head never shows: let it stick out of the surface, toward you (positive z) and well inside the outline, about 0.7 of the head's radius from its centre; on the outline it reads as a notch. `check.ts` does not see buried parts.
 7. Tilt with care: 10 to 15° shows the top of an object; more than 20° squashes what stands upright.
 8. Capitals in `text3d` must be at least a sixth of the subject's height.
 
@@ -215,7 +215,7 @@ A still takes 0.04 to 1.8 s at 64 columns, longest for text; the examples at 90 
 
 ## Examples
 
-Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <somewhere>`. Add `--motion` to see any of them turn.
+Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <somewhere>`. Add `--motion` to see one turn. A scene whose `scene` is a function of time plays that change instead of turning.
 
 | File | What it shows how to do |
 |---|---|
@@ -225,3 +225,7 @@ Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <some
 | `neon.ts` | `text3d` lettering that glows inside a rounded border built from capsules, with its halo; on the light field the tubes ink dark. `light: "front-flat"` |
 | `still-life.ts` | `ground()` under a cube, a `glass()` ball, a dark `gloss()` egg and a column, tipped to look down on the floor; on paper the floor stays blank and the glass prints as an outline |
 | `die.ts` | `light: "faces"` and `edges: true` on a cube, pips cut with `subtract` and darkened by the cutter's `tone`, `scale`, `floor` so the holes open to black |
+| `steel-ship.ts` | a polished steel ship lifting off in a tall frame: a `gloss()` hull with a bright edge and a shadow side, dark seam rings, `extrude`d flaps, engine bells and a `glow`ing plume, `light: "side"` |
+| `dagger.ts` | a product hero in a wide frame: a double-edged blade from `intersect`, a crossguard, a ribbed grip and a pommel, all `gloss()`, with the highlight running down the ridge |
+| `fox.ts` | an animal facing three-quarter: ears, a long muzzle, a pale chest and a bushy tail, each its own `tone`, `light: "upper-left"` |
+| `morph.ts` | `scene` is a function of time: `blend()` melts a ball into a ring into a rounded cube and back, so `--motion` plays the change instead of a turn |
