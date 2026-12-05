@@ -94,7 +94,7 @@ describe("exports", () => {
   test("PNG scale is checked", () => {
     for (const bad of [0, 1.5, 17, Number.NaN]) expect(() => toPng(ball, "dark", bad)).toThrow(/scale must be a whole number from 1 to 16/);
   });
-  test("PNG that would pass 8192 pixels", () => expect(() => toPng(draw(solid({ parts: [sphere(1)] }), 320), "dark", 4)).toThrow(/8192/));
+  test("PNG that would pass 8192 pixels", () => expect(() => toPng(draw({ kind: "photo", photo: disc, tone: {} }, 320), "dark", 5)).toThrow(/8192/));
 });
 
 describe("png", () => {

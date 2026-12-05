@@ -51,7 +51,15 @@ export type Scheme = "dark" | "light";
 
 export function screenshot(page: string, png: string, width: number, height: number, scheme: Scheme): void {
   const colour = scheme === "dark" ? ["--force-dark-mode", "--blink-settings=preferredColorScheme=0"] : ["--blink-settings=preferredColorScheme=1"];
-  runBrowser(["--hide-scrollbars", `--window-size=${width},${height}`, `--screenshot=${png}`, ...colour, pathToFileURL(page).href], "screenshot");
+  const args = ["--hide-scrollbars", `--window-size=${width},${height}`, `--screenshot=${png}`, ...colour, pathToFileURL(page).href];
+  for (let attempt = 1; ; attempt++) {
+    try {
+      runBrowser(args, "screenshot");
+      break;
+    } catch (e) {
+      if (attempt >= 3) throw e;
+    }
+  }
   if (!existsSync(png)) throw new Error(`screenshot: the browser wrote no file at ${png}`);
 }
 

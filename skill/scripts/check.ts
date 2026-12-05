@@ -14,8 +14,10 @@ async function main(argv: string[]): Promise<number> {
   const flag = argv.find((a) => a.startsWith("--"));
   if (flag) throw new UsageError(`check.ts takes no options, got ${flag}`);
   if (argv.length === 0) throw new UsageError("name at least one scene file");
+  const files = sceneFiles(argv);
+  if (files.length === 0) throw new UsageError(`no .ts or .mts scene files in ${argv.join(", ")}`);
   let errors = 0;
-  for (const file of sceneFiles(argv)) {
+  for (const file of files) {
     const notes: string[] = [], asides: string[] = [];
     try {
       const { name, scene } = await loadScene(file);

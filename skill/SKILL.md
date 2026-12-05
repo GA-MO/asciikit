@@ -12,7 +12,7 @@ The kit lives next to this file. Call its folder `<skill>` below.
 - `lib/scene.ts`: everything a scene file imports (solids, combining, transforms, `Scene`).
 - `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
 - `scripts/check.ts`: draws a scene at 64 columns and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
-- `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). The `-shot` names never overwrite the PNG `render.ts` exports.
+- `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). An SVG gives `<name>-svg-shot-*.png`. The `-shot` names never overwrite the PNG `render.ts` exports.
 - `examples/`: 16 scenes, one file each (table at the end). Read the closest one before you write.
 
 Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a JPEG or WebP photo, need a browser.
@@ -109,10 +109,11 @@ Transforms apply in the order written, each about the world origin: build a part
 
 | Subject | View | Light | Notes |
 |---|---|---|---|
-| Animals with four legs, fish, birds, cars, planes | side view, turned 15 to 25° (`rotate(0, -20, 0)`) | light on the side the head faces: head on the left `upper-left`, head on the right `upper-right` | legs apart, thick; head big. With the light behind it the head and trunk of an elephant fell into shadow |
+| Animals with four legs, fish, birds, cars, planes | side view: build it with the head on the left (x < 0), then `rotate(0, -20, 0)`, which turns the near flank toward the light | upper-left | legs apart, thick; head big. Head on the right puts the head or the flank in shadow, whichever light you pick |
 | People, faces, robots | front | upper-left | arms and legs apart from the body; a raised arm reads as waving |
 | Buildings | front-on, turned at most 15° (`rotate(6, -12, 0)`) | faces | dark door and windows (`tone(0)`) on the front face; a house seen at an angle turned into a dome in the lab |
-| Boxes, furniture, appliances | three-quarter or isometric (`rotate(0, 45, 0).rotate(35.26, 0, 0)`) | faces, `edges: true` | |
+| Boxes, cubes | isometric (`rotate(0, 45, 0).rotate(35.26, 0, 0)`) | faces, `edges: true` | |
+| Furniture, appliances | three-quarter: turn 30 to 45°, tip only 10 to 15° (`rotate(0, 40, 0).rotate(12, 0, 0)`) so tall parts are not squashed | faces, `edges: true` | |
 | Round things (fruit, cups, balls) | front, tipped 10 to 15° to show the top | upper-left | |
 | Hearts, cushions | face-on | close | |
 | Words, logos, signs | facing you, turned at most 15° | front-flat | letters stand alone, or raise them in front of a dark backing (`tone(0)`) |
@@ -128,7 +129,7 @@ These come from renders at 64 columns.
 3. Tone contrast reads; middle tones next to each other blur. Use 0 to 0.2 for dark features and leave the rest at 1.
 4. A ball needs a radius of about 1/15 of the subject's height to show as a dot (1/20 at the least). A rod stays a line down to a radius of about 1/60 of the height. `check.ts` measures both and names the part.
 5. A part under an overhang sits in shadow and turns to dots, like a stem under a wide mushroom cap or an umbrella's shaft. Keep important parts out from under others, or `.glow(0.5)` them.
-6. Parts behind other parts are not drawn. The far legs of an animal in side view vanish; that is fine.
+6. Parts behind or inside other parts are not drawn. The far legs of an animal in side view vanish; that is fine. An eye placed inside the head never shows: let it stick out of the surface. `check.ts` does not see buried parts.
 7. Tilt with care: 10 to 15° shows the top of an object; more than 20° squashes what stands upright.
 8. Capitals in `text3d` must be at least a sixth of the subject's height.
 
@@ -175,7 +176,7 @@ The five tone flags override the scene's own `tone`.
 - `png`: drawn with the kit's own bitmap font, no browser needed. Pixel-font look.
 - With `--bg auto`, txt, ansi and png come in pairs: `<name>-dark.*` and `<name>-light.*`.
 
-A still takes 0.03 to 1.8 s at 64 columns, longest for text; 24 motion frames take 0.2 to 1.2 s more (the 16 examples on an Apple M4, Node and Bun). Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
+A still takes 0.03 to 1.8 s at 64 columns, longest for text; 24 motion frames take 0.2 to 1.2 s more (the 16 examples on an Apple M4, Node and Bun). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
 
 ## Examples
 
