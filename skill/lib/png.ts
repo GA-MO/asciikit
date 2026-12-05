@@ -70,6 +70,7 @@ export function decodePng(bytes: Uint8Array, name = "image"): Image {
     if (o + 12 + length > bytes.length) bad(`the ${kind} chunk runs past the end of the file`);
     const data = bytes.subarray(o + 8, o + 8 + length);
     if (kind === "IHDR") {
+      if (length !== 13) bad(`its header chunk is ${length} bytes, not 13`);
       const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
       width = v.getUint32(0);
       height = v.getUint32(4);
@@ -89,13 +90,13 @@ export function decodePng(bytes: Uint8Array, name = "image"): Image {
   if (type === 3 ? ![1, 2, 4, 8].includes(depth) : ![8, 16].includes(depth)) bad(`bit depth ${depth} with colour type ${type} is not supported`);
   if (type === 3 && !palette) bad("it has a palette colour type but no palette");
   if (idat.length === 0) bad("it has no image data");
+  const bpp = Math.max(1, (channels! * depth) / 8), stride = Math.ceil((width * channels! * depth) / 8);
   let raw: Uint8Array;
   try {
-    raw = new Uint8Array(inflateSync(Buffer.concat(idat)));
+    raw = new Uint8Array(inflateSync(Buffer.concat(idat), { maxOutputLength: height * (stride + 1) }));
   } catch (e) {
-    return bad(`its image data does not decompress (${e instanceof Error ? e.message : String(e)})`);
+    return bad(`its image data does not decompress to ${width}×${height} (${e instanceof Error ? e.message : String(e)})`);
   }
-  const bpp = Math.max(1, (channels! * depth) / 8), stride = Math.ceil((width * channels! * depth) / 8);
   if (raw.length < height * (stride + 1)) bad(`its image data is ${raw.length} bytes, expected ${height * (stride + 1)}`);
   const lines = new Uint8Array(height * stride);
   for (let y = 0; y < height; y++) {

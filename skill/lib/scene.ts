@@ -64,10 +64,12 @@ function vec(fn: string, name: string, v: unknown, check: (fn: string, name: str
 function shapes(fn: string, xs: readonly unknown[], min: number): Node[] {
   if (xs.length < min) fail(fn, `needs at least ${min} shape${min > 1 ? "s" : ""}, got ${xs.length}`);
   return xs.map((x, i) => {
-    if (!(x instanceof Shape)) fail(fn, `argument ${i + 1} must be a shape made with this API, got ${show(x)}`);
+    if (!(x instanceof Shape)) fail(fn, `argument ${i + 1} must be a shape made with this API, got ${show(x)}${twoCopies(x)}`);
     return x.node;
   });
 }
+
+const twoCopies = (x: unknown) => (typeof x === "object" && x !== null && "node" in x ? ". It looks like a shape from another copy of the kit: import lib/scene.ts from the same skill folder whose scripts/render.ts you run" : "");
 
 export class Shape {
   readonly node: Node;
@@ -253,7 +255,7 @@ export function parseScene(x: unknown, where = "scene"): Parsed {
   if (!Array.isArray(parts)) fail(where, `parts must be a list of shapes, got ${show(parts)}`);
   if (parts.length === 0) fail(where, "parts is empty, so there is nothing to draw");
   const kids = parts.map((p, i) => {
-    if (!(p instanceof Shape)) fail(where, `parts[${i}] must be a shape made with this API, got ${show(p)}`);
+    if (!(p instanceof Shape)) fail(where, `parts[${i}] must be a shape made with this API, got ${show(p)}${twoCopies(p)}`);
     return p;
   });
   const light = x["light"] ?? "upper-left";

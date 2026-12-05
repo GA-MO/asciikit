@@ -28,11 +28,13 @@ function runs<T>(items: T[], ch: (x: T) => string, key: (x: T) => string, blankJ
   return out;
 }
 
-const blockChar = (top: Half, bottom: Half) => (top !== null ? "▀" : bottom !== null ? "▄" : " ");
+const blockChar = (top: Half, bottom: Half) => (top !== null ? (bottom !== null ? "█" : "▀") : bottom !== null ? "▄" : " ");
 
 function rowsOf<T>(p: { cols: number; rows: number }, at: (i: number) => T): T[][] {
   return Array.from({ length: p.rows }, (_, r) => Array.from({ length: p.cols }, (_, c) => at(r * p.cols + c)));
 }
+
+const halfChar = (top: Half, bottom: Half) => (top !== null ? "▀" : bottom !== null ? "▄" : " ");
 
 export function toText(p: Picture, mode: Mode): string {
   const lines =
@@ -88,7 +90,7 @@ function glyphRows(p: Extract<Picture, { kind: "glyphs" }>, mode: Mode, wrap: (r
 
 function blockRows(b: Blocks): string[] {
   return rowsOf(b, (i) => [b.top[i] ?? null, b.bottom[i] ?? null] as const).map((row) =>
-    runs(row, ([t, u]) => blockChar(t, u), ([t, u]) => (t !== null ? `t${levelOf(t)}${u === null ? "" : ` u${levelOf(u)}`}` : u !== null ? `t${levelOf(u)}` : ""), false)
+    runs(row, ([t, u]) => halfChar(t, u), ([t, u]) => (t !== null ? `t${levelOf(t)}${u === null ? "" : ` u${levelOf(u)}`}` : u !== null ? `t${levelOf(u)}` : ""), false)
       .map((r) => (r.key ? `<i class="${r.key}">${r.text}</i>` : r.text))
       .join(""),
   );

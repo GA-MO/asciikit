@@ -90,10 +90,10 @@ export function sceneFiles(paths: string[]): string[] {
     if (!existsSync(full)) throw new UsageError(`no file or folder at ${full}`);
     if (statSync(full).isDirectory())
       return readdirSync(full)
-        .filter((n) => n.endsWith(".ts") && !n.endsWith(".test.ts"))
+        .filter((n) => /\.m?ts$/.test(n) && !/\.test\.m?ts$/.test(n))
         .sort()
         .map((n) => join(full, n));
-    if (extname(full) !== ".ts") throw new UsageError(`a scene file must be a .ts module, got ${full}`);
+    if (![".ts", ".mts"].includes(extname(full))) throw new UsageError(`a scene file must be a .ts or .mts module, got ${full}`);
     return [full];
   });
 }
@@ -107,7 +107,7 @@ export function readImage(file: string): Image {
 export async function loadScene(file: string): Promise<{ name: string; prompt: string; scene: Ready }> {
   const mod: unknown = await import(pathToFileURL(file).href);
   const { prompt, scene } = parseSceneModule(mod, basename(file));
-  const name = basename(file, ".ts");
+  const name = basename(file, extname(file));
   if (scene.kind !== "photo") return { name, prompt, scene };
   return { name, prompt, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), scene.photo)) : scene.photo, tone: scene.tone } };
 }

@@ -27,6 +27,14 @@ export function findBrowser(): string {
   return hit;
 }
 
+function tidy(dir: string) {
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (e) {
+    console.error(`note: could not remove the temporary folder ${dir} (${e instanceof Error ? e.message : String(e)}); it is safe to delete`);
+  }
+}
+
 function runBrowser(args: string[], what: string): string {
   const profile = mkdtempSync(join(tmpdir(), "asciikit-"));
   try {
@@ -35,7 +43,7 @@ function runBrowser(args: string[], what: string): string {
     if (res.status !== 0) throw new Error(`${what}: the browser exited with code ${res.status}: ${(res.stderr ?? "").trim().slice(0, 400)}`);
     return res.stdout;
   } finally {
-    rmSync(profile, { recursive: true, force: true });
+    tidy(profile);
   }
 }
 
@@ -61,6 +69,6 @@ export function decodeWithBrowser(file: string): Uint8Array {
     if (!m?.[1] || !m[1].startsWith("data:image/png;base64,")) throw new Error(`the browser could not read ${file}${m?.[1]?.startsWith("error:") ? ` (${m[1].slice(6)})` : ""}; save it as PNG and try again`);
     return new Uint8Array(Buffer.from(m[1].slice("data:image/png;base64,".length), "base64"));
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    tidy(dir);
   }
 }

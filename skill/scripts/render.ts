@@ -48,7 +48,8 @@ async function main(argv: string[]): Promise<number> {
       const dir = resolve(o.out ?? join(dirname(file), "out"));
       mkdirSync(dir, { recursive: true });
       const written = outputs(picture, o, name, prompt);
-      if (o.motion || o.play) {
+      if ((o.motion || o.play) && scene.kind === "photo") console.error(`note: ${name} is a photo, which cannot turn, so --motion and --play skip it`);
+      else if (o.motion || o.play) {
         const frames = spin(scene, o.frames, o.cols, o.tone);
         if (o.motion) written.push([`${name}-motion.html`, toMotionHtml(frames, o.bg, prompt)]);
         if (o.play) await play(frames, modesOf(o.bg)[0] ?? "dark");

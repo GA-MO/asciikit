@@ -69,6 +69,19 @@ describe("the scripts run under Node's type stripping", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  test("a .mts scene renders, and --motion skips a photo with a note instead of failing", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
+    try {
+      const file = join(dir, "ball.mts");
+      writeFileSync(file, `import { sphere } from ${api(dir)};\nexport const prompt = "a ball";\nexport const scene = { parts: [sphere(1)] };\n`);
+      const res = node(["scripts/render.ts", file, "examples/photo.ts", "--motion", "--formats", "txt", "--out", dir]);
+      expect(res.status).toBe(0);
+      expect(res.stderr).toContain("photo is a photo, which cannot turn");
+      expect(readdirSync(dir).sort()).toEqual(["ball-motion.html", "ball.mts", "ball.txt", "photo.txt"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   test("check.ts warns about a part too thin to show", () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
     try {

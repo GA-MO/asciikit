@@ -11,8 +11,8 @@ The kit lives next to this file. Call its folder `<skill>` below.
 
 - `lib/scene.ts`: everything a scene file imports (solids, combining, transforms, `Scene`).
 - `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
-- `scripts/check.ts`: draws a scene and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow, an empty picture. It does not see one part lost in another's shadow; the screenshot does.
-- `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-dark.png` and `<name>-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` for one).
+- `scripts/check.ts`: draws a scene at 64 columns and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (dark tones you chose do not count), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
+- `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). The `-shot` names never overwrite the PNG `render.ts` exports.
 - `examples/`: 16 scenes, one file each (table at the end). Read the closest one before you write.
 
 Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a JPEG or WebP photo, need a browser.
@@ -21,11 +21,11 @@ Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`
 
 1. Read the request, in Thai or English. Name the one subject and the one cue that makes it recognisable (a cat: ears and tail; a cup: the handle; a house: the gable roof and the door). Check it against "What it can and cannot draw" below. If the request is out of scope, say so and offer the nearest thing it can draw.
 2. Pick the view and the light from the art direction table.
-3. Write the scene file (format below) in the user's project, for example `ascii/<name>.ts`. Copy the prompt as given into `prompt`.
+3. Write the scene file (format below) in the user's project, for example `ascii/<name>.ts`. Copy the prompt as given into `prompt`. The first time, also write `ascii/package.json` containing `{ "type": "module" }`, so Node reads the scene as a module whatever the project's own setting is.
 4. Render and read the printed art: `node <skill>/scripts/render.ts ascii/<name>.ts`. Files go to `ascii/out/`.
 5. Check: `node <skill>/scripts/check.ts ascii/<name>.ts`. Fix every warning unless you have a reason, then render again.
-6. Look at it the way the user will: `node <skill>/scripts/screenshot.ts ascii/out/<name>.html --scheme dark` (`light` when you rendered with `--bg light`), then open the PNG it prints. Ask yourself what a stranger who did not see the prompt would call it. If the answer is not the subject, change the view, the sizes or the tones and go back to step 4. A render can succeed and still be blank or unreadable, so never skip this.
-7. Deliver: paste the txt in a code block, and name the files written. Say which background they were made for.
+6. Look at it the way the user will: `node <skill>/scripts/screenshot.ts ascii/out/<name>.html --scheme dark` (`light` when you rendered with `--bg light`), then open the `-shot` PNG it prints. Ask yourself what a stranger who did not see the prompt would call it. If the answer is not the subject, change the view, the sizes or the tones and go back to step 4. A render can succeed and still be blank or unreadable, so never skip this.
+7. Deliver: paste the txt in a code block, and name the files written. Say which background they were made for. For a photo, the txt is only a silhouette (`█ ▀ ▄`, no greys): point the user to the HTML, PNG or ANSI file instead.
 
 ## The scene file
 
@@ -42,7 +42,8 @@ export const scene: Scene = {
 };
 ```
 
-- Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/ascii/lib/scene.ts"`). It works the same on Windows, macOS and Linux.
+- Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/ascii/lib/scene.ts"`). When no relative path exists (on Windows, a project on another drive than the skill), use a file URL: `"file:///C:/Users/me/.claude/skills/ascii/lib/scene.ts"`. Import from the same skill folder whose `render.ts` you run; a second copy of the kit gives "must be a shape made with this API".
+- A scene file may end in `.mts` instead of `.ts`, which Node always reads as a module.
 - `parts` is a list of shapes drawn together. `light`, `edges` and `tone` are optional. `tone` keeps the picture's settings with the scene: any of `exposure`, `contrast`, `gamma`, `ambient`, `key` (ranges under Output). A flag given to `render.ts` overrides it.
 - A mistake (a negative size, a lowercase letter in `text3d`, a misspelt key) stops the render with a message that names the function, the argument and the value. Fix it and render again.
 - A photo is a different scene: `export const scene: Scene = { photo: "pear.png" }` (path relative to the scene file). See Photos.
@@ -161,11 +162,11 @@ Found by test renders and blind tests in the lab:
 | `--gamma` | 0.25 to 4, above 1 lifts the midtones | 1 |
 | `--ambient` | 0 to 1, light in the shadows | 0.06 |
 | `--key` | 0 to 4, strength of the main light | 1 |
+| `--motion` | also write `<name>-motion.html`: one full turn, played as text frames at 12 fps (still for reduced motion). A photo cannot turn and is skipped with a note | off |
+| `--frames` | 4 to 120 frames per turn | 24 |
+| `--play` | play the turn in a terminal, for a person watching it. Never run it from a tool call: it prints about 100 KB of escape codes | off |
 
 The five tone flags override the scene's own `tone`.
-| `--motion` | also write `<name>-motion.html`: one full turn, played as text frames at 12 fps (still for reduced motion) | off |
-| `--frames` | 4 to 120 frames per turn | 24 |
-| `--play` | play the turn in this terminal | off |
 
 - `txt`: the characters only. For chat, a README code block or a commit. Made for the background it names: dark art on a light page reads as a negative, so use `--bg light` for light pages.
 - `ansi` (`.ansi.txt`): the same text with 256-colour greys, for `cat` in a terminal.

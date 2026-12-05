@@ -23,7 +23,7 @@ New-Item -ItemType Junction -Path "$HOME\.claude\skills\ascii" -Target "$PWD\asc
 
 The Windows commands follow PowerShell's documented `New-Item -ItemType Junction`; they have not been run on a Windows machine yet. If `~/.claude/skills/ascii` already exists, move it away first, or the link lands inside it. Type `/ascii` or ask for a picture. A `git pull` in the clone updates the linked skill. For one repository only, copy the folder to `.claude/skills/ascii` in that repository.
 
-The scripts need Node 22.18 or later (Node runs the `.ts` files as they are) or Bun. Nothing to install. A browser (Chrome, Edge or Chromium, found on its own) is needed only for screenshots and for reading JPEG or WebP photos; Windows always has Edge.
+The scripts need Node 22.18 or later (Node runs the `.ts` files as they are) or Bun. Nothing to install. A browser (Chrome, Edge or Chromium, found on its own) is needed only for screenshots and for reading JPEG or WebP photos.
 
 ## Use
 

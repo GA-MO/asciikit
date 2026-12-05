@@ -3,8 +3,8 @@ import { draw, type Picture } from "./draw.ts";
 import { toAnsi, toHtml, toMotionHtml, toPng, toSvg, toText } from "./export.ts";
 import { spin } from "./motion.ts";
 import { decodePng, encodePng } from "./png.ts";
-import { coverage, thinParts } from "./readable.ts";
-import { box, capsule, intersect, parseScene, sphere, subtract, text3d, type Image } from "./scene.ts";
+import { coverage, thinParts, untoned } from "./readable.ts";
+import { Shape, box, capsule, intersect, parseScene, sphere, subtract, text3d, type Image } from "./scene.ts";
 import { FIELD, RAMP } from "./tone.ts";
 
 const solid = (x: unknown) => {
@@ -102,6 +102,19 @@ describe("png", () => {
   test("not a PNG", () => expect(() => decodePng(new TextEncoder().encode("GIF89a........"), "x.gif")).toThrow(/x.gif is not a PNG this tool can read: it does not start with the PNG signature/));
   test("an empty file", () => expect(() => decodePng(new Uint8Array(0))).toThrow(/signature/));
   test("cut short", () => expect(() => decodePng(encodePng(disc).subarray(0, 60))).toThrow(/runs past the end|no image data/));
+  test("a header chunk of the wrong length", () => {
+    const bytes = encodePng(disc);
+    new DataView(bytes.buffer).setUint32(8, 0);
+    expect(() => decodePng(bytes)).toThrow(/header chunk is 0 bytes, not 13/);
+  });
+  test("image data that inflates past the size the header claims", () => {
+    const big = encodePng(image(400, 400, () => [1, 2, 3, 255]));
+    const bytes = new Uint8Array(big);
+    const v = new DataView(bytes.buffer);
+    v.setUint32(16, 2);
+    v.setUint32(20, 2);
+    expect(() => decodePng(bytes)).toThrow(/does not decompress to 2×2/);
+  });
   test("corrupt image data", () => {
     const bytes = encodePng(disc);
     bytes.fill(7, 45, 80);
@@ -116,7 +129,8 @@ describe("photo in half blocks", () => {
     const cov = coverage(p);
     expect(cov.cells).toBeGreaterThan(100);
     expect(cov.spanCols).toBeLessThan(cov.cols);
-    expect(toText(p, "dark")).toMatch(/[▀▄]/);
+    expect(toText(p, "dark")).toContain("█");
+    expect(toHtml(p, "dark", "x")).not.toContain("█");
   });
   test("transparency is used as the cutout", () => {
     const cut = image(60, 60, (x, y) => (Math.hypot(x - 30, y - 30) < 20 ? [90, 90, 90, 255] : [255, 0, 0, 0]));
@@ -154,6 +168,11 @@ describe("readability rules, measured", () => {
     const p = draw(solid({ parts: [capsule([0, -1.5, 0], [0, 1.5, 0], 3 / 45), box([3, 0.2, 0.2]).at(0, -1.6, -1)] }));
     const rows = toText(p, "dark").split("\n").filter((l) => /[-=+*#:]/.test(l));
     expect(rows.length).toBeGreaterThan(20);
+  });
+  test("a dark tone chosen on purpose is not counted as shadow", () => {
+    const board = solid({ parts: [box([3, 1.2, 0.2]).tone(0)] });
+    expect(coverage(draw(board)).shadow).toBeGreaterThan(0.45);
+    expect(coverage(draw({ ...board, parts: board.parts.map((p) => new Shape(untoned(p.node))) })).shadow).toBeLessThan(0.45);
   });
   test("thin parts are named with the size they need", () => {
     const [note] = thinParts([capsule([0, 0, 0], [0, 3, 0], 0.01).node], 3);

@@ -48,6 +48,27 @@ function sizes(n: Node, scale: number, out: Sized[]): Sized[] {
   return out;
 }
 
+export function untoned(n: Node): Node {
+  switch (n.kind) {
+    case "tone":
+      return untoned(n.kid);
+    case "union":
+    case "smooth":
+    case "intersect":
+      return { ...n, kids: n.kids.map(untoned) };
+    case "subtract":
+      return { ...n, base: untoned(n.base), cutters: n.cutters.map(untoned) };
+    case "move":
+    case "rotate":
+    case "scale":
+    case "glow":
+    case "mirror":
+      return { ...n, kid: untoned(n.kid) };
+    default:
+      return n;
+  }
+}
+
 export function thinParts(nodes: Node[], height: number): string[] {
   const all = nodes.flatMap((n) => sizes(n, 1, []));
   const limit = { rod: RULES.rod, ball: RULES.ball, letters: RULES.letters };

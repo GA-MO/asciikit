@@ -3,7 +3,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { screenshot, type Scheme } from "./browser.ts";
 
 const USAGE = `usage: node scripts/screenshot.ts <file.html | file.svg> [more ...] [--out <dir>] [--scheme dark|light|both] [--width <px>]
-Opens each file in headless Chrome, Edge or Chromium and saves a PNG beside it (or in --out).
+Opens each file in headless Chrome, Edge or Chromium and saves <name>-shot-dark.png and <name>-shot-light.png beside it (or in --out).
   --scheme  the viewer's colour setting to emulate, default both (writes <name>-dark.png and <name>-light.png)
   --width   window width in pixels, 320 to 4096, default 1024`;
 
@@ -20,11 +20,12 @@ function parse(argv: string[]): Options {
       o.files.push(arg);
       continue;
     }
-    const flag = arg.slice(2);
+    const eq = arg.indexOf("=");
+    const flag = arg.slice(2, eq < 0 ? undefined : eq);
     if (seen.has(flag)) throw new UsageError(`--${flag} is given twice`);
     seen.add(flag);
-    const raw = argv[++i];
-    if (raw === undefined || raw.startsWith("--")) throw new UsageError(`--${flag} needs a value`);
+    const raw = eq < 0 ? argv[++i] : arg.slice(eq + 1);
+    if (raw === undefined || raw === "" || (eq < 0 && raw.startsWith("--"))) throw new UsageError(`--${flag} needs a value`);
     if (flag === "out") o.out = raw;
     else if (flag === "scheme") {
       if (raw !== "dark" && raw !== "light" && raw !== "both") throw new UsageError(`--scheme must be dark, light or both, got ${JSON.stringify(raw)}`);
@@ -56,7 +57,7 @@ try {
     const dir = resolve(o.out ?? dirname(file));
     mkdirSync(dir, { recursive: true });
     for (const scheme of o.schemes) {
-      const png = join(dir, `${basename(file, extname(file))}${extname(file) === ".svg" ? "-svg" : ""}${o.schemes.length > 1 ? `-${scheme}` : ""}.png`);
+      const png = join(dir, `${basename(file, extname(file))}${extname(file) === ".svg" ? "-svg" : ""}-shot${o.schemes.length > 1 ? `-${scheme}` : ""}.png`);
       screenshot(file, png, o.width, heightFor(file, o.width), scheme);
       console.log(png);
     }

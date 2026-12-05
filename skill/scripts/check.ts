@@ -1,7 +1,8 @@
 import { draw } from "../lib/draw.ts";
 import { toText } from "../lib/export.ts";
 import { solidExtent } from "../lib/raymarch.ts";
-import { RULES, coverage, thinParts } from "../lib/readable.ts";
+import { RULES, coverage, thinParts, untoned } from "../lib/readable.ts";
+import { Shape } from "../lib/scene.ts";
 import { solidOf } from "../lib/solid.ts";
 import { UsageError, loadScene, sceneFiles } from "./load.ts";
 
@@ -24,7 +25,8 @@ async function main(argv: string[]): Promise<number> {
       if (scene.kind === "solid") {
         const solid = solidOf(scene.parts.map((p) => p.node)), box = solidExtent(solid);
         notes.push(...thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1]));
-        if (cov.shadow > RULES.shadow) notes.push(`${Math.round(cov.shadow * 100)}% of the subject is the darkest mark (.), so it reads as a shadow. Turn the subject toward the light, raise --ambient, or pick another light.`);
+        const lit = coverage(draw({ ...scene, parts: scene.parts.map((p) => new Shape(untoned(p.node))) }));
+        if (lit.shadow > RULES.shadow) notes.push(`${Math.round(lit.shadow * 100)}% of the subject is in shadow (the darkest mark, ., with every part at full tone). Turn the subject toward the light, pick another light, or raise ambient in the scene's tone.`);
       }
       console.log(`\n${toText(picture, "dark")}\n${name}: ${cov.cells} cells, spans ${cov.spanCols} of ${cov.cols} columns and ${cov.spanRows} of ${cov.rows} rows`);
       console.log(notes.length ? notes.map((n) => `  warning: ${n}`).join("\n") : "  ok: nothing found that will not read");
