@@ -47,10 +47,11 @@
 .ask p{margin:0;font:14px/1.55 var(--mono);color:var(--text);max-width:52em}
 .ask p i{font-style:normal;color:var(--faint)}
 @media (max-width:720px){.inst-row{grid-template-columns:minmax(0,1fr)}}
+.more{padding-top:0}
 </style>
 <header class="top">
   <a class="mark" href="#">asciikit <i>/ hand</i></a>
-  <nav class="nav"><a href="#gallery">What it draws</a><a href="#ask-light">Light</a><a href="#how">How it works</a><a href="#install">Install</a><a href="https://github.com/GA-MO/asciikit">GitHub</a></nav>
+  <nav class="nav"><a href="#gallery">What it draws</a><a href="#more">More</a><a href="#ask-light">Light</a><a href="#how">How it works</a><a href="#install">Install</a><a href="https://github.com/GA-MO/asciikit">GitHub</a></nav>
   <div class="seg" id="theme" role="group" aria-label="Theme"></div>
 </header>
 <main>
@@ -72,6 +73,12 @@
   </section>
   <section class="section" id="light"><div class="wrap" id="lightHost"></div></section>
   <section class="section" id="gallery"><div class="wrap" id="galleryHost"></div></section>
+  <section class="section more" id="more">
+    <div class="wrap">
+      <div class="head"><div><p class="eyebrow"><b>More</b> From the lab, redrawn by the skill</p></div><p>Our favourite lab pictures, each rendered again from a scene file with the skill. Only the ones that came out as good as the lab made it here.</p></div>
+      <div id="moreHost"></div>
+    </div>
+  </section>
   <section class="section" id="ask-light"><div class="wrap" id="askHost"></div></section>
   <section class="section" id="how">
     <div class="wrap steps">
@@ -121,11 +128,13 @@ import { HAND_SDF, HERO, rig, poseAt, still, driver, POSES, LOOP } from "./hand.
 import { themeSwitch, tween, topBar, copyButtons } from "./theme.js";
 import { mountLightSection } from "./light-section.js";
 import { mountGallery } from "./gallery/gallery-section.js";
+import { mountMore } from "./more/more-section.js";
 import { mountAskLight } from "./light/ask-section.js";
 
 const theme = themeSwitch(document.getElementById("theme"), ["Dark", "Light"]);
 const lightSection = mountLightSection(document.getElementById("lightHost"));
 mountGallery(document.getElementById("galleryHost"));
+mountMore(document.getElementById("moreHost"));
 mountAskLight(document.getElementById("askHost"));
 window.lightSection = lightSection;
 topBar();
