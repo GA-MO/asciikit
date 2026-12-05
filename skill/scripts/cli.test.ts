@@ -90,6 +90,11 @@ describe("the scripts run under Node's type stripping", () => {
       const res = node(["scripts/check.ts", file]);
       expect(res.status).toBe(0);
       expect(res.stdout).toContain("warning: capsule radius 0.02");
+      writeFileSync(join(dir, "board.ts"), `import { box } from ${api(dir)};\nexport const prompt = "a black board";\nexport const scene = { parts: [box([3, 1.2, 0.2]).tone(0)] };\n`);
+      const board = node(["scripts/check.ts", join(dir, "board.ts")]);
+      expect(board.stdout).toContain("ok: nothing found");
+      expect(board.stdout).toContain("note: ");
+      expect(board.stdout).toContain("because of the dark tones you chose");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

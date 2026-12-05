@@ -11,7 +11,7 @@ The kit lives next to this file. Call its folder `<skill>` below.
 
 - `lib/scene.ts`: everything a scene file imports (solids, combining, transforms, `Scene`).
 - `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
-- `scripts/check.ts`: draws a scene at 64 columns and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (dark tones you chose do not count), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
+- `scripts/check.ts`: draws a scene at 64 columns and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
 - `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). The `-shot` names never overwrite the PNG `render.ts` exports.
 - `examples/`: 16 scenes, one file each (table at the end). Read the closest one before you write.
 

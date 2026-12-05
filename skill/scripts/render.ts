@@ -37,7 +37,7 @@ async function play(frames: Picture[], mode: Mode, fps = 12) {
 async function main(argv: string[]): Promise<number> {
   const o = parseOptions(argv);
   const files = sceneFiles(o.files);
-  if (files.length === 0) throw new UsageError(`no .ts scene files in ${o.files.join(", ")}`);
+  if (files.length === 0) throw new UsageError(`no .ts or .mts scene files in ${o.files.join(", ")}`);
   let failed = 0;
   for (const file of files) {
     try {

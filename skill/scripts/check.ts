@@ -16,7 +16,7 @@ async function main(argv: string[]): Promise<number> {
   if (argv.length === 0) throw new UsageError("name at least one scene file");
   let errors = 0;
   for (const file of sceneFiles(argv)) {
-    const notes: string[] = [];
+    const notes: string[] = [], asides: string[] = [];
     try {
       const { name, scene } = await loadScene(file);
       const picture = draw(scene);
@@ -25,11 +25,15 @@ async function main(argv: string[]): Promise<number> {
       if (scene.kind === "solid") {
         const solid = solidOf(scene.parts.map((p) => p.node)), box = solidExtent(solid);
         notes.push(...thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1]));
-        const lit = coverage(draw({ ...scene, parts: scene.parts.map((p) => new Shape(untoned(p.node))) }));
-        if (lit.shadow > RULES.shadow) notes.push(`${Math.round(lit.shadow * 100)}% of the subject is in shadow (the darkest mark, ., with every part at full tone). Turn the subject toward the light, pick another light, or raise ambient in the scene's tone.`);
+        if (cov.shadow > RULES.shadow) {
+          const lit = coverage(draw({ ...scene, parts: scene.parts.map((p) => new Shape(untoned(p.node))) }));
+          if (lit.shadow > RULES.shadow) notes.push(`${Math.round(lit.shadow * 100)}% of the subject is in shadow (the darkest mark, ., even with every part at full tone). Turn the subject toward the light, pick another light, or raise ambient in the scene's tone.`);
+          else asides.push(`${Math.round(cov.shadow * 100)}% of the subject is the darkest mark (.) because of the dark tones you chose. Fine for a dark backing or details; if the whole subject is dark, it reads as a shadow, so raise exposure in the scene's tone.`);
+        }
       }
       console.log(`\n${toText(picture, "dark")}\n${name}: ${cov.cells} cells, spans ${cov.spanCols} of ${cov.cols} columns and ${cov.spanRows} of ${cov.rows} rows`);
       console.log(notes.length ? notes.map((n) => `  warning: ${n}`).join("\n") : "  ok: nothing found that will not read");
+      for (const a of asides) console.log(`  note: ${a}`);
     } catch (e) {
       if (e instanceof UsageError) throw e;
       errors++;

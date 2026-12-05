@@ -113,7 +113,7 @@ describe("png", () => {
     const v = new DataView(bytes.buffer);
     v.setUint32(16, 2);
     v.setUint32(20, 2);
-    expect(() => decodePng(bytes)).toThrow(/does not decompress to 2×2/);
+    expect(() => decodePng(bytes)).toThrow(/does not decompress, or holds far more than 2×2/);
   });
   test("corrupt image data", () => {
     const bytes = encodePng(disc);

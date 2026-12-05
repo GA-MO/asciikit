@@ -93,9 +93,9 @@ export function decodePng(bytes: Uint8Array, name = "image"): Image {
   const bpp = Math.max(1, (channels! * depth) / 8), stride = Math.ceil((width * channels! * depth) / 8);
   let raw: Uint8Array;
   try {
-    raw = new Uint8Array(inflateSync(Buffer.concat(idat), { maxOutputLength: height * (stride + 1) }));
+    raw = new Uint8Array(inflateSync(Buffer.concat(idat), { maxOutputLength: 2 * height * (stride + 1) + 65536 }));
   } catch (e) {
-    return bad(`its image data does not decompress to ${width}×${height} (${e instanceof Error ? e.message : String(e)})`);
+    return bad(`its image data does not decompress, or holds far more than ${width}×${height} pixels (${e instanceof Error ? e.message : String(e)})`);
   }
   if (raw.length < height * (stride + 1)) bad(`its image data is ${raw.length} bytes, expected ${height * (stride + 1)}`);
   const lines = new Uint8Array(height * stride);

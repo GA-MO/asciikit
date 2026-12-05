@@ -4,7 +4,7 @@ import { screenshot, type Scheme } from "./browser.ts";
 
 const USAGE = `usage: node scripts/screenshot.ts <file.html | file.svg> [more ...] [--out <dir>] [--scheme dark|light|both] [--width <px>]
 Opens each file in headless Chrome, Edge or Chromium and saves <name>-shot-dark.png and <name>-shot-light.png beside it (or in --out).
-  --scheme  the viewer's colour setting to emulate, default both (writes <name>-dark.png and <name>-light.png)
+  --scheme  the viewer's colour setting to emulate, default both (writes <name>-shot-dark.png and <name>-shot-light.png)
   --width   window width in pixels, 320 to 4096, default 1024`;
 
 class UsageError extends Error {}
