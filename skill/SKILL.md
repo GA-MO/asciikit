@@ -13,13 +13,13 @@ The kit lives next to this file. Call its folder `<skill>` below.
 - `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
 - `scripts/check.ts`: draws a scene at its own `cols` (64 when it sets none) and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
 - `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). An SVG gives `<name>-svg-shot-*.png`. The `-shot` names never overwrite the PNG `render.ts` exports.
-- `examples/`: 5 finished scenes that between them use nearly every solid, combiner and transform, point and even light, edges, glow with its halo, scene tone, `cols` and `aspect` (table at the end). The pyramid and the photo mode have plain scenes in `tests/scenes/`. Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
+- `examples/`: 6 finished scenes that between them use nearly every solid, combiner and transform, point and even light, edges, glow with its halo, glass, the ground, scene tone, `cols` and `aspect` (table at the end). The pyramid and the photo mode have plain scenes in `tests/scenes/`. Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
 
-Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a JPEG or WebP photo, need a browser.
+Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a photo that is not a plain PNG, need a browser.
 
 ## Steps
 
-1. Read the request, in Thai or English. Name the one subject and the one cue that makes it recognisable (a cat: ears and tail; a cup: the handle; a house: the gable roof and the door). Check it against "What it can and cannot draw" below. If the request is out of scope, say so and offer the nearest thing it can draw.
+1. Read the request, in Thai or English. If the user gives a picture to draw, go to Photos. Otherwise name the one subject and the one cue that makes it recognisable (a cat: ears and tail; a cup: the handle; a house: the gable roof and the door). Check it against "What it can and cannot draw" below. If the request is out of scope, say so and offer the nearest thing it can draw.
 2. Pick the view and the light from the art direction table.
 3. Write the scene file (format below) in the user's project, for example `ascii/<name>.ts`. Copy the prompt as given into `prompt`. The first time, also write `ascii/package.json` containing `{ "type": "module" }`, so Node reads the scene as a module whatever the project's own setting is.
 4. Render and read the printed art: `node <skill>/scripts/render.ts ascii/<name>.ts`. Files go to `ascii/out/`.
@@ -48,12 +48,12 @@ export const scene: Scene = {
 - A scene file may end in `.mts` instead of `.ts`, which Node always reads as a module.
 - A helper function that builds a part returns `Shape` (`import { type Shape } from ".../lib/scene.ts"`); 2D outlines for `extrude` are `Vec2[]`, points are `Vec3`.
 - `parts` is a list of shapes drawn together; the picture is framed so they fill it. `bleed`, `light`, `edges`, `tone`, `cols` and `aspect` are optional; each keeps a choice with the scene, and a flag given to `render.ts` overrides it.
-  - `bleed`: shapes drawn but left out of the framing, so they may run off the edge: a line crossing the frame, a ground plane, a beam.
+  - `bleed`: shapes drawn but left out of the framing, so they may run off the edge: a line crossing the frame, a beam. For a floor use `ground()` instead.
   - `tone`: any of `exposure`, `contrast`, `gamma`, `ambient`, `key`, `floor` (ranges under Output).
   - `cols`: the width the picture is made for, 16 to 320 (default 64). More columns show more detail but draw each character smaller; a hero picture with parts like windows and seams wants 90 to 150.
   - `aspect`: the frame's width over its height, 0.5 to 3 (default 1.425, landscape). Pick it from the subject: about 0.6 to 0.8 for a standing rocket or a figure, 1 to 1.2 for a cube, 1.7 to 2.2 for a whale or a ringed planet, so the subject fills 70 to 85% of the frame.
 - A mistake (a negative size, a lowercase letter in `text3d`, a misspelt key) stops the render with a message that names the function, the argument and the value. Fix it and render again.
-- A photo is a different scene: `export const scene: Scene = { photo: "pear.png" }` (path relative to the scene file). See Photos.
+- A photo is a different scene: `export const scene: Scene = { photo: "pear.png" }`, or no scene at all: pass the picture to `render.ts`. See Photos.
 
 ## Coordinates and units
 
@@ -77,6 +77,7 @@ export const scene: Scene = {
 | `wedge([width, height, depth])` | triangle (point at the top) pushed out along z. Gable roofs, fins, ears |
 | `pyramid(base, height)` | square pyramid |
 | `extrude(points, depth)` | any flat outline `[[x, y], ...]` (3 to 64 corners, in order, not crossing itself) pushed out along z. Logos, arrows, stars, signs. Cut holes with `subtract` |
+| `ground(radius)` | a floor: a flat disc at y = 0 that fades out toward its edge and catches the subject's shadow. Stand the subject on it (its bottom at y = 0) inside the same `union`, then tip the group 12 to 18° toward you so the floor shows. The frame fits the subject alone; the floor runs off the edges. On the dark field it is a dim field of dots, on paper it stays blank with the shadow in thin `. : -` |
 | `text3d(text, { size = 1, depth = 0.3 * size })` | heavy rounded letters facing you, `size` = capital height. At most 12 characters from A to Z, a to z, 0 to 9, space and `. , ! ? - + : ' / ( ) #` |
 
 `text3d` has no Thai and no accents: if the user asks for Thai lettering, say the 3D letters are Latin only and offer the word in Latin letters or a picture of what it means. Bold lowercase reads well; light the word with `"front-flat"`.
@@ -94,6 +95,7 @@ export const scene: Scene = {
 | `.scale(f)` | grow or shrink evenly |
 | `.mirrorX()` | add the mirror image across x = 0. Make one ear, eye, leg or wing at x > 0 and mirror it |
 | `.tone(t)` | surface brightness, 0 (near black) to 1 (white, the default). An inner tone wins over an outer one |
+| `.glass()` | clear glass: a bright rim and highlight round a dim inside on the dark field, a fine outline on paper, and a lighter shadow. Put it on the finished shape (`intersect(a, b).glass()`), not on one piece inside a combiner. Not see-through: nothing behind it shows bent |
 | `.glow(t)` | the part shines on its own, 0 to 1, whatever the light, and haloes the empty field around it with faint `. : -`. Thin lines, neon, exhaust, screens, a lit window. On `--bg light` a glowing part is inked densely, so it still reads |
 
 Transforms apply in the order written, each about the world origin: build a part at the origin, rotate it, then move it. `.rotate(0, 30, 0)` turns the front toward the right of the picture, `.rotate(15, 0, 0)` tips the top toward you, `.rotate(0, 0, 30)` leans it counterclockwise. To turn the whole subject, join it and rotate the group: `union(body, head, legs).rotate(10, -25, 0)`. For an isometric box: `.rotate(0, 45, 0).rotate(35.26, 0, 0)`.
@@ -127,12 +129,13 @@ Transforms apply in the order written, each about the world origin: build a part
 | Words, logos, signs | facing you, turned at most 15° | front-flat | letters stand alone, or raise them in front of a dark backing (`tone(0)`) |
 | Arrangements (spirals, rows, orbits) | the view that shows the path | upper-left | join the pieces into one form (`smoothUnion`, or a tube along the path); loose small balls read as scattered blobs |
 | Lines, beams | | | `.glow(0.5)` keeps a thin line even along its whole length |
+| Still life, products on a table | camera a little above: build on `ground(r)` and tip the group 12 to 18° (`union(..., ground(3)).rotate(16, -8, 0)`) | upper-left | a few objects spaced apart so each casts its own shadow; a wide frame (`aspect` about 1.9) |
 
 ## What reads
 
 These come from renders at 64 columns.
 
-1. One subject, nothing else. No ground, no background. Every extra object shrinks the subject.
+1. One subject, nothing else. No background. Every extra object shrinks the subject. A floor only when the prompt asks for one (a still life, a product shot), and then as `ground()`: a box or slab as the floor is framed with the subject and, toned dark to look right on the dark field, prints as a solid block of ink on paper.
 2. Detail inside the outline shows three ways only: a different tone (black eyes, a dark roof, dark windows), a part that sticks out, or a separate part with a different tone. Small holes cut with `subtract` disappear; put dark thin boxes on the surface instead. Give a patch its own tone by building it as its own piece (panels, stripes that stand out a little; for alternating panels on a dome, `intersect` a slightly larger dome with a box rotated to each panel's angle); a thin toned copy laid over another part did not show in a test.
 3. Tone contrast reads; middle tones next to each other blur. Use 0 to 0.2 for dark features and leave the rest at 1. Stripes or panels in alternating tones on a round form (an umbrella, a striped ball) vanish on its shaded side under a side light; light it from `"top"` with more `ambient`, and give the handle or stem that tells it apart from a mushroom real length.
 4. A ball needs a radius of about 1/15 of the subject's height to show as a dot (1/20 at the least). A rod stays a line down to a radius of about 1/60 of the height. Both limits are for 64 columns and shrink in proportion with more columns (1/20 becomes 1/42 at 135). `check.ts` measures both at the scene's own columns and names the part.
@@ -146,7 +149,7 @@ These come from renders at 64 columns.
 Found by test renders and blind tests in the lab:
 
 - One subject or a small group: up to about 12 objects at 64 columns, or 48 at 120 (`--cols 120`), each object at least about 30 cells.
-- Matte and glossy surfaces. Glass only as a highlight and a rim, never see-through.
+- Matte and glossy surfaces, and glass (`.glass()`) as a rim and a highlight, never see-through.
 - Text: up to about 12 capitals across at 64 columns.
 - Buildings front-on, and arrangements joined into one form.
 - Photos only in half blocks (below). A photo as ASCII characters was unreadable at 64 columns in every mapper the lab tried.
@@ -154,7 +157,26 @@ Found by test renders and blind tests in the lab:
 
 ## Photos
 
-`{ photo: "path.png" }` draws a picture in half blocks (`▀ ▄`), two grey pixels per cell, the only photo mode that read in the lab. The subject must stand out: a PNG with a transparent background, or a plain background the kit can cut away from the border colour. PNG is read without a browser; JPEG, WebP or GIF go through the browser `screenshot.ts` uses. HEIC is not read: convert it to PNG first. The lights, `--ambient` and `--key` do not change a photo; `--exposure`, `--contrast`, `--gamma`, `--bg` and `--cols` do. Only draw pictures the user owns or made; never fetch other people's photos.
+A photo is drawn in half blocks (`▀ ▄`), two grey pixels per cell, the only photo mode that read in the lab. Only draw pictures the user owns or made; never fetch other people's photos.
+
+Two ways in:
+
+- Pass the picture itself: `node <skill>/scripts/render.ts ~/Pictures/pear.jpg --bg auto`. The shell takes care of spaces, Thai names and Windows paths, `~` means the home folder, and the frame takes the picture's own shape. Files go to `out/` next to the picture unless you give `--out`.
+- Or write a scene, to keep settings with it: `export const scene: Scene = { photo: "pear.png", cols: 96 }`. The path is relative to the scene file, starts with `~/`, or is absolute with forward slashes (`"C:/Users/me/Pictures/pear.png"`): inside a TS string a backslash starts an escape, so `"C:\Users\..."` breaks.
+
+It reads PNG, JPEG, WebP, GIF, BMP and AVIF of any size: a 4032×3024 JPEG of 4.8 MB took 0.9 to 2.9 s with Node or Bun on an Apple M4, depending on what else the machine was doing (`render.ts` end to end, four runs). A plain PNG needs no browser; every other picture, and a PNG the kit's own reader refuses (interlaced, 1-bit), goes through the browser `screenshot.ts` uses, shrunk to 1024 pixels on its long side, the size the kit works at anyway. HEIC (the iPhone default), TIFF, PSD and camera RAW are refused with a message: ask the user to export a JPEG or PNG.
+
+What comes out well, from test renders of pictures we made:
+
+- One subject on a plain background (a wall, a paper sweep, a table top in one colour), or a PNG with a transparent background. The kit cuts away the colour that runs along the border and frames what is left, so the subject fills the picture however small it was in the photo.
+- A subject with a bright side and a shadow side. The kit does not relight a photo: the greys are the picture's own brightness, 16 steps of it.
+
+What comes out badly:
+
+- A busy background (a room, a street, foliage, a pattern): nothing is cut away, the whole frame is drawn and the subject is a patch in the middle. Crop to the subject or cut it out to a transparent PNG first.
+- Colour alone: the picture is read as brightness, so a red apple on a green leaf of the same brightness merges into one grey.
+
+The lights, `--ambient` and `--key` do not change a photo; `--exposure`, `--contrast`, `--gamma`, `--bg` and `--cols` do. For a photo the txt is only a silhouette (`█ ▀ ▄`): show the HTML, PNG or ANSI file.
 
 ## Output
 
@@ -184,8 +206,9 @@ The five tone flags override the scene's own `tone`.
 - `svg`: one small vector file with selectable text, for docs and slides. `--bg auto` works here too.
 - `png`: drawn with the kit's own bitmap font, no browser needed. Pixel-font look.
 - With `--bg auto`, txt, ansi and png come in pairs: `<name>-dark.*` and `<name>-light.*`.
+- On `--bg light` the picture is printed, not inverted: `ground()` stays blank paper with its shadow in thin `. : -`, and glass prints as a fine outline instead of a dark lump.
 
-A still takes 0.04 to 1.8 s at 64 columns, longest for text; the examples at 90 to 150 columns take 2 to 8 s, and 24 motion frames take 0.6 to 3 s more (measured on an Apple M4, Node and Bun; the README has the table). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
+A still takes 0.04 to 1.8 s at 64 columns, longest for text; the examples at 90 to 150 columns take 2 to 12 s, and 24 motion frames take 0.5 to 5.5 s more (measured on an Apple M4, Node and Bun, with other work on the machine; the README has the table). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows and leaves `ground()` out; stills have both.
 
 ## Examples
 
@@ -197,4 +220,5 @@ Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <some
 | `planet.ts` | cloud bands made with `intersect` (a slab cut from a slightly larger sphere), a thin ring split by a gap, cut from `cylinder`s with `subtract`, a wide frame |
 | `whale.ts` | an animal head-left in side view: an organic body from `smoothUnion`, a `wedge` hump, flukes from `extrude`, a knobbed fin, throat pleats and a mouth line by tone, `light: "top"` |
 | `neon.ts` | `text3d` lettering that glows inside a rounded border built from capsules, with its halo; on the light field the tubes ink dark. `light: "front-flat"` |
+| `still-life.ts` | `ground()` under a cube, a `glass()` ball, a dark egg and a column, tipped to look down on the floor; on paper the floor stays blank and the glass prints as an outline |
 | `die.ts` | `light: "faces"` and `edges: true` on a cube, pips cut with `subtract` and darkened by the cutter's `tone`, `scale`, `floor` so the holes open to black |

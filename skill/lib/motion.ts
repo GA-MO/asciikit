@@ -1,11 +1,11 @@
 import { colsOf, toneOf, type Picture, type Ready } from "./draw.ts";
 import { lighting, type Lighting } from "./lights.ts";
-import { CAMERA_Z, FOCAL, emission, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
-import { corners, solidOf, type Solid } from "./solid.ts";
+import { CAMERA_Z, FOCAL, SURFACE, emission, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
+import { corners, solidOf, withoutGround, type Leaf, type Solid } from "./solid.ts";
 import { glyphsOf, toned, type Tone } from "./tone.ts";
 import { dot, norm, rotY, sub, type V } from "./vec.ts";
 
-type Vertex = { p: V; n: V; tone: number | null; glow: number; id: number };
+type Vertex = { p: V; n: V; leaf: Leaf };
 export type Mesh = { verts: Vertex[]; tris: Uint32Array };
 
 export const FRAMES = { min: 4, max: 120, initial: 24 };
@@ -47,9 +47,8 @@ export function meshOf(solid: Solid, lo: V, hi: V): Mesh {
         }
         if (k === 0) continue;
         const p: V = [o[0] + (x + sx / k) * h, o[1] + (y + sy / k) * h, o[2] + (z + sz / k) * h];
-        const leaf = solid.leaf(p);
         cellVert[(z * ny + y) * nx + x] = verts.length;
-        verts.push({ p, n: gradient(solid, p, h / 2), tone: leaf.tone, glow: leaf.glow, id: leaf.id });
+        verts.push({ p, n: gradient(solid, p, h / 2), leaf: solid.leaf(p) });
       }
   const cv = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? -1 : cellVert[(z * ny + y) * nx + x]!);
   const tris: number[] = [];
@@ -98,10 +97,11 @@ export function rasterize(mesh: Mesh, fr: Framing, grid: Grid, light: Lighting, 
         const p = mix((v) => v.p), rd = norm(sub(p, ro));
         let n = norm(mix((v) => v.n));
         if (dot(n, rd) > 0) n = [-n[0], -n[1], -n[2]];
-        const lead = mesh.verts[k[0] >= k[1] && k[0] >= k[2] ? ia : k[1] >= k[2] ? ib : ic]!;
+        const lead = mesh.verts[k[0] >= k[1] && k[0] >= k[2] ? ia : k[1] >= k[2] ? ib : ic]!.leaf;
         f.depth[i] = z;
         const facing = Math.max(0, -dot(n, rd));
-        f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, 1, 1), lead.tone, lead.glow, facing);
+        f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, 1, 1), lead, facing);
+        f.surface[i] = SURFACE[lead.surface];
         f.glow[i] = emission(lead.glow, facing);
         f.cover[i] = 1;
         f.normal[i * 3] = n[0];
@@ -118,7 +118,7 @@ export function spin(scene: Ready, frames = FRAMES.initial, givenCols: number | 
   if (!Number.isInteger(frames) || frames < FRAMES.min || frames > FRAMES.max) throw new Error(`frames must be a whole number from ${FRAMES.min} to ${FRAMES.max}, got ${frames}`);
   const cols = colsOf(scene, givenCols);
   const tone = toneOf(scene, given);
-  const grid = gridFor("glyphs", cols, scene.aspect), solid = solidOf([...scene.parts, ...scene.bleed].map((p) => p.node)), extent = solidExtent(solid);
+  const grid = gridFor("glyphs", cols, scene.aspect), solid = solidOf([...scene.parts, ...scene.bleed].flatMap((p) => withoutGround(p.node) ?? [])), extent = solidExtent(solid);
   const angles = Array.from({ length: frames }, (_, i) => (i / frames) * 2 * Math.PI);
   const mid: V = [(extent.lo[0] + extent.hi[0]) / 2, (extent.lo[1] + extent.hi[1]) / 2, (extent.lo[2] + extent.hi[2]) / 2];
   const swept = angles.flatMap((a) => corners(extent).map((p) => {

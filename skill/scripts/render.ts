@@ -6,7 +6,7 @@ import { spin } from "../lib/motion.ts";
 import type { Mode } from "../lib/tone.ts";
 import { OPTION_HELP, UsageError, loadScene, parseOptions, sceneFiles, type Options } from "./load.ts";
 
-const USAGE = `usage: node scripts/render.ts <scene.ts | folder> [more ...] [options]
+const USAGE = `usage: node scripts/render.ts <scene.ts | picture | folder of scenes> [more ...] [options]
 Draws each scene, prints it, and writes its files.
 ${OPTION_HELP}`;
 

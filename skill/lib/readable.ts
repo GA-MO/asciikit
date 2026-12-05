@@ -39,6 +39,7 @@ function sizes(n: Node, scale: number, out: Sized[]): Sized[] {
     case "move":
     case "rotate":
     case "tone":
+    case "glass":
     case "mirror":
       sizes(n.kid, scale, out);
       break;
@@ -62,6 +63,7 @@ export function untoned(n: Node): Node {
     case "rotate":
     case "scale":
     case "glow":
+    case "glass":
     case "mirror":
       return { ...n, kid: untoned(n.kid) };
     default:

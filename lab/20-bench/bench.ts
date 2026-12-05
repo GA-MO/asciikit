@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { draw, type Picture } from "../../skill/lib/draw.ts";
 import { toHtml } from "../../skill/lib/export.ts";
+import { PHOTO_WORK } from "../../skill/lib/photo.ts";
 import { decodePng } from "../../skill/lib/png.ts";
 import { loadScene } from "../../skill/scripts/load.ts";
 import { decodeWithBrowser } from "../../skill/scripts/browser.ts";
@@ -53,7 +54,7 @@ async function skillPicture(sceneFile: string, labScene: SceneId | null): Promis
   if (labScene === "photo") {
     const svg = join(OUT, "pear.svg");
     writeFileSync(svg, Buffer.from(GENERATED_PHOTO.slice(GENERATED_PHOTO.indexOf(",") + 1), "base64"));
-    return draw({ kind: "photo", photo: decodePng(decodeWithBrowser(svg)), tone: {}, cols: 64, aspect: 1.425 }, 64);
+    return draw({ kind: "photo", photo: decodePng(decodeWithBrowser(svg, PHOTO_WORK)), tone: {}, cols: 64, aspect: 1.425 }, 64);
   }
   const { scene } = await loadScene(join(SKILL_SCENES, `${sceneFile}.ts`));
   return draw(scene, 64);

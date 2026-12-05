@@ -3,10 +3,10 @@ import { toText } from "../lib/export.ts";
 import { solidExtent } from "../lib/raymarch.ts";
 import { RULES, coverage, thinParts, untoned } from "../lib/readable.ts";
 import { Shape } from "../lib/scene.ts";
-import { solidOf } from "../lib/solid.ts";
+import { solidOf, withoutGround } from "../lib/solid.ts";
 import { UsageError, loadScene, sceneFiles } from "./load.ts";
 
-const USAGE = `usage: node scripts/check.ts <scene.ts | folder> [more ...]
+const USAGE = `usage: node scripts/check.ts <scene.ts | picture | folder of scenes> [more ...]
 Draws each scene at its own columns (64 when it names none) and reports what will not read: parts too thin to show,
 letters too small, a subject mostly in shadow, an empty picture. Exit 0: fine or warnings only, 1: an error.`;
 
@@ -22,18 +22,20 @@ async function main(argv: string[]): Promise<number> {
     try {
       const { name, scene } = await loadScene(file);
       const picture = draw(scene);
-      const cov = coverage(picture);
+      const grounded = (shapes: Shape[]) => shapes.some((p) => withoutGround(p.node) !== p.node);
+      const bare = scene.kind === "solid" && (grounded(scene.parts) || grounded(scene.bleed)) ? { ...scene, parts: scene.parts.flatMap((p) => withoutGround(p.node) ?? []).map((n) => new Shape(n)), bleed: scene.bleed.flatMap((p) => withoutGround(p.node) ?? []).map((n) => new Shape(n)) } : scene;
+      const cov = coverage(bare === scene ? picture : draw(bare));
       if (cov.cells === 0) throw new Error("the picture is empty: nothing landed in any cell");
-      if (scene.kind === "solid") {
-        const solid = solidOf(scene.parts.map((p) => p.node)), box = solidExtent(solid);
-        notes.push(...thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1], colsOf(scene)));
+      if (bare.kind === "solid") {
+        const nodes = bare.parts.map((p) => p.node), box = solidExtent(solidOf(nodes));
+        notes.push(...thinParts(nodes, box.hi[1] - box.lo[1], colsOf(bare)));
         if (cov.shadow > RULES.shadow) {
-          const lit = coverage(draw({ ...scene, parts: scene.parts.map((p) => new Shape(untoned(p.node))) }));
+          const lit = coverage(draw({ ...bare, parts: nodes.map((n) => new Shape(untoned(n))) }));
           if (lit.shadow > RULES.shadow) notes.push(`${Math.round(lit.shadow * 100)}% of the subject is in shadow (the darkest mark, ., even with every part at full tone). Turn the subject toward the light, pick another light, or raise ambient in the scene's tone.`);
           else asides.push(`${Math.round(cov.shadow * 100)}% of the subject is the darkest mark (.) because of the dark tones you chose. Fine for a dark backing or details; if the whole subject is dark, it reads as a shadow, so raise exposure in the scene's tone.`);
         }
       }
-      console.log(`\n${toText(picture, "dark")}\n${name}: ${cov.cells} cells, spans ${cov.spanCols} of ${cov.cols} columns and ${cov.spanRows} of ${cov.rows} rows`);
+      console.log(`\n${toText(picture, "dark")}\n${name}: ${cov.cells} cells${bare === scene ? "" : " without the ground"}, spans ${cov.spanCols} of ${cov.cols} columns and ${cov.spanRows} of ${cov.rows} rows`);
       console.log(notes.length ? notes.map((n) => `  warning: ${n}`).join("\n") : "  ok: nothing found that will not read");
       for (const a of asides) console.log(`  note: ${a}`);
     } catch (e) {

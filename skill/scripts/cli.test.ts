@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
-import { parseOptions } from "./load.ts";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { isAbsolute, join, relative } from "node:path";
+import { encodePng } from "../lib/png.ts";
+import { expandHome, loadScene, parseOptions, sceneFiles } from "./load.ts";
 
 const SKILL = join(import.meta.dirname, "..");
 const api = (dir: string) => JSON.stringify(relative(dir, join(SKILL, "lib", "scene.ts")).split("\\").join("/"));
@@ -95,6 +96,97 @@ describe("the scripts run under Node's type stripping", () => {
       expect(board.stdout).toContain("ok: nothing found");
       expect(board.stdout).toContain("note: ");
       expect(board.stdout).toContain("because of the dark tones you chose");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a picture given straight to the scripts", () => {
+  const pear = (w: number, h: number) => {
+    const data = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const inside = Math.hypot((x - w / 2) / (h * 0.3), (y - h / 2) / (h * 0.4)) < 1, v = inside ? 60 + Math.round(150 * (x / w)) : 235;
+        data.set([v, v, inside ? 40 : 235, 255], (y * w + x) * 4);
+      }
+    return encodePng({ width: w, height: h, data });
+  };
+  test("render.ts draws a PNG from a folder whose name has spaces and Thai letters, framed to the picture's shape", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
+    try {
+      const folder = join(dir, "\u0E23\u0E39\u0E1B my photos");
+      mkdirSync(folder);
+      writeFileSync(join(folder, "Tall Pear.PNG"), pear(300, 600));
+      const res = node(["scripts/render.ts", join(folder, "Tall Pear.PNG"), "--formats", "txt", "--cols", "40", "--out", dir]);
+      expect(res.stderr).toBe("");
+      expect(res.status).toBe(0);
+      const art = readFileSync(join(dir, "Tall Pear.txt"), "utf8").split("\n");
+      expect(art.length).toBeGreaterThan(30);
+      expect(art.join("")).toMatch(/[\u2580\u2584\u2588]/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("a HEIC picture is refused with what to do instead", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
+    try {
+      writeFileSync(join(dir, "IMG_0001.HEIC"), new Uint8Array(64));
+      const res = node(["scripts/render.ts", join(dir, "IMG_0001.HEIC")]);
+      expect(res.status).toBe(2);
+      expect(res.stderr).toContain("IMG_0001.HEIC: HEIC cannot be read. Save or export the picture as PNG or JPEG");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("a scene's photo path may start with ~", async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
+    try {
+      writeFileSync(join(dir, "pear.png"), pear(200, 160));
+      const fromHome = relative(homedir(), join(dir, "pear.png"));
+      if (isAbsolute(fromHome)) return;
+      writeFileSync(join(dir, "photo.ts"), `export const prompt = "a pear";\nexport const scene = { photo: ${JSON.stringify(`~/${fromHome.split("\\").join("/")}`)} };\n`);
+      const { scene } = await loadScene(join(dir, "photo.ts"));
+      expect(scene.kind === "photo" ? [scene.photo.width, scene.photo.height] : []).toEqual([200, 160]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("check.ts leaves a ground in bleed out of the subject too", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
+    try {
+      const file = join(dir, "ball.ts");
+      writeFileSync(file, `import { ground, sphere } from ${api(dir)};\nexport const prompt = "a ball on a floor";\nexport const scene = { parts: [sphere(0.7).at(0, 0.7, 0).rotate(15, 0, 0)], bleed: [ground(3).rotate(15, 0, 0)], cols: 64, aspect: 1.9 };\n`);
+      const res = node(["scripts/check.ts", file]);
+      expect(res.stdout).toContain("cells without the ground");
+      expect(res.stdout).toContain("ok: nothing found that will not read");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("~ means the home folder, on the command line and in a scene's photo path", () => {
+    expect(expandHome("~/Pictures/pear.png")).toBe(join(homedir(), "Pictures", "pear.png"));
+    expect(expandHome("~\\Pictures\\pear.png")).toBe(join(homedir(), "Pictures\\pear.png"));
+    expect(expandHome("photos/~pear.png")).toBe("photos/~pear.png");
+  });
+  test("other files are refused with the kinds that are taken", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
+    try {
+      writeFileSync(join(dir, "notes.txt"), "x");
+      expect(() => sceneFiles([join(dir, "notes.txt")])).toThrow(/a \.ts or \.mts module, or a picture \(\.png \.jpg \.jpeg \.webp \.gif \.bmp \.avif\)/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("check.ts measures a subject without the ground it stands on", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "asciikit-test-")));
+    try {
+      const file = join(dir, "egg.ts");
+      writeFileSync(file, `import { ellipsoid, ground, union } from ${api(dir)};\nexport const prompt = "an egg on a floor";\nexport const scene = { parts: [union(ellipsoid([0.5, 0.7, 0.5]).at(0, 0.7, 0), ground(2.5)).rotate(15, 0, 0)], cols: 80, aspect: 1.9 };\n`);
+      const res = node(["scripts/check.ts", file]);
+      expect(res.status).toBe(0);
+      expect(res.stdout).toContain("cells without the ground");
+      expect(res.stdout).toContain("ok: nothing found that will not read");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

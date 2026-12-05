@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -63,18 +63,15 @@ export function screenshot(page: string, png: string, width: number, height: num
   if (!existsSync(png)) throw new Error(`screenshot: the browser wrote no file at ${png}`);
 }
 
-const MIME: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".bmp": "image/bmp", ".avif": "image/avif", ".svg": "image/svg+xml" };
-
-export function decodeWithBrowser(file: string): Uint8Array {
+export function decodeWithBrowser(file: string, longest: number): Uint8Array {
   const dir = mkdtempSync(join(tmpdir(), "asciikit-img-"));
   try {
-    const page = join(dir, "decode.html");
-    const mime = MIME[extname(file).toLowerCase()] ?? "image/png";
-    const src = `data:${mime};base64,${readFileSync(file).toString("base64")}`;
-    writeFileSync(page, `<!doctype html><meta charset="utf-8"><body><script>(async()=>{let out;try{const im=new Image();im.src=${JSON.stringify(src)};await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out=c.toDataURL('image/png')}catch(e){out='error:'+e}const p=document.createElement('pre');p.id='out';p.textContent=out;document.body.append(p)})()</script>`);
+    const ext = extname(file).toLowerCase(), page = join(dir, "decode.html"), picture = `picture${/^\.[a-z0-9]{1,5}$/.test(ext) ? ext : ""}`;
+    copyFileSync(file, join(dir, picture));
+    writeFileSync(page, `<!doctype html><meta charset="utf-8"><body><img id="im" src="${picture}"><script>onload=()=>{const im=document.getElementById('im');let out='error:not a picture the browser can read';try{if(im.naturalWidth>0){const k=Math.min(1,${longest}/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/png')}}catch(e){out='error:'+e}im.remove();const p=document.createElement('pre');p.id='out';p.textContent=out;document.body.append(p)}</script>`);
     const dom = runBrowser(["--allow-file-access-from-files", "--virtual-time-budget=10000", "--dump-dom", pathToFileURL(page).href], `decode ${file}`);
     const m = /<pre id="out">([^<]*)<\/pre>/.exec(dom);
-    if (!m?.[1] || !m[1].startsWith("data:image/png;base64,")) throw new Error(`the browser could not read ${file}${m?.[1]?.startsWith("error:") ? ` (${m[1].slice(6)})` : ""}; save it as PNG and try again`);
+    if (!m?.[1] || !m[1].startsWith("data:image/png;base64,")) throw new Error(`the browser could not read ${file}${m?.[1]?.startsWith("error:") ? ` (${m[1].slice(6)})` : ""}; save it as PNG or JPEG and try again`);
     return new Uint8Array(Buffer.from(m[1].slice("data:image/png;base64,".length), "base64"));
   } finally {
     tidy(dir);

@@ -4,7 +4,7 @@ import { toAnsi, toHtml, toMotionHtml, toPng, toSvg, toText } from "./export.ts"
 import { spin } from "./motion.ts";
 import { decodePng, encodePng } from "./png.ts";
 import { coverage, thinParts, untoned } from "./readable.ts";
-import { Shape, box, capsule, intersect, parseScene, sphere, subtract, text3d, type Image } from "./scene.ts";
+import { Shape, box, capsule, ground, intersect, parseScene, sphere, subtract, text3d, union, type Image } from "./scene.ts";
 import { FIELD, RAMP } from "./tone.ts";
 
 const solid = (x: unknown) => {
@@ -73,6 +73,76 @@ describe("light styles, glow and floor", () => {
   test("aspect shapes the grid: a portrait frame has more rows than columns allow in landscape", () => {
     const tall = draw(solid({ parts: [sphere(1)], cols: 40, aspect: 0.6 })), wide = draw(solid({ parts: [sphere(1)], cols: 40 }));
     expect(coverage(tall).rows).toBeGreaterThan(coverage(wide).rows * 2);
+  });
+});
+
+describe("ground and glass on paper", () => {
+  const modes = (p: Picture) => {
+    if (p.kind !== "glyphs") throw new Error("expected glyphs");
+    return p.modes;
+  };
+  const standing = (subject: Shape, floor: Shape) => modes(draw(solid({ parts: [union(subject, floor).rotate(18, 0, 0)], light: "upper-left", cols: 80, aspect: 1.9 })));
+  const ball = sphere(0.8).at(0, 0.8, 0);
+  const alone = modes(draw(solid({ parts: [ball.rotate(18, 0, 0)], light: "upper-left", cols: 80, aspect: 1.9 })));
+  const onGround = standing(ball, ground(3));
+  const darkSlab = modes(draw(solid({ parts: [ball.rotate(18, 0, 0)], bleed: [box([6, 0.06, 6]).at(0, -0.03, 0).tone(0.1).rotate(18, 0, 0)], light: "upper-left", cols: 80, aspect: 1.9 })));
+  const off = (g: typeof alone, mask: typeof alone) => g.light.cells.flatMap((c, i) => (mask.light.cells[i] === null && c !== null ? [c] : []));
+  test("the frame fits the subject, so a ball lands in the same place with or without ground under it", () => {
+    const bright = (g: typeof alone) => {
+      const at = g.dark.cells.flatMap((c, i) => (RAMP.indexOf(c?.ch ?? " ") >= 4 ? [[i % g.dark.cols, Math.floor(i / g.dark.cols)]] : []));
+      return [Math.min(...at.map((p) => p[0]!)), Math.max(...at.map((p) => p[0]!)), Math.min(...at.map((p) => p[1]!))];
+    };
+    expect(bright(alone)[1]! - bright(alone)[0]!).toBeGreaterThan(20);
+    expect(bright(onGround)).toEqual(bright(alone));
+  });
+  test("on the light field the ground stays paper: outside the ball only its shadow is inked, in the thin marks . : -", () => {
+    const marks = off(onGround, alone);
+    expect(marks.length).toBeGreaterThan(20);
+    expect(marks.every((c) => " .:-".includes(c.ch) && c.level <= 0.45)).toBe(true);
+  });
+  test("a slab toned dark to look like a floor on the dark field prints as an ink block on paper, which ground() avoids", () => {
+    const heavy = (cells: { ch: string }[]) => cells.filter((c) => RAMP.indexOf(c.ch) >= 4).length;
+    expect(heavy(off(darkSlab, alone))).toBeGreaterThan(500);
+    expect(heavy(off(onGround, alone))).toBe(0);
+  });
+  test("on the dark field the ground shows as a dim floor around the ball", () => {
+    const floor = onGround.dark.cells.filter((c, i) => c !== null && alone.dark.cells[i] === null);
+    expect(floor.length).toBeGreaterThan(200);
+    expect(floor.filter((c) => RAMP.indexOf(c?.ch ?? " ") > 3).length).toBeLessThan(floor.length / 20);
+  });
+  test("glass prints as an outline on paper: its inside takes far less ink than the same ball made opaque", () => {
+    const ink = (g: typeof alone) => g.light.cells.reduce((sum, c) => sum + RAMP.indexOf(c?.ch ?? " "), 0);
+    const glass = modes(draw(solid({ parts: [sphere(1).glass()], cols: 64 }))), opaque = modes(draw(solid({ parts: [sphere(1)], cols: 64 })));
+    expect(ink(glass)).toBeLessThan(ink(opaque) / 2);
+    const centre = glass.light.cells[18 * 64 + 32], rim = glass.light.cells.filter((c) => c !== null && RAMP.indexOf(c.ch) >= 3).length;
+    expect(RAMP.indexOf(centre?.ch ?? " ")).toBeLessThanOrEqual(2);
+    expect(rim).toBeGreaterThan(30);
+  });
+  test("glass on the dark field is bright at its rim and dim in the middle", () => {
+    const g = modes(draw(solid({ parts: [sphere(1).glass()], light: "front", cols: 64 }))).dark;
+    const at = (c: number, r: number) => RAMP.indexOf(g.cells[r * 64 + c]?.ch ?? " ");
+    const row = Array.from({ length: 64 }, (_, c) => at(c, 18)), first = row.findIndex((v) => v > 0);
+    expect(Math.max(...row.slice(first, first + 3))).toBeGreaterThan(at(32, 18));
+  });
+  test("glass lets light through: its shadow on the ground is lighter than an opaque ball's", () => {
+    const shadow = (g: typeof alone) => off(g, alone).reduce((sum, c) => sum + " .:-".indexOf(c.ch), 0);
+    expect(shadow(standing(sphere(0.8).glass().at(0, 0.8, 0), ground(3)))).toBeLessThan(shadow(onGround) * 0.8);
+  });
+  test("a scene of ground alone is refused with a reason", () => {
+    expect(() => draw(solid({ parts: [ground(2)] }))).toThrow(/only ground\(\); add the subject/);
+  });
+  test("ground needs a radius in range", () => {
+    expect(() => ground(0)).toThrow(/ground: radius must be a number from 0.001 to 1000, got 0/);
+    expect(() => ground(Number.NaN)).toThrow(/ground: radius must be a number/);
+  });
+  test("motion leaves the ground out: a ball turns the same with or without ground under it", () => {
+    const turn = (parts: Shape[]) => spin(solid({ parts, cols: 48 }), 4).map((f) => toText(f, "dark"));
+    expect(turn([union(sphere(0.8).at(0, 0.8, 0), ground(3))])).toEqual(turn([sphere(0.8).at(0, 0.8, 0)]));
+  });
+  test("motion keeps glass: a turning glass ball prints as an outline on paper", () => {
+    const frame = spin(solid({ parts: [sphere(1).glass()], cols: 64 }), 4)[0], opaque = spin(solid({ parts: [sphere(1)], cols: 64 }), 4)[0];
+    const ink = (p: Picture | undefined) => (p?.kind === "glyphs" ? p.modes.light.cells.reduce((sum, c) => sum + RAMP.indexOf(c?.ch ?? " "), 0) : 0);
+    expect(ink(frame)).toBeLessThan(ink(opaque) / 2);
   });
 });
 

@@ -1,11 +1,13 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Ready } from "../lib/draw.ts";
 import { BGS, isBg, type Bg } from "../lib/export.ts";
 import { FRAMES } from "../lib/motion.ts";
+import { PHOTO_WORK } from "../lib/photo.ts";
 import { decodePng, isPng } from "../lib/png.ts";
-import { COLS, parseSceneModule, type Image } from "../lib/scene.ts";
+import { ASPECT, COLS, parseSceneModule, type Image } from "../lib/scene.ts";
 import { TONE_KEYS, TONE_SPEC, type Tone, type ToneKey } from "../lib/tone.ts";
 import { decodeWithBrowser } from "./browser.ts";
 
@@ -63,7 +65,7 @@ export function parseOptions(argv: string[]): Options {
     if (!FLAGS.some((f) => f === flag)) throw new UsageError(`unknown option ${JSON.stringify(arg)}. Options: ${[...FLAGS, ...SWITCHES].map((k) => `--${k}`).join(", ")}`);
     const raw = eq < 0 ? argv[++i] : arg.slice(eq + 1);
     if (raw === undefined || raw === "" || (eq < 0 && raw.startsWith("--"))) throw new UsageError(`--${flag} needs a value`);
-    if (flag === "out") o.out = raw;
+    if (flag === "out") o.out = expandHome(raw);
     else if (flag === "bg") {
       if (!isBg(raw)) throw new UsageError(`--bg must be ${BGS.join(", ")}, got ${JSON.stringify(raw)}`);
       o.bg = raw;
@@ -84,30 +86,54 @@ export function parseOptions(argv: string[]): Options {
   return o;
 }
 
+export const PICTURES = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif"];
+const UNREADABLE = [".heic", ".heif", ".tif", ".tiff", ".psd", ".raw", ".dng"];
+const extOf = (file: string) => extname(file).toLowerCase();
+const isPicture = (file: string) => PICTURES.includes(extOf(file));
+
+export const expandHome = (p: string): string => (p === "~" || p.startsWith("~/") || p.startsWith("~\\") ? join(homedir(), p.slice(2)) : p);
+
 export function sceneFiles(paths: string[]): string[] {
   return paths.flatMap((p) => {
-    const full = resolve(p);
+    const full = resolve(expandHome(p));
     if (!existsSync(full)) throw new UsageError(`no file or folder at ${full}`);
     if (statSync(full).isDirectory())
       return readdirSync(full)
         .filter((n) => /\.m?ts$/.test(n) && !/\.test\.m?ts$/.test(n))
         .sort()
         .map((n) => join(full, n));
-    if (![".ts", ".mts"].includes(extname(full))) throw new UsageError(`a scene file must be a .ts or .mts module, got ${full}`);
+    if (UNREADABLE.includes(extOf(full))) throw new UsageError(`${basename(full)}: ${extOf(full).slice(1).toUpperCase()} cannot be read. Save or export the picture as PNG or JPEG, then pass that file`);
+    if (![".ts", ".mts"].includes(extname(full)) && !isPicture(full)) throw new UsageError(`a scene file must be a .ts or .mts module, or a picture (${PICTURES.join(" ")}), got ${full}`);
     return [full];
   });
 }
 
 export function readImage(file: string): Image {
   if (!existsSync(file)) throw new Error(`photo not found: ${file}`);
+  if (UNREADABLE.includes(extOf(file))) throw new Error(`photo ${basename(file)}: ${extOf(file).slice(1).toUpperCase()} cannot be read. Save or export it as PNG or JPEG`);
   const bytes = new Uint8Array(readFileSync(file));
-  return decodePng(isPng(bytes) ? bytes : decodeWithBrowser(file), basename(file));
+  if (!isPng(bytes)) return decodePng(decodeWithBrowser(file, PHOTO_WORK), basename(file));
+  try {
+    return decodePng(bytes, basename(file));
+  } catch (own) {
+    try {
+      return decodePng(decodeWithBrowser(file, PHOTO_WORK), basename(file));
+    } catch {
+      throw own;
+    }
+  }
 }
 
+const frameOf = (img: Image) => Math.min(ASPECT.max, Math.max(ASPECT.min, +(img.width / img.height).toFixed(3)));
+
 export async function loadScene(file: string): Promise<{ name: string; prompt: string; scene: Ready }> {
+  if (isPicture(file)) {
+    const photo = readImage(file);
+    return { name: basename(file, extname(file)), prompt: `the picture ${basename(file)}`, scene: { kind: "photo", photo, tone: {}, cols: null, aspect: frameOf(photo) } };
+  }
   const mod: unknown = await import(pathToFileURL(file).href);
   const { prompt, scene } = parseSceneModule(mod, basename(file));
   const name = basename(file, extname(file));
   if (scene.kind !== "photo") return { name, prompt, scene };
-  return { name, prompt, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), scene.photo)) : scene.photo, tone: scene.tone, cols: scene.cols, aspect: scene.aspect } };
+  return { name, prompt, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), expandHome(scene.photo))) : scene.photo, tone: scene.tone, cols: scene.cols, aspect: scene.aspect } };
 }

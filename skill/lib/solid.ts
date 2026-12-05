@@ -3,10 +3,13 @@ import type { Node, Primitive, Vec2, Vec3 } from "./scene.ts";
 import { add, clamp, dot, len, mul, sub, type V } from "./vec.ts";
 
 export type Box = { lo: V; hi: V };
-export type Leaf = { id: number; tone: number | null; glow: number };
+export type Surface = "solid" | "glass" | "ground";
+export type Leaf = { id: number; tone: number | null; glow: number; surface: Surface; fade: number };
 export type Solid = { d: (p: V) => number; leaf: (p: V) => Leaf; box: Box };
 
-type Ctx = { tone: number | null; glow: number; id: number | null; next: { id: number } };
+type Ctx = { tone: number | null; glow: number; glass: boolean; id: number | null; next: { id: number } };
+
+const GROUND = { thickness: 0.01, fade: 0.45 };
 
 const toV = (v: Vec3): V => [v[0], v[1], v[2]];
 const boxOf = (lo: V, hi: V): Box => ({ lo, hi });
@@ -241,7 +244,7 @@ function compile(n: Node, ctx: Ctx): Solid {
           const bl = base.leaf(p);
           if (!cut) return bl;
           const cl = cut.leaf(p);
-          return { id: cl.id, tone: cl.tone ?? bl.tone, glow: Math.max(cl.glow, bl.glow) };
+          return { ...bl, id: cl.id, tone: cl.tone ?? bl.tone, glow: Math.max(cl.glow, bl.glow) };
         },
         box: base.box,
       };
@@ -267,6 +270,19 @@ function compile(n: Node, ctx: Ctx): Solid {
       return compile(n.kid, { ...ctx, tone: n.t });
     case "glow":
       return compile(n.kid, { ...ctx, glow: Math.max(ctx.glow, n.t) });
+    case "glass":
+      return compile(n.kid, { ...ctx, glass: true });
+    case "ground": {
+      const r = n.r, half = r * GROUND.thickness, id = ++ctx.next.id;
+      return {
+        d: (p) => {
+          const q = Math.hypot(p[0], p[2]) - r, y = Math.abs(p[1] + half) - half;
+          return Math.min(Math.max(q, y), 0) + Math.hypot(Math.max(q, 0), Math.max(y, 0));
+        },
+        leaf: (p) => ({ id, tone: null, glow: 0, surface: "ground", fade: clamp((1 - Math.hypot(p[0], p[2]) / r) / GROUND.fade) }),
+        box: boxOf([-r, -2 * half, -r], [r, 0, r]),
+      };
+    }
     case "mirror": {
       const kid = compile(n.kid, ctx), flip = (p: V): V => [-p[0], p[1], p[2]];
       return {
@@ -277,10 +293,44 @@ function compile(n: Node, ctx: Ctx): Solid {
     }
     default: {
       const { d, box } = primitive(n);
-      const leaf: Leaf = { id: ctx.id ?? ++ctx.next.id, tone: ctx.tone, glow: ctx.glow };
+      const leaf: Leaf = { id: ctx.id ?? ++ctx.next.id, tone: ctx.tone, glow: ctx.glow, surface: ctx.glass ? "glass" : "solid", fade: 1 };
       return { d, leaf: () => leaf, box };
     }
   }
 }
 
-export const solidOf = (nodes: Node[]): Solid => compile({ kind: "union", kids: nodes }, { tone: null, glow: 0, id: null, next: { id: 0 } });
+export const solidOf = (nodes: Node[]): Solid => compile({ kind: "union", kids: nodes }, { tone: null, glow: 0, glass: false, id: null, next: { id: 0 } });
+
+export const withoutGround = (n: Node): Node | null => strip(n, (k) => k.kind === "ground");
+export const withoutGlass = (n: Node): Node | null => strip(n, (k) => k.kind === "glass");
+
+function strip(n: Node, drop: (n: Node) => boolean): Node | null {
+  if (drop(n)) return null;
+  const again = (k: Node) => strip(k, drop);
+  switch (n.kind) {
+    case "union":
+    case "smooth":
+    case "intersect": {
+      const kids = n.kids.map(again);
+      if (kids.every((k, i) => k === n.kids[i])) return n;
+      const left = kids.filter((k): k is Node => k !== null);
+      return left.length === 0 || (n.kind === "intersect" && left.length < n.kids.length) ? null : { ...n, kids: left };
+    }
+    case "subtract": {
+      const base = again(n.base);
+      return base === n.base ? n : base && { ...n, base };
+    }
+    case "move":
+    case "rotate":
+    case "scale":
+    case "tone":
+    case "glow":
+    case "glass":
+    case "mirror": {
+      const kid = again(n.kid);
+      return kid === n.kid ? n : kid && { ...n, kid };
+    }
+    default:
+      return n;
+  }
+}

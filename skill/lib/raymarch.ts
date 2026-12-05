@@ -1,5 +1,5 @@
 import type { Lighting } from "./lights.ts";
-import { boxAround, corners, type Box, type Solid } from "./solid.ts";
+import { boxAround, corners, type Box, type Leaf, type Solid, type Surface } from "./solid.ts";
 import { add, clamp, dot, len, mul, norm, sub, type V } from "./vec.ts";
 
 export type Grid = { cols: number; rows: number; sx: number; sy: number };
@@ -13,7 +13,11 @@ export type Field = Grid & {
   normal: Float32Array;
   glow: Float32Array;
   id: Uint8Array;
+  surface: Uint8Array;
+  shade: Float32Array;
 };
+
+export const SURFACE: Record<Surface, number> = { solid: 1, glass: 2, ground: 3 };
 
 export const CAMERA_Z = -5;
 export const FOCAL = 0.3;
@@ -35,7 +39,7 @@ export function gridFor(look: LookId, cols: number, aspect = FRAME_ASPECT): Grid
 
 export function emptyField(grid: Grid): Field {
   const w = grid.cols * grid.sx, h = grid.rows * grid.sy, n = w * h;
-  return { ...grid, w, h, lum: new Float32Array(n), cover: new Float32Array(n), depth: new Float32Array(n).fill(Infinity), normal: new Float32Array(n * 3), glow: new Float32Array(n), id: new Uint8Array(n) };
+  return { ...grid, w, h, lum: new Float32Array(n), cover: new Float32Array(n), depth: new Float32Array(n).fill(Infinity), normal: new Float32Array(n * 3), glow: new Float32Array(n), id: new Uint8Array(n), surface: new Uint8Array(n), shade: new Float32Array(n) };
 }
 
 const screenU = (f: { w: number; h: number }, x: number) => ((x + 0.5) / f.w * 2 - 1) * (f.w / f.h);
@@ -94,16 +98,32 @@ export function shadePoint(n: V, p: V, rd: V, light: Lighting, shadow: number, a
 
 export const emission = (glow: number, facing: number) => glow * (0.35 + 0.65 * facing);
 
-export function surfaceLum(light: Lighting, s: { diff: number; spec: number; rim: number }, tone: number | null, glow: number, facing: number): number {
-  const albedo = 0.2 + 0.8 * (tone ?? 1);
+const GLASS = { base: 0.04, edge: 0.9, edgePow: 2, spec: 1.5, shadow: 0.5 };
+const GROUND = { albedo: 0.1 };
+
+export function surfaceLum(light: Lighting, s: { diff: number; spec: number; rim: number }, leaf: Pick<Leaf, "tone" | "glow" | "surface" | "fade">, facing: number): number {
+  if (leaf.surface === "glass") return Math.max(clamp(GLASS.base + GLASS.edge * Math.pow(1 - facing, GLASS.edgePow) + GLASS.spec * light.spec * s.spec), emission(leaf.glow, facing));
+  const albedo = 0.2 + 0.8 * (leaf.tone ?? 1);
   const lit = clamp((light.ambient + light.diffuse * s.diff + light.spec * s.spec * albedo + light.rim * s.rim) * albedo);
-  return Math.max(lit, emission(glow, facing));
+  if (leaf.surface === "ground") return lit * GROUND.albedo * leaf.fade;
+  return Math.max(lit, emission(leaf.glow, facing));
 }
 
-export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid): Field {
+export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid, opaque: Solid | null = solid): Field {
   const { center: c, scale: s } = fr;
   const toScene = (p: V): V => [p[0] / s + c[0], p[1] / s + c[1], -p[2] / s + c[2]];
   const sdfAt = (p: V) => solid.d(toScene(p)) * s;
+  const blockerAt = (p: V) => (opaque ? opaque.d(toScene(p)) * s : Infinity);
+  const softShadow = (o: V, l: V, at: (p: V) => number) => {
+    let sh = 1, st = 0.03;
+    for (let k = 0; k < 48 && st < 6; k++) {
+      const hh = at(add(o, mul(l, st)));
+      if (hh < 1e-4) return 0;
+      sh = Math.min(sh, (10 * hh) / st);
+      st += clamp(hh, 0.01, 0.2);
+    }
+    return sh;
+  };
   const blo: V = [(fr.extent.lo[0] - c[0]) * s - 0.05, (fr.extent.lo[1] - c[1]) * s - 0.05, -(fr.extent.hi[2] - c[2]) * s - 0.05];
   const bhi: V = [(fr.extent.hi[0] - c[0]) * s + 0.05, (fr.extent.hi[1] - c[1]) * s + 0.05, -(fr.extent.lo[2] - c[2]) * s + 0.05];
   const f = emptyField(grid);
@@ -135,22 +155,15 @@ export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid): F
         sdfAt([p[0], p[1], p[2] + e]) - sdfAt([p[0], p[1], p[2] - e]),
       ]);
       const l = light.kind === "directional" ? norm(light.at) : norm(sub(light.at, p));
-      let sh = 1, st = 0.03;
       const so = add(p, mul(n, 0.01));
-      for (let k = 0; k < 48 && st < 6; k++) {
-        const hh = sdfAt(add(so, mul(l, st)));
-        if (hh < 1e-4) {
-          sh = 0;
-          break;
-        }
-        sh = Math.min(sh, (10 * hh) / st);
-        st += clamp(hh, 0.01, 0.2);
-      }
+      const sh = opaque === solid ? softShadow(so, l, sdfAt) : Math.min(softShadow(so, l, blockerAt), softShadow(so, l, sdfAt) > 0 ? 1 : GLASS.shadow);
       let occ = 0;
       for (let k = 1; k <= 5; k++) occ += (0.06 * k - sdfAt(add(p, mul(n, 0.06 * k)))) / k;
       const leaf = solid.leaf(toScene(p));
       const facing = Math.max(0, -dot(n, rd));
-      f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, sh, clamp(1 - 2.5 * occ)), leaf.tone, leaf.glow, facing);
+      f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, sh, clamp(1 - 2.5 * occ)), leaf, facing);
+      f.surface[i] = SURFACE[leaf.surface];
+      if (leaf.surface === "ground" && dot(n, l) > 0.05) f.shade[i] = (1 - clamp(sh)) * leaf.fade;
       f.glow[i] = emission(leaf.glow, facing);
       f.cover[i] = 1;
       f.depth[i] = t;

@@ -1,5 +1,5 @@
 import type { Lighting } from "./lights.ts";
-import type { Field } from "./raymarch.ts";
+import { SURFACE, type Field } from "./raymarch.ts";
 
 export const TONE_KEYS = ["exposure", "contrast", "gamma", "ambient", "key", "floor"] as const;
 export type ToneKey = (typeof TONE_KEYS)[number];
@@ -52,7 +52,9 @@ export function sCurve(x: number, c: number): number {
 export type Cell = { ch: string; level: number };
 export type Glyphs = { cols: number; rows: number; cells: (Cell | null)[] };
 
-type Cells = { cols: number; rows: number; lum: Float64Array; cover: Float64Array; scale: Float64Array; glow: Float64Array };
+type Cells = { cols: number; rows: number; lum: Float64Array; cover: Float64Array; scale: Float64Array; glow: Float64Array; shade: Float64Array };
+
+const PRINT = { ramp: " .:-", lift: 0.8, at: 0.1, per: 0.35, glassBelow: 0.75 };
 
 function spread(f: Field, c: number, r: number): number {
   let x = 0, y = 0, z = 0;
@@ -66,25 +68,37 @@ function spread(f: Field, c: number, r: number): number {
   return Math.hypot(x, y, z) / (f.sx * f.sy);
 }
 
-function cellsOf(f: Field, edges: boolean): Cells {
-  const n = f.sx * f.sy, size = f.cols * f.rows;
-  const lum = new Float64Array(size), cover = new Float64Array(size), scale = new Float64Array(size).fill(1), glow = new Float64Array(size);
+function cellsOf(f: Field, edges: boolean, mode: Mode): Cells {
+  const n = f.sx * f.sy, size = f.cols * f.rows, print = mode === "light";
+  const lum = new Float64Array(size), cover = new Float64Array(size), scale = new Float64Array(size).fill(1), glow = new Float64Array(size), shade = new Float64Array(size);
   for (let r = 0; r < f.rows; r++)
     for (let c = 0; c < f.cols; c++) {
-      let cv = 0, l = 0, g = 0;
+      let cv = 0, l = 0, g = 0, sh = 0;
       for (let y = r * f.sy; y < (r + 1) * f.sy; y++)
         for (let x = c * f.sx; x < (c + 1) * f.sx; x++) {
-          cv += f.cover[y * f.w + x]!;
-          l += f.lum[y * f.w + x]!;
-          g += f.glow[y * f.w + x]!;
+          const j = y * f.w + x, surface = f.surface[j];
+          if (print && surface === SURFACE.ground) {
+            sh += f.shade[j]!;
+            continue;
+          }
+          const v = f.lum[j]!;
+          cv += f.cover[j]!;
+          l += print && surface === SURFACE.glass && v < PRINT.glassBelow ? 1 - v : v;
+          g += f.glow[j]!;
         }
       const i = r * f.cols + c;
       cover[i] = cv / n;
       lum[i] = cv > 0 ? l / cv : 0;
       glow[i] = cv > 0 ? g / cv : 0;
+      shade[i] = sh / n;
       if (edges && cv === n && spread(f, c, r) < CREASE.below) scale[i] = CREASE.tone;
     }
-  return { cols: f.cols, rows: f.rows, lum, cover, scale, glow };
+  return { cols: f.cols, rows: f.rows, lum, cover, scale, glow, shade };
+}
+
+function printShadow(shade: number): Cell | null {
+  const top = PRINT.ramp.length - 1, slot = Math.min(top, Math.round(Math.pow(shade, PRINT.lift) * top));
+  return slot < 1 ? null : { ch: PRINT.ramp[slot]!, level: PRINT.at + PRINT.per * shade };
 }
 
 function onEdge(cells: Cells, c: number, r: number): boolean {
@@ -128,6 +142,11 @@ function mapCells(cells: Cells, mode: Mode, tone: Tone, ramps: Lighting["ramp"])
     for (let c = 0; c < cells.cols; c++) {
       const i = r * cells.cols + c, cover = cells.cover[i]!;
       if (cover === 0) {
+        const shadow = mode === "light" ? printShadow(cells.shade[i]!) : null;
+        if (shadow) {
+          out.push(shadow);
+          continue;
+        }
         const amount = halo[i]! * HALO.strength * Math.pow(2, tone.exposure);
         out.push(amount < HALO.floor ? null : { ch: ramp[Math.max(1, Math.min(3, Math.round(amount * top)))]!, level: Math.min(1, amount) });
         continue;
@@ -145,8 +164,7 @@ function mapCells(cells: Cells, mode: Mode, tone: Tone, ramps: Lighting["ramp"])
 }
 
 export function glyphsOf(f: Field, tone: Tone, edges: boolean, ramps: Lighting["ramp"] = "full"): Record<Mode, Glyphs> {
-  const cells = cellsOf(f, edges);
-  return { dark: mapCells(cells, "dark", tone, ramps), light: mapCells(cells, "light", tone, ramps) };
+  return { dark: mapCells(cellsOf(f, edges, "dark"), "dark", tone, ramps), light: mapCells(cellsOf(f, edges, "light"), "light", tone, ramps) };
 }
 
 export const shadeHalf = (t: number, tone: Tone) => sCurve(Math.min(1, Math.pow(t, 1 / tone.gamma) * Math.pow(2, tone.exposure)), tone.contrast);

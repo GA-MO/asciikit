@@ -24,6 +24,7 @@ export type Node =
   | { kind: "pyramid"; base: number; h: number }
   | { kind: "extrude"; points: Vec2[]; depth: number }
   | { kind: "text"; text: string; size: number; depth: number }
+  | { kind: "ground"; r: number }
   | { kind: "union"; kids: Node[] }
   | { kind: "smooth"; kids: Node[]; k: number }
   | { kind: "subtract"; base: Node; cutters: Node[] }
@@ -33,6 +34,7 @@ export type Node =
   | { kind: "scale"; s: number; kid: Node }
   | { kind: "tone"; t: number; kid: Node }
   | { kind: "glow"; t: number; kid: Node }
+  | { kind: "glass"; kid: Node }
   | { kind: "mirror"; kid: Node };
 
 export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "extrude" | "text" }>;
@@ -100,10 +102,16 @@ export class Shape {
     return new Shape({ kind: "glow", t: unit("glow", t, "no glow", "full glow"), kid: this.node });
   }
 
+  glass(): Shape {
+    return new Shape({ kind: "glass", kid: this.node });
+  }
+
   mirrorX(): Shape {
     return new Shape({ kind: "mirror", kid: this.node });
   }
 }
+
+export const ground = (radius: number) => new Shape({ kind: "ground", r: size("ground", "radius", radius) });
 
 export const sphere = (radius: number) => new Shape({ kind: "sphere", r: size("sphere", "radius", radius) });
 

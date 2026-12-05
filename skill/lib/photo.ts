@@ -5,12 +5,13 @@ import { shadeHalf, type Tone } from "./tone.ts";
 export type Half = number | null;
 export type Blocks = { cols: number; rows: number; top: Half[]; bottom: Half[] };
 
-const WORK = 1024, MARGIN = 0.06, ON = 0.3;
+export const PHOTO_WORK = 1024;
+const MARGIN = 0.06, ON = 0.3;
 
 type Plane = { w: number; h: number; lum: Float32Array; alpha: Float32Array };
 
 function shrink(img: Image): Plane {
-  const s = Math.min(1, WORK / Math.max(img.width, img.height));
+  const s = Math.min(1, PHOTO_WORK / Math.max(img.width, img.height));
   const w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
   const lum = new Float32Array(w * h), alpha = new Float32Array(w * h), rgb = new Float32Array(w * h * 3);
   for (let y = 0; y < h; y++)

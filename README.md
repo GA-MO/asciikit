@@ -33,9 +33,10 @@ Ask in Claude Code, in any language: `draw a rocket as shaded ASCII art`. The sk
 node ~/.claude/skills/ascii/scripts/render.ts ~/.claude/skills/ascii/examples/rocket.ts --bg auto --motion --out rocket-out
 node ~/.claude/skills/ascii/scripts/check.ts my-scene.ts
 node ~/.claude/skills/ascii/scripts/screenshot.ts rocket-out/rocket.html
+node ~/.claude/skills/ascii/scripts/render.ts ~/Pictures/pear.jpg --bg auto   # a picture of your own, in half blocks
 ```
 
-`skill/SKILL.md` is the full guide: the scene API, the lights, art direction per subject, what reads at 64 columns, what it cannot draw, and every option. `skill/examples/` has five scenes, each briefed like an art direction (subject, view, light, mood) and drawn at its own columns and frame shape: a retro rocket lifting off in a portrait frame (the main one), a ringed planet, a humpback whale, a neon OPEN sign that glows and haloes, and a die. Between them they use every solid but the pyramid, every combiner and transform, point and even light, edges, glow, scene tone, `cols` and `aspect`. `bun test skill` fails if they stop covering that, or if a published file holds anything but English. The plain test scenes (the lab's torus, sphere, cube, heart, letter mark and word, the prompt test's cat, cup, house and others, the gem with the pyramid and the pear photo in half blocks) live in `skill/tests/scenes/`.
+`skill/SKILL.md` is the full guide: the scene API, the lights, art direction per subject, what reads at 64 columns, what it cannot draw, and every option. `skill/examples/` has six scenes, each briefed like an art direction (subject, view, light, mood) and drawn at its own columns and frame shape: a retro rocket lifting off in a portrait frame (the main one), a ringed planet, a humpback whale, a neon OPEN sign that glows and haloes, a still life with a glass ball on a floor, and a die. Between them they use every solid but the pyramid, every combiner and transform, point and even light, edges, glow, glass, the ground, scene tone, `cols` and `aspect`. On the light field a picture is printed rather than inverted: the ground stays blank paper with its shadow in thin `. : -`, and glass prints as an outline. `bun test skill` fails if they stop covering that, or if a published file holds anything but English. The plain test scenes (the lab's torus, sphere, cube, heart, letter mark and word, the prompt test's cat, cup, house and others, the gem with the pyramid and the pear photo in half blocks) live in `skill/tests/scenes/`.
 
 ## Numbers
 
@@ -64,17 +65,18 @@ Looks, judged blind. A fresh agent playing an art director scored each example's
 | neon | 4 | legible but flat lettering, no sense of tubes |
 | die | 4 | pips read as rings and cut-outs |
 
-None of the examples reaches the reference's 8 yet. Every round's judge named the same gap: the skill fills shadows with an even texture of dots where the reference leaves them nearly empty.
+The still life came after round 6 and has not been scored. None of the examples reaches the reference's 8 yet. Every round's judge named the same gap: the skill fills shadows with an even texture of dots where the reference leaves them nearly empty.
 
-Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at each example's own columns (90 to 150). Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 5.41 before and 5.11 after, so other work shared the machine.
+Render time, measured with `bun lab/skill-timings.ts` on 2026-12-05. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at each example's own columns (90 to 150). Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 8.59 before and 11.04 after, so other work shared the machine and the numbers are slower than on an idle one (the previous run, at a load average of 5, drew the same five older examples in 2.2 to 7.9 s).
 
 | example | still, Node (ms) | still, Bun (ms) | 24 motion frames, Node (ms) | 24 motion frames, Bun (ms) |
 |---|---:|---:|---:|---:|
-| die | 4352 | 3325 | 1743 | 1409 |
-| neon | 7914 | 5601 | 660 | 790 |
-| planet | 4585 | 2883 | 1637 | 1416 |
-| rocket | 6089 | 3752 | 2962 | 1246 |
-| whale | 3295 | 2239 | 1057 | 654 |
+| die | 4351 | 4188 | 4113 | 2055 |
+| neon | 11966 | 7241 | 831 | 528 |
+| planet | 5171 | 7022 | 3531 | 4475 |
+| rocket | 8417 | 6807 | 5529 | 1648 |
+| still-life | 8621 | 6794 | 1524 | 1124 |
+| whale | 5228 | 3339 | 1834 | 960 |
 
 The kit has no runtime dependencies: `skill/lib` imports only `node:zlib` (PNG) and its own files, and `skill/scripts` adds `node:fs`, `node:path`, `node:url`, `node:os` and `node:child_process`. `bun test lab/portability.test.ts` fails on any Bun-only API, `bun:` import, enum, namespace, parameter property or extensionless relative import in `skill/`, and on any import from `lab/`.
 
