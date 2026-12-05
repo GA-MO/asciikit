@@ -1,6 +1,6 @@
-import { smoothUnion, sphere, type Scene } from "../lib/scene.ts";
+import { smoothUnion, sphere, type Scene } from "../../lib/scene.ts";
 
-export const prompt = "ทรงกลมหลายลูกเรียงเป็นเกลียวลอยขึ้นไป";
+export const prompt = "many balls arranged in a rising spiral";
 
 const count = 22, sweep = 3.4 * Math.PI;
 const beads = Array.from({ length: count }, (_, i) => {

@@ -1,6 +1,6 @@
 import type { Image, Scene } from "../lib/scene.ts";
 
-export const prompt = "a photo of a pear standing on a grey table, cut out onto the field";
+export const prompt = "A studio photo of a single pear on a seamless grey sweep, cut out onto the field and drawn in half blocks. Window light from the upper left; still-life calm.";
 
 function pear(width: number, height: number): Image {
   const data = new Uint8Array(width * height * 4);

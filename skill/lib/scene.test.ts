@@ -59,7 +59,7 @@ describe("extrude", () => {
 describe("text3d", () => {
   test("every listed character has a glyph", () => expect(lettering(TEXT_CHARS).width).toBeGreaterThan(10));
   test("lowercase points to capitals", () => expect(() => text3d("hello")).toThrow(/Letters are capitals only: write "HELLO"/));
-  test("Thai is refused with its code point", () => expect(() => text3d("สวัสดี")).toThrow(/U\+0E2A/));
+  test("Thai is refused with its code point", () => expect(() => text3d(String.fromCodePoint(0x0e2a, 0x0e27, 0x0e31))).toThrow(/U\+0E2A/));
   test("an emoji counts as one character", () => expect(() => text3d("A😀")).toThrow(/U\+1F600/));
   test("13 characters", () => expect(() => text3d("ABCDEFGHIJKLM")).toThrow(/at most 12/));
   test("only spaces", () => expect(() => text3d("   ")).toThrow(/non-empty/));

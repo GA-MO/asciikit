@@ -11,7 +11,7 @@ Phase 1 is research: try many ways to make the picture before choosing one. Plan
 - `lab/scenes.ts` (phase 1): the shared test set every method renders, so methods compare on the same inputs.
 - `lab/gallery.ts` (phase 1): builds `lab/gallery.html`, every method × every scene side by side.
 - `lab/v0-prototype/`: the first try (SDF raymarch `render.ts`, image to ASCII `img.ts`, macOS Vision subject cutout `cutout.swift`).
-- `skill/`: empty until a method wins (phase 2).
+- `skill/`: the `ascii` skill (phase 2): `SKILL.md`, `lib/` (scene API, raymarch, tone, export), `scripts/` (render, check, screenshot; Node 22.18+ or Bun), `examples/`, `tests/`.
 
 ## Commands
 
@@ -34,3 +34,4 @@ Screenshot an HTML output: `"/Applications/Google Chrome.app/Contents/MacOS/Goog
 - Every claim in a README (speed, size, quality) carries the number and how it was measured.
 - Strict TypeScript, no `any`, no `as`, no comments.
 - Runs on Windows, macOS and Linux. Every script in `lab/` (except `lab/v0-prototype/`) and `skill/` runs with Bun on all three: paths go through `node:path`, no unix shell commands (no `Bun.$`, `sips`, `sysctl`), and the headless browser comes from `lab/core/platform.ts` (Chrome, Edge or Chromium per OS; `ASCIIKIT_BROWSER` overrides). A macOS-only tool (the Vision cutout) is an optional mode behind a `process.platform === "darwin"` check, with a portable fallback. `bun test lab/portability.test.ts` enforces this. Each method's README says whether it runs on Windows and what blocks it. The skill's core method must run on Windows.
+- `skill/examples/` holds a few finished scenes that together use every feature of the kit, each `prompt` an English art direction (subject, view, light, mood), because the site shows them. Plain or test-only scenes go in `skill/tests/scenes/`. Published files (README, `skill/`) are English only; Thai appears only in the prompts of blind tests. `bun test skill` enforces both.

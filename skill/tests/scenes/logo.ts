@@ -1,4 +1,4 @@
-import { extrude, subtract, type Scene, type Vec2 } from "../lib/scene.ts";
+import { extrude, subtract, type Scene, type Vec2 } from "../../lib/scene.ts";
 
 export const prompt = "a fictional brand mark: a bold capital A with a flat top and a triangular notch instead of a crossbar";
 

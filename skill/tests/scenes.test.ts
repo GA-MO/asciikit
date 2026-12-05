@@ -1,0 +1,72 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { draw } from "../lib/draw.ts";
+import { LIGHT_NAMES } from "../lib/lights.ts";
+import { solidExtent } from "../lib/raymarch.ts";
+import { coverage, thinParts } from "../lib/readable.ts";
+import type { Node } from "../lib/scene.ts";
+import { solidOf } from "../lib/solid.ts";
+import { loadScene } from "../scripts/load.ts";
+
+const SKILL = join(import.meta.dirname, "..");
+const ROOT = join(SKILL, "..");
+const EXAMPLES = join(SKILL, "examples");
+const FIXTURES = join(SKILL, "tests", "scenes");
+const tsIn = (dir: string) => readdirSync(dir).filter((n) => n.endsWith(".ts")).sort();
+
+const examples = await Promise.all(tsIn(EXAMPLES).map((f) => loadScene(join(EXAMPLES, f))));
+const fixtures = await Promise.all(tsIn(FIXTURES).map((f) => loadScene(join(FIXTURES, f))));
+
+describe("every example and test scene draws a readable picture", () => {
+  for (const { name, scene } of [...examples, ...fixtures])
+    test(name, () => {
+      const cov = coverage(draw(scene));
+      expect(cov.cells).toBeGreaterThan(250);
+      expect(cov.spanRows).toBeGreaterThan(cov.rows / 3);
+    }, 60_000);
+});
+
+describe("examples are few, pass their own check and cover the kit", () => {
+  test("between 6 and 10 examples", () => {
+    expect(examples.length).toBeGreaterThanOrEqual(6);
+    expect(examples.length).toBeLessThanOrEqual(10);
+  });
+  for (const { name, scene } of examples)
+    test(`${name} has no thin-part warning`, () => {
+      if (scene.kind === "photo") return;
+      const box = solidExtent(solidOf(scene.parts.map((p) => p.node)));
+      expect(thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1])).toEqual([]);
+    }, 60_000);
+  const kinds = new Set<string>();
+  const walk = (n: Node) => {
+    kinds.add(n.kind);
+    if ("kids" in n) n.kids.forEach(walk);
+    if ("kid" in n) walk(n.kid);
+    if (n.kind === "subtract") [n.base, ...n.cutters].forEach(walk);
+  };
+  for (const { scene } of examples) if (scene.kind === "solid") scene.parts.forEach((p) => walk(p.node));
+  const ALL = ["sphere", "ellipsoid", "box", "cylinder", "cone", "capsule", "torus", "wedge", "pyramid", "extrude", "text", "union", "smooth", "subtract", "intersect", "move", "rotate", "scale", "tone", "glow", "mirror"];
+  test("every solid, combiner and transform appears in some example", () => expect(ALL.filter((k) => !kinds.has(k))).toEqual([]));
+  test("a photo, edges and a scene tone appear", () => {
+    expect(examples.some((e) => e.scene.kind === "photo")).toBe(true);
+    expect(examples.some((e) => e.scene.kind === "solid" && e.scene.edges)).toBe(true);
+    expect(examples.some((e) => Object.keys(e.scene.tone).length > 0)).toBe(true);
+  });
+  test("every light except top (upper-left moved overhead) lights an example", () => {
+    const used = new Set(examples.flatMap((e) => (e.scene.kind === "solid" ? [e.scene.light] : [])));
+    expect(LIGHT_NAMES.filter((l) => l !== "top" && !used.has(l))).toEqual([]);
+  });
+});
+
+describe("published files are English", () => {
+  const THAI = /[\u0E00-\u0E7F]/;
+  const published = ["README.md", join("skill", "SKILL.md"), ...tsIn(EXAMPLES).map((f) => join("skill", "examples", f))];
+  for (const f of published) test(`${f} has no Thai text`, () => expect(THAI.test(readFileSync(join(ROOT, f), "utf8"))).toBe(false));
+  test("example names are lowercase English words", () => expect(tsIn(EXAMPLES).filter((f) => !/^[a-z]+(?:-[a-z]+)*\.ts$/.test(f))).toEqual([]));
+  for (const { name, prompt } of examples)
+    test(`${name}'s prompt is an art direction that names the light`, () => {
+      expect(prompt.length).toBeGreaterThan(120);
+      expect(prompt).toMatch(/light/i);
+    });
+});

@@ -1,4 +1,4 @@
-import { text3d, type Scene } from "../lib/scene.ts";
+import { text3d, type Scene } from "../../lib/scene.ts";
 
 export const prompt = "the word ASCII in heavy 3D letters";
 

@@ -1,6 +1,6 @@
-import { cone, cylinder, subtract, torus, union, type Scene } from "../lib/scene.ts";
+import { cone, cylinder, subtract, torus, union, type Scene } from "../../lib/scene.ts";
 
-export const prompt = "แก้วกาแฟมีหูจับ วางบนจานรอง";
+export const prompt = "a coffee cup with a handle on a saucer";
 
 const saucer = cone(1.1, 0.18, 1.5).at(0, -0.09, 0);
 const cup = subtract(cone(0.6, 1.3, 0.8).at(0, 0.65, 0), cone(0.52, 1.2, 0.72).at(0, 0.75, 0));

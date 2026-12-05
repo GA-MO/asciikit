@@ -1,4 +1,4 @@
-import { box, ellipsoid, smoothUnion, type Scene } from "../lib/scene.ts";
+import { box, ellipsoid, smoothUnion, type Scene } from "../../lib/scene.ts";
 
 export const prompt = "a puffy 3D heart";
 

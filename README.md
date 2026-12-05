@@ -27,15 +27,15 @@ The scripts need Node 22.18 or later (Node runs the `.ts` files as they are) or 
 
 ## Use
 
-Ask in Claude Code: `วาดแมวนั่งหันข้างเป็น ASCII` or `draw a coffee cup as shaded ASCII art`. The skill writes the scene, renders it, checks it, screenshots it and pastes the art. By hand:
+Ask in Claude Code, in any language: `draw a rocket as shaded ASCII art`. The skill writes the scene, renders it, checks it, screenshots it and pastes the art. By hand:
 
 ```sh
-node ~/.claude/skills/ascii/scripts/render.ts ~/.claude/skills/ascii/examples/cube.ts --bg auto --out cube-out
+node ~/.claude/skills/ascii/scripts/render.ts ~/.claude/skills/ascii/examples/rocket.ts --bg auto --motion --out rocket-out
 node ~/.claude/skills/ascii/scripts/check.ts my-scene.ts
-node ~/.claude/skills/ascii/scripts/screenshot.ts cube-out/cube.html
+node ~/.claude/skills/ascii/scripts/screenshot.ts rocket-out/rocket.html
 ```
 
-`skill/SKILL.md` is the full guide: the scene API, the lights, art direction per subject, what reads at 64 columns, what it cannot draw, and every option. `skill/examples/` has 16 scenes: the seven lab scenes (torus with line, sphere, cube, heart, a fictional letter mark, a word, a photo in half blocks), six from the prompt test (cat, cup, house, badge, person, spiral) and the mushroom, cherries and sign from its guide.
+`skill/SKILL.md` is the full guide: the scene API, the lights, art direction per subject, what reads at 64 columns, what it cannot draw, and every option. `skill/examples/` has eight scenes, each briefed like an art direction (subject, view, light, mood), that between them use everything the kit can do: a retro rocket lifting off (the main one), an espresso with steam, a ringed planet, a cut gem, a humpback whale, an arcade cabinet, a neon sign and a pear photographed in half blocks. `bun test skill` fails if an example stops covering a solid, combiner, transform or light style, or if a published file holds anything but English. The plain test scenes (the lab's torus, sphere, cube, heart, letter mark and word, and the prompt test's cat, cup, house and others) live in `skill/tests/scenes/`.
 
 ## Numbers
 
@@ -48,26 +48,18 @@ Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skil
 
 Six pictures from two writers is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
 
-Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at 64 columns. Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 3.89 before and 4.55 after, so other work shared the machine.
+Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at 64 columns. Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 4.06 before and 4.88 after, so other work shared the machine.
 
 | example | still, Node (ms) | still, Bun (ms) | 24 motion frames, Node (ms) | 24 motion frames, Bun (ms) |
 |---|---:|---:|---:|---:|
-| badge | 1025 | 829 | 692 | 834 |
-| cat | 639 | 434 | 563 | 504 |
-| cherries | 460 | 467 | 521 | 489 |
-| cube | 160 | 232 | 634 | 703 |
-| cup | 741 | 527 | 1047 | 854 |
-| heart | 708 | 490 | 666 | 544 |
-| house | 695 | 451 | 929 | 821 |
-| logo | 234 | 331 | 556 | 523 |
-| mushroom | 538 | 365 | 947 | 671 |
-| person | 292 | 184 | 272 | 202 |
-| photo | 52 | 34 | n/a | n/a |
-| sign | 1747 | 1219 | 863 | 650 |
-| sphere | 76 | 103 | 961 | 1183 |
-| spiral | 1030 | 1034 | 795 | 1001 |
-| torus | 200 | 223 | 302 | 309 |
-| word | 950 | 1146 | 498 | 624 |
+| arcade | 435 | 365 | 567 | 536 |
+| espresso | 1183 | 947 | 1297 | 1419 |
+| gem | 668 | 776 | 886 | 1083 |
+| neon | 1745 | 1335 | 443 | 350 |
+| pear | 41 | 77 | n/a | n/a |
+| planet | 674 | 653 | 810 | 857 |
+| rocket | 794 | 655 | 1039 | 607 |
+| whale | 662 | 595 | 390 | 302 |
 
 The kit has no runtime dependencies: `skill/lib` imports only `node:zlib` (PNG) and its own files, and `skill/scripts` adds `node:fs`, `node:path`, `node:url`, `node:os` and `node:child_process`. `bun test lab/portability.test.ts` fails on any Bun-only API, `bun:` import, enum, namespace, parameter property or extensionless relative import in `skill/`, and on any import from `lab/`.
 

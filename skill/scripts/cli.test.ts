@@ -41,7 +41,7 @@ describe("the scripts run under Node's type stripping", () => {
   test("render.ts draws an example and writes every format for both backgrounds", () => {
     const out = mkdtempSync(join(tmpdir(), "asciikit-test-"));
     try {
-      const res = node(["scripts/render.ts", "examples/sphere.ts", "--bg", "auto", "--out", out]);
+      const res = node(["scripts/render.ts", "tests/scenes/sphere.ts", "--bg", "auto", "--out", out]);
       expect(res.stderr).toBe("");
       expect(res.status).toBe(0);
       expect(res.stdout).toContain("#");
@@ -74,10 +74,10 @@ describe("the scripts run under Node's type stripping", () => {
     try {
       const file = join(dir, "ball.mts");
       writeFileSync(file, `import { sphere } from ${api(dir)};\nexport const prompt = "a ball";\nexport const scene = { parts: [sphere(1)] };\n`);
-      const res = node(["scripts/render.ts", file, "examples/photo.ts", "--motion", "--formats", "txt", "--out", dir]);
+      const res = node(["scripts/render.ts", file, "examples/pear.ts", "--motion", "--formats", "txt", "--out", dir]);
       expect(res.status).toBe(0);
-      expect(res.stderr).toContain("photo is a photo, which cannot turn");
-      expect(readdirSync(dir).sort()).toEqual(["ball-motion.html", "ball.mts", "ball.txt", "photo.txt"]);
+      expect(res.stderr).toContain("pear is a photo, which cannot turn");
+      expect(readdirSync(dir).sort()).toEqual(["ball-motion.html", "ball.mts", "ball.txt", "pear.txt"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

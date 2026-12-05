@@ -1,6 +1,6 @@
-import { box, cylinder, smoothUnion, sphere, subtract, union, type Scene } from "../lib/scene.ts";
+import { box, cylinder, smoothUnion, sphere, subtract, union, type Scene } from "../../lib/scene.ts";
 
-export const prompt = "เห็ดดอกใหญ่หนึ่งดอก หมวกมีจุดสีเข้ม";
+export const prompt = "one big mushroom with dark spots on its cap";
 
 const capRadius = 1.2;
 const cap = subtract(sphere(capRadius), box([3, 1.5, 3]).at(0, -0.75, 0)).at(0, 0.5, 0);

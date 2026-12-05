@@ -1,6 +1,6 @@
 ---
 name: ascii
-description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally turning. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat", "วาดรูป ASCII", "ทำโลโก้เป็นตัวอักษร", "ภาพแรเงาด้วยตัวอักษร", art for a README, a terminal banner or a hero, in whatever language the request is written.
+description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally turning. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat" art for a README, a terminal banner or a hero, in whatever language the request is written.
 ---
 
 # ascii: shaded ASCII art from a scene
@@ -13,7 +13,7 @@ The kit lives next to this file. Call its folder `<skill>` below.
 - `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
 - `scripts/check.ts`: draws a scene at 64 columns and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
 - `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). An SVG gives `<name>-svg-shot-*.png`. The `-shot` names never overwrite the PNG `render.ts` exports.
-- `examples/`: 16 scenes, one file each (table at the end). Read the closest one before you write.
+- `examples/`: 8 finished scenes that between them use every solid, combiner, transform, light style, edges, scene tone, glow and a photo (table at the end). Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
 
 Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a JPEG or WebP photo, need a browser.
 
@@ -87,7 +87,7 @@ export const scene: Scene = {
 | `.scale(f)` | grow or shrink evenly |
 | `.mirrorX()` | add the mirror image across x = 0. Make one ear, eye, leg or wing at x > 0 and mirror it |
 | `.tone(t)` | surface brightness, 0 (near black) to 1 (white, the default). An inner tone wins over an outer one |
-| `.glow(t)` | the part shines on its own, 0 to 1, whatever the light. Thin lines, neon, lasers, a lit window |
+| `.glow(t)` | the part shines on its own, 0 to 1, whatever the light. Thin lines, neon, exhaust, screens, a lit window. Made for the dark field: with `--bg light` a glowing part turns into the paper, so lettering that only glows loses its contrast |
 
 Transforms apply in the order written, each about the world origin: build a part at the origin, rotate it, then move it. `.rotate(0, 30, 0)` turns the front toward the right of the picture, `.rotate(15, 0, 0)` tips the top toward you, `.rotate(0, 0, 30)` leans it counterclockwise. To turn the whole subject, join it and rotate the group: `union(body, head, legs).rotate(10, -25, 0)`. For an isometric box: `.rotate(0, 45, 0).rotate(35.26, 0, 0)`.
 
@@ -176,27 +176,19 @@ The five tone flags override the scene's own `tone`.
 - `png`: drawn with the kit's own bitmap font, no browser needed. Pixel-font look.
 - With `--bg auto`, txt, ansi and png come in pairs: `<name>-dark.*` and `<name>-light.*`.
 
-A still takes 0.03 to 1.8 s at 64 columns, longest for text; 24 motion frames take 0.2 to 1.2 s more (the 16 examples on an Apple M4, Node and Bun). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
+A still takes 0.04 to 1.8 s at 64 columns, longest for text; 24 motion frames take 0.3 to 1.5 s more (measured on an Apple M4, Node and Bun; the README has the table). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
 
 ## Examples
 
-Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <somewhere>`.
+Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <somewhere>`. Add `--motion` to see any of them turn.
 
-| File | Shows |
+| File | What it shows how to do |
 |---|---|
-| `torus.ts` | the reference look: a tilted ring and a glowing line behind it |
-| `sphere.ts` | the smallest scene |
-| `cube.ts` | isometric pose, `light: "faces"`, `edges: true` |
-| `heart.ts` | `smoothUnion`, `mirrorX`, `light: "close"` |
-| `logo.ts` | `extrude` an outline and `subtract` a notch: a fictional letter mark |
-| `word.ts` | `text3d` with `light: "front-flat"` |
-| `photo.ts` | a photo scene; it builds its own picture in code, a PNG path works the same |
-| `cat.ts` | an animal from the side, dark eye and tail by tone |
-| `cup.ts` | `subtract` for a hollow, a torus handle |
-| `house.ts` | a building front-on with `light: "faces"`, dark door and windows |
-| `badge.ts` | a letter in front of a dark disc, inside a ring |
-| `person.ts` | a figure waving, capsules for limbs |
-| `spiral.ts` | an arrangement joined into one form with `smoothUnion` |
-| `mushroom.ts` | a helper function placing dark spots on a cap |
-| `cherries.ts` | one cherry mirrored into a pair, a mid-tone leaf |
-| `sign.ts` | bright letters raised in front of a dark board |
+| `rocket.ts` | the main example. A hull from `cylinder` and `ellipsoid` blended with `smoothUnion`, `extrude`d fins placed once and `mirrorX`ed, a `torus` porthole with dark glass, a `cone` nozzle, a tapered `capsule` plume that `glow`s, the whole subject leaned with `rotate`, and `ambient` raised in the scene's `tone` |
+| `espresso.ts` | a hollow cup with `subtract`, a handle from a `torus`, steam built from short capsules along a curve in a helper function, `light: "front"` |
+| `planet.ts` | cloud bands made with `intersect` (a slab cut from a slightly larger sphere), a flat ring cut from a `cylinder`, a moon kept outside the tilted group, `light: "upper-right"` |
+| `gem.ts` | facets from two `pyramid`s `intersect`ed at 45°, a table cut flat, `scale`, `light: "front"`, `edges: true` |
+| `whale.ts` | an animal head-left in side view: an organic body from `smoothUnion`, a `wedge` hump, flukes from `extrude`, a mid-tone jaw and a dark eye that sticks out, `light: "close"` |
+| `arcade.ts` | a machine from one `extrude`d side profile turned three-quarter, a glowing screen and marquee, `light: "faces"`, `edges: true` |
+| `neon.ts` | `text3d` lettering that glows on a dark plate, `light: "front-flat"`, `contrast` in the scene's `tone`. A dark-field design |
+| `pear.ts` | a photo scene in half blocks. It builds its picture in code; a PNG path works the same |

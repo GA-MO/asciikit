@@ -1,6 +1,6 @@
-import { capsule, ellipsoid, sphere, union, wedge, type Scene } from "../lib/scene.ts";
+import { capsule, ellipsoid, sphere, union, wedge, type Scene } from "../../lib/scene.ts";
 
-export const prompt = "แมวนั่งหันข้าง หางม้วนรอบตัว";
+export const prompt = "a cat sitting side-on with its tail curled around its body";
 
 const haunch = ellipsoid([0.75, 0.7, 0.6]).at(0.2, -0.75, 0);
 const chest = ellipsoid([0.5, 0.95, 0.5]).rotate(0, 0, 15).at(-0.25, -0.2, 0);

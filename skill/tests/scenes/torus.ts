@@ -1,4 +1,4 @@
-import { capsule, torus, type Scene } from "../lib/scene.ts";
+import { capsule, torus, type Scene } from "../../lib/scene.ts";
 
 export const prompt = "a thick ring tilted toward the viewer, with a thin straight line crossing the frame behind it";
 

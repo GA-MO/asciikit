@@ -1,6 +1,6 @@
-import { box, union, wedge, type Scene } from "../lib/scene.ts";
+import { box, union, wedge, type Scene } from "../../lib/scene.ts";
 
-export const prompt = "บ้านหลังเล็ก หลังคาจั่ว มีประตูและหน้าต่างสองบาน";
+export const prompt = "a small house with a gable roof, a door and two windows";
 
 const walls = box([2.4, 1.6, 1.8]).at(0, 0.8, 0);
 const roof = wedge([3, 1.3, 2.1]).at(0, 2.25, 0).tone(0.2);

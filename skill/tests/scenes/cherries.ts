@@ -1,6 +1,6 @@
-import { capsule, ellipsoid, sphere, union, type Scene } from "../lib/scene.ts";
+import { capsule, ellipsoid, sphere, union, type Scene } from "../../lib/scene.ts";
 
-export const prompt = "เชอร์รี่สองลูกขั้วติดกัน";
+export const prompt = "two cherries joined at the stem";
 
 const cherry = sphere(0.75).at(0.85, -0.9, 0);
 const stem = capsule([0.75, -0.2, 0], [0.05, 1.4, 0], 0.11, 0.07);

@@ -1,4 +1,4 @@
-import { box, type Scene } from "../lib/scene.ts";
+import { box, type Scene } from "../../lib/scene.ts";
 
 export const prompt = "a cube with slightly rounded edges showing three faces";
 

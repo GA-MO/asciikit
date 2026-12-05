@@ -1,6 +1,6 @@
-import { box, capsule, ellipsoid, sphere, union, type Scene } from "../lib/scene.ts";
+import { box, capsule, ellipsoid, sphere, union, type Scene } from "../../lib/scene.ts";
 
-export const prompt = "คนยืนโบกมือ";
+export const prompt = "a person standing and waving";
 
 const head = sphere(0.4).at(0, 1.5, 0);
 const torso = box([0.9, 1.2, 0.5], 0.2).at(0, 0.5, 0);
