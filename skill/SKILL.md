@@ -1,17 +1,17 @@
 ---
 name: ascii
-description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally turning. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat" art for a README, a terminal banner or a hero, in whatever language the request is written.
+description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#%@` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally turning. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat" art for a README, a terminal banner or a hero, in whatever language the request is written.
 ---
 
 # ascii: shaded ASCII art from a scene
 
-You write one small TypeScript file that builds the subject from simple solids. The kit frames it, lights it with a point light, raymarches it and maps each cell to a character from ` .:-=+*#` with a grey for its brightness. You never place a camera, choose characters or draw text by hand: a renderer is exact and repeatable, typed art is neither.
+You write one small TypeScript file that builds the subject from simple solids. The kit frames it, lights it with a point light, raymarches it and maps each cell to a character from ` .:-=+*#%@` (` .:-=+*#` under the even lights and on a light field) with a grey for its brightness. You never place a camera, choose characters or draw text by hand: a renderer is exact and repeatable, typed art is neither.
 
 The kit lives next to this file. Call its folder `<skill>` below.
 
 - `lib/scene.ts`: everything a scene file imports (solids, combining, transforms, `Scene`).
 - `scripts/render.ts`: draws scene files and writes txt, ANSI, HTML, SVG and PNG. Prints the art so you see it at once.
-- `scripts/check.ts`: draws a scene at 64 columns and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
+- `scripts/check.ts`: draws a scene at its own `cols` (64 when it sets none) and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
 - `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). An SVG gives `<name>-svg-shot-*.png`. The `-shot` names never overwrite the PNG `render.ts` exports.
 - `examples/`: 5 finished scenes that between them use nearly every solid, combiner and transform, point and even light, edges, glow with its halo, scene tone, `cols` and `aspect` (table at the end). The pyramid and the photo mode have plain scenes in `tests/scenes/`. Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
 
@@ -133,11 +133,11 @@ Transforms apply in the order written, each about the world origin: build a part
 These come from renders at 64 columns.
 
 1. One subject, nothing else. No ground, no background. Every extra object shrinks the subject.
-2. Detail inside the outline shows three ways only: a different tone (black eyes, a dark roof, dark windows), a part that sticks out, or a separate part with a different tone. Small holes cut with `subtract` disappear; put dark thin boxes on the surface instead. Give a patch its own tone by building it as its own piece (panels, stripes that stand out a little); a thin toned copy laid over another part did not show in a test.
+2. Detail inside the outline shows three ways only: a different tone (black eyes, a dark roof, dark windows), a part that sticks out, or a separate part with a different tone. Small holes cut with `subtract` disappear; put dark thin boxes on the surface instead. Give a patch its own tone by building it as its own piece (panels, stripes that stand out a little; for alternating panels on a dome, `intersect` a slightly larger dome with a box rotated to each panel's angle); a thin toned copy laid over another part did not show in a test.
 3. Tone contrast reads; middle tones next to each other blur. Use 0 to 0.2 for dark features and leave the rest at 1. Stripes or panels in alternating tones on a round form (an umbrella, a striped ball) vanish on its shaded side under a side light; light it from `"top"` with more `ambient`, and give the handle or stem that tells it apart from a mushroom real length.
 4. A ball needs a radius of about 1/15 of the subject's height to show as a dot (1/20 at the least). A rod stays a line down to a radius of about 1/60 of the height. Both limits are for 64 columns and shrink in proportion with more columns (1/20 becomes 1/42 at 135). `check.ts` measures both at the scene's own columns and names the part.
 5. A part under an overhang sits in shadow and turns to dots, like a stem under a wide mushroom cap or an umbrella's shaft. Keep important parts out from under others, or `.glow(0.5)` them.
-6. A flat part on the near side (an ear, a wing, a shield) hides what sits behind it, such as an eye: move one of them. Parts behind or inside other parts are not drawn. The far legs of an animal in side view vanish; that is fine. An eye placed inside the head never shows: let it stick out of the surface. `check.ts` does not see buried parts.
+6. A flat part on the near side (an ear, a wing, a shield) hides what sits behind it, such as an eye: move one of them. Parts behind or inside other parts are not drawn. The far legs of an animal in side view vanish; that is fine. An eye placed inside the head never shows: let it stick out of the surface, toward you (negative z) and well inside the outline, about 0.7 of the head's radius from its centre; on the outline it reads as a notch. `check.ts` does not see buried parts.
 7. Tilt with care: 10 to 15° shows the top of an object; more than 20° squashes what stands upright.
 8. Capitals in `text3d` must be at least a sixth of the subject's height.
 

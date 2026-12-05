@@ -1,6 +1,6 @@
 # asciikit
 
-Shaded ASCII art from a few lines of code: 3D shapes lit by a point light and drawn with the ramp ` .:-=+*#` in graded grey on a dark field.
+Shaded ASCII art from a few lines of code: 3D shapes lit by a point light and drawn with the ramp ` .:-=+*#%@` in graded grey on a dark field.
 
 The skill is `ascii`, in [`skill/`](skill/). You ask for a picture in Thai or English. The model writes a short scene from solids, and the kit lights it, draws it and exports it as text, ANSI, HTML, SVG or PNG. `lab/` holds the research that chose the method; the plan and its recommendation are in [`docs/plans/asciikit.md`](docs/plans/asciikit.md).
 
@@ -39,7 +39,7 @@ node ~/.claude/skills/ascii/scripts/screenshot.ts rocket-out/rocket.html
 
 ## Numbers
 
-Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skill/` and three Thai prompts it had not seen (an elephant side-on with a long trunk, a wooden chair with a backrest, an open umbrella). It wrote one scene each by following `SKILL.md`. Another fresh agent saw only the three dark screenshots, shuffled, with no prompts, and named each. We ran this four times on 2026-12-05, each time with a new writer and a new judge, after `SKILL.md` took the previous writer's notes; the fourth run used the current examples and keys.
+Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skill/` and three Thai prompts it had not seen (an elephant side-on with a long trunk, a wooden chair with a backrest, an open umbrella). It wrote one scene each by following `SKILL.md`. Another fresh agent saw only the three dark screenshots, shuffled, with no prompts, and named each. We ran this five times on 2026-12-05, each time with a new writer and a new judge, after `SKILL.md` took the previous writer's notes; the fifth run used the current base, examples and keys.
 
 | run | renders per scene (elephant, chair, umbrella) | errors on a first render | judge's answers | named |
 |---|---|---:|---|---:|
@@ -47,8 +47,9 @@ Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skil
 | 2 | 6, 2, 2 | 0 | an elephant seen from the side (probably), a wooden chair from a three-quarter angle (probably), an open umbrella with a J-hook handle (sure) | 3 of 3 |
 | 3 | 3, 2, 2 | 0 | an elephant seen side-on (sure), a dining chair with a slatted ladder back (probably), an open umbrella with a J-shaped crook handle (sure) | 3 of 3 |
 | 4 | 4, 1, 3 | 0 | an elephant seen from the side (probably), a ladder-back dining chair (sure), a mushroom with a domed cap, "could also be an umbrella" (probably) | 2 of 3 |
+| 5 | 5, 1, 2 | 0 | an elephant seen from the side (probably), a ladder-back chair in three-quarter view (sure), an open umbrella with a J-shaped hook handle (sure) | 3 of 3 |
 
-Twelve pictures from four writers (11 named) is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
+Fifteen pictures from five writers (14 named) is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
 
 Against the versions it replaces, judged blind. `lab/20-bench` renders the v0 prototype's ring, saturn and heart and the lab's seven recommended scenes (dark and light) next to the skill's own drawing of the same scene at the same size, shuffles each pair, and asks a fresh judge which is the better shaded ASCII picture. Two judges on 2026-12-05: the skill won 12 of 17 pairs and tied 5 with each, no loss; the ties were pictures the judges called practically identical. `bun test lab/20-bench` fails if a recorded verdict is a loss, and checks the measured causes of the earlier losses (glyph greys, the ramp, framing). Details and the before/after numbers are in [`lab/20-bench/README.md`](lab/20-bench/README.md).
 
