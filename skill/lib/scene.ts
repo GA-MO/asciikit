@@ -1,0 +1,272 @@
+import { TEXT_CHARS, hasGlyph } from "./font3d.ts";
+import { LIGHT_NAMES, isLightName, type LightName } from "./lights.ts";
+import { TONE_KEYS, TONE_SPEC, type Tone } from "./tone.ts";
+
+export type Vec3 = readonly [number, number, number];
+export type Vec2 = readonly [number, number];
+
+export const MIN_SIZE = 0.001;
+export const MAX_SIZE = 1000;
+export const MAX_TEXT = 12;
+export const MAX_POINTS = 64;
+
+export type Node =
+  | { kind: "sphere"; r: number }
+  | { kind: "ellipsoid"; radii: Vec3 }
+  | { kind: "box"; size: Vec3; round: number }
+  | { kind: "cylinder"; r: number; h: number; round: number }
+  | { kind: "cone"; r: number; h: number; top: number }
+  | { kind: "capsule"; from: Vec3; to: Vec3; r: number; r2: number }
+  | { kind: "torus"; R: number; r: number }
+  | { kind: "wedge"; size: Vec3 }
+  | { kind: "pyramid"; base: number; h: number }
+  | { kind: "extrude"; points: Vec2[]; depth: number }
+  | { kind: "text"; text: string; size: number; depth: number }
+  | { kind: "union"; kids: Node[] }
+  | { kind: "smooth"; kids: Node[]; k: number }
+  | { kind: "subtract"; base: Node; cutters: Node[] }
+  | { kind: "intersect"; kids: Node[] }
+  | { kind: "move"; by: Vec3; kid: Node }
+  | { kind: "rotate"; deg: Vec3; kid: Node }
+  | { kind: "scale"; s: number; kid: Node }
+  | { kind: "tone"; t: number; kid: Node }
+  | { kind: "glow"; t: number; kid: Node }
+  | { kind: "mirror"; kid: Node };
+
+export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "extrude" | "text" }>;
+
+const show = (x: unknown): string => (typeof x === "string" ? JSON.stringify(x) : Array.isArray(x) ? `[${x.map(show).join(", ")}]` : typeof x === "object" && x !== null ? "an object" : String(x));
+
+function fail(fn: string, msg: string): never {
+  throw new Error(`${fn}: ${msg}`);
+}
+
+function size(fn: string, name: string, x: unknown): number {
+  if (typeof x !== "number" || !Number.isFinite(x) || x < MIN_SIZE || x > MAX_SIZE) fail(fn, `${name} must be a number from ${MIN_SIZE} to ${MAX_SIZE}, got ${show(x)}`);
+  return x;
+}
+
+function coord(fn: string, name: string, x: unknown): number {
+  if (typeof x !== "number" || !Number.isFinite(x) || Math.abs(x) > MAX_SIZE) fail(fn, `${name} must be a number from -${MAX_SIZE} to ${MAX_SIZE}, got ${show(x)}`);
+  return x;
+}
+
+function unit(fn: string, x: unknown, low: string, high: string): number {
+  if (typeof x !== "number" || !Number.isFinite(x) || x < 0 || x > 1) fail(fn, `must be a number from 0 (${low}) to 1 (${high}), got ${show(x)}`);
+  return x;
+}
+
+function vec(fn: string, name: string, v: unknown, check: (fn: string, name: string, x: unknown) => number): Vec3 {
+  if (!Array.isArray(v) || v.length !== 3) fail(fn, `${name} must be an array of 3 numbers [x, y, z], got ${show(v)}`);
+  return [check(fn, `${name}[0]`, v[0]), check(fn, `${name}[1]`, v[1]), check(fn, `${name}[2]`, v[2])];
+}
+
+function shapes(fn: string, xs: readonly unknown[], min: number): Node[] {
+  if (xs.length < min) fail(fn, `needs at least ${min} shape${min > 1 ? "s" : ""}, got ${xs.length}`);
+  return xs.map((x, i) => {
+    if (!(x instanceof Shape)) fail(fn, `argument ${i + 1} must be a shape made with this API, got ${show(x)}`);
+    return x.node;
+  });
+}
+
+export class Shape {
+  readonly node: Node;
+
+  constructor(node: Node) {
+    this.node = node;
+  }
+
+  at(x: number, y: number, z: number): Shape {
+    return new Shape({ kind: "move", by: [coord("at", "x", x), coord("at", "y", y), coord("at", "z", z)], kid: this.node });
+  }
+
+  rotate(x: number, y: number, z: number): Shape {
+    return new Shape({ kind: "rotate", deg: [coord("rotate", "x", x), coord("rotate", "y", y), coord("rotate", "z", z)], kid: this.node });
+  }
+
+  scale(s: number): Shape {
+    return new Shape({ kind: "scale", s: size("scale", "factor", s), kid: this.node });
+  }
+
+  tone(t: number): Shape {
+    return new Shape({ kind: "tone", t: unit("tone", t, "darkest", "brightest"), kid: this.node });
+  }
+
+  glow(t: number): Shape {
+    return new Shape({ kind: "glow", t: unit("glow", t, "no glow", "full glow"), kid: this.node });
+  }
+
+  mirrorX(): Shape {
+    return new Shape({ kind: "mirror", kid: this.node });
+  }
+}
+
+export const sphere = (radius: number) => new Shape({ kind: "sphere", r: size("sphere", "radius", radius) });
+
+export const ellipsoid = (radii: Vec3) => new Shape({ kind: "ellipsoid", radii: vec("ellipsoid", "radii", radii, size) });
+
+function rounding(fn: string, round: unknown, max: number): number {
+  if (typeof round !== "number" || !Number.isFinite(round) || round < 0 || round > max) fail(fn, `round must be from 0 to ${+max.toFixed(4)}, got ${show(round)}`);
+  return round;
+}
+
+export function box(dims: Vec3, round = 0): Shape {
+  const s = vec("box", "size", dims, size);
+  return new Shape({ kind: "box", size: s, round: rounding("box", round, Math.min(...s) / 2) });
+}
+
+export function cylinder(radius: number, height: number, round = 0): Shape {
+  const r = size("cylinder", "radius", radius), h = size("cylinder", "height", height);
+  return new Shape({ kind: "cylinder", r, h, round: rounding("cylinder", round, Math.min(r, h / 2)) });
+}
+
+export function cone(radius: number, height: number, topRadius = 0): Shape {
+  const r = size("cone", "radius", radius), h = size("cone", "height", height);
+  if (typeof topRadius !== "number" || !Number.isFinite(topRadius) || topRadius < 0 || topRadius > MAX_SIZE) fail("cone", `topRadius must be a number from 0 to ${MAX_SIZE}, got ${show(topRadius)}`);
+  return new Shape({ kind: "cone", r, h, top: topRadius });
+}
+
+export function capsule(from: Vec3, to: Vec3, radius: number, endRadius = radius): Shape {
+  const a = vec("capsule", "from", from, coord), b = vec("capsule", "to", to, coord);
+  const r = size("capsule", "radius", radius), r2 = size("capsule", "endRadius", endRadius);
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  if (length < MIN_SIZE) fail("capsule", `from and to must be different points (for a ball use sphere), got ${show(a)} and ${show(b)}`);
+  if (length <= Math.abs(r - r2)) fail("capsule", `the ends are ${+length.toFixed(4)} apart, so the bigger end (radius ${Math.max(r, r2)}) swallows the smaller one; move them apart or bring the radii closer`);
+  return new Shape({ kind: "capsule", from: a, to: b, r, r2 });
+}
+
+export const torus = (ringRadius: number, tubeRadius: number) => new Shape({ kind: "torus", R: size("torus", "ringRadius", ringRadius), r: size("torus", "tubeRadius", tubeRadius) });
+
+export const wedge = (dims: Vec3) => new Shape({ kind: "wedge", size: vec("wedge", "size", dims, size) });
+
+export const pyramid = (base: number, height: number) => new Shape({ kind: "pyramid", base: size("pyramid", "base", base), h: size("pyramid", "height", height) });
+
+const cross2 = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
+function selfCrossing(pts: Vec2[]): boolean {
+  const n = pts.length;
+  for (let i = 0; i < n; i++)
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const a = pts[i]!, b = pts[(i + 1) % n]!, c = pts[j]!, d = pts[(j + 1) % n]!;
+      if (cross2(a, b, c) * cross2(a, b, d) < 0 && cross2(c, d, a) * cross2(c, d, b) < 0) return true;
+    }
+  return false;
+}
+
+export function extrude(points: readonly Vec2[], depth: number): Shape {
+  if (!Array.isArray(points) || points.length < 3 || points.length > MAX_POINTS) fail("extrude", `points must be a list of 3 to ${MAX_POINTS} [x, y] corners, got ${Array.isArray(points) ? `${points.length} points` : show(points)}`);
+  const pts = points.map((p, i): Vec2 => {
+    if (!Array.isArray(p) || p.length !== 2) fail("extrude", `points[${i}] must be [x, y], got ${show(p)}`);
+    return [coord("extrude", `points[${i}][0]`, p[0]), coord("extrude", `points[${i}][1]`, p[1])];
+  });
+  let area = 0;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length]!;
+    area += p[0] * q[1] - q[0] * p[1];
+  });
+  if (selfCrossing(pts)) fail("extrude", "the outline crosses itself; list the corners in order around the shape");
+  if (Math.abs(area / 2) < MIN_SIZE * MIN_SIZE) fail("extrude", "the points enclose no area (are they all on one line?)");
+  return new Shape({ kind: "extrude", points: pts, depth: size("extrude", "depth", depth) });
+}
+
+export function text3d(text: string, options: { size?: number; depth?: number } = {}): Shape {
+  if (typeof text !== "string" || text.trim() === "") fail("text3d", `text must be a non-empty string, got ${show(text)}`);
+  const chars = [...text];
+  if (chars.length > MAX_TEXT) fail("text3d", `at most ${MAX_TEXT} characters read at 64 columns, got ${chars.length} in ${show(text)}`);
+  chars.forEach((ch, i) => {
+    if (hasGlyph(ch)) return;
+    const upper = ch.toUpperCase();
+    const hint = upper !== ch && hasGlyph(upper) ? ` Letters are capitals only: write ${show(text.toUpperCase())}.` : "";
+    fail("text3d", `character ${show(ch)} (U+${(ch.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}) at index ${i} is not supported.${hint} Use ${TEXT_CHARS.replace(" ", "")} and space`);
+  });
+  if (typeof options !== "object" || options === null) fail("text3d", `options must be { size?, depth? }, got ${show(options)}`);
+  const s = size("text3d", "size", options.size ?? 1);
+  return new Shape({ kind: "text", text, size: s, depth: size("text3d", "depth", options.depth ?? 0.3 * s) });
+}
+
+export const union = (...parts: Shape[]) => new Shape({ kind: "union", kids: shapes("union", parts, 1) });
+
+export function smoothUnion(...args: [...Shape[], number]): Shape {
+  const k = args[args.length - 1];
+  if (typeof k !== "number") fail("smoothUnion", `the last argument must be the blend radius (a number), got ${show(k)}. Write smoothUnion(a, b, 0.2)`);
+  return new Shape({ kind: "smooth", kids: shapes("smoothUnion", args.slice(0, -1), 2), k: size("smoothUnion", "radius", k) });
+}
+
+export function subtract(base: Shape, ...cutters: Shape[]): Shape {
+  if (!(base instanceof Shape)) fail("subtract", `the first argument must be the shape to cut from, got ${show(base)}`);
+  if (cutters.length === 0) fail("subtract", "needs at least one shape to cut away after the base");
+  return new Shape({ kind: "subtract", base: base.node, cutters: shapes("subtract", cutters, 1) });
+}
+
+export const intersect = (...parts: Shape[]) => new Shape({ kind: "intersect", kids: shapes("intersect", parts, 2) });
+
+export type Image = { width: number; height: number; data: Uint8Array };
+
+export type SolidScene = { parts: Shape[]; light?: LightName; edges?: boolean; tone?: Partial<Tone> };
+export type PhotoScene = { photo: string | Image; tone?: Partial<Tone> };
+export type Scene = SolidScene | PhotoScene;
+
+export type Parsed = { kind: "solid"; parts: Shape[]; light: LightName; edges: boolean; tone: Partial<Tone> } | { kind: "photo"; photo: string | Image; tone: Partial<Tone> };
+
+function parseTone(x: unknown, where: string): Partial<Tone> {
+  if (x === undefined) return {};
+  if (!isRecord(x)) fail(where, `tone must be an object such as { exposure: 0.5 }, got ${show(x)}`);
+  const out: Partial<Tone> = {};
+  for (const [k, v] of Object.entries(x)) {
+    const key = TONE_KEYS.find((t) => t === k);
+    if (!key) fail(where, `tone has an unknown key ${show(k)}; it takes ${TONE_KEYS.join(", ")}`);
+    const r = TONE_SPEC[key];
+    if (typeof v !== "number" || !Number.isFinite(v) || v < r.min || v > r.max) fail(where, `tone.${key} must be a number from ${r.min} to ${r.max}, got ${show(v)}`);
+    out[key] = v;
+  }
+  return out;
+}
+
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+export function parseImage(x: unknown, where: string): Image {
+  if (!isRecord(x)) fail(where, `photo must be a PNG file path or { width, height, data }, got ${show(x)}`);
+  const { width, height, data } = x;
+  if (typeof width !== "number" || !Number.isInteger(width) || width < 1 || width > 8192) fail(where, `photo width must be a whole number from 1 to 8192, got ${show(width)}`);
+  if (typeof height !== "number" || !Number.isInteger(height) || height < 1 || height > 8192) fail(where, `photo height must be a whole number from 1 to 8192, got ${show(height)}`);
+  if (!(data instanceof Uint8Array) || data.length !== width * height * 4) fail(where, `photo data must be a Uint8Array of width × height × 4 RGBA bytes (${width * height * 4}), got ${data instanceof Uint8Array ? `${data.length} bytes` : show(data)}`);
+  return { width, height, data };
+}
+
+export function parseScene(x: unknown, where = "scene"): Parsed {
+  if (x instanceof Shape) fail(where, "must be an object { parts: Shape[] }, got a single shape (wrap it: { parts: [shape] })");
+  if (!isRecord(x)) fail(where, `must be an object { parts: Shape[], light?, edges? } or { photo }, got ${show(x)}`);
+  const known = "photo" in x ? ["photo", "tone"] : ["parts", "light", "edges", "tone"];
+  const extra = Object.keys(x).filter((k) => !known.includes(k));
+  if (extra.length) fail(where, `unknown key${extra.length > 1 ? "s" : ""} ${extra.map(show).join(", ")}; a scene has ${known.join(", ")}`);
+  const tone = parseTone(x["tone"], where);
+  if ("photo" in x) {
+    const photo = x["photo"];
+    if (typeof photo === "string") {
+      if (photo.trim() === "") fail(where, "photo must be a path to an image file, got an empty string");
+      return { kind: "photo", photo, tone };
+    }
+    return { kind: "photo", photo: parseImage(photo, where), tone };
+  }
+  const parts = x["parts"];
+  if (!Array.isArray(parts)) fail(where, `parts must be a list of shapes, got ${show(parts)}`);
+  if (parts.length === 0) fail(where, "parts is empty, so there is nothing to draw");
+  const kids = parts.map((p, i) => {
+    if (!(p instanceof Shape)) fail(where, `parts[${i}] must be a shape made with this API, got ${show(p)}`);
+    return p;
+  });
+  const light = x["light"] ?? "upper-left";
+  if (!isLightName(light)) fail(where, `light must be one of ${LIGHT_NAMES.map((l) => `"${l}"`).join(", ")}, got ${show(light)}`);
+  const edges = x["edges"] ?? false;
+  if (typeof edges !== "boolean") fail(where, `edges must be true or false, got ${show(edges)}`);
+  return { kind: "solid", parts: kids, light, edges, tone };
+}
+
+export function parseSceneModule(mod: unknown, file: string): { prompt: string; scene: Parsed } {
+  if (!isRecord(mod)) fail(file, "is not a module");
+  const prompt = mod["prompt"];
+  if (typeof prompt !== "string" || prompt.trim() === "") fail(file, `must export prompt: a non-empty string (the request, copied as is), got ${show(prompt)}`);
+  if (!("scene" in mod)) fail(file, "must export scene: { parts: Shape[] } or { photo }");
+  return { prompt, scene: parseScene(mod["scene"], `${file} scene`) };
+}

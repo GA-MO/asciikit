@@ -1,0 +1,164 @@
+import { describe, expect, test } from "bun:test";
+import { draw, type Picture } from "./draw.ts";
+import { toAnsi, toHtml, toMotionHtml, toPng, toSvg, toText } from "./export.ts";
+import { spin } from "./motion.ts";
+import { decodePng, encodePng } from "./png.ts";
+import { coverage, thinParts } from "./readable.ts";
+import { box, capsule, intersect, parseScene, sphere, subtract, text3d, type Image } from "./scene.ts";
+import { FIELD, RAMP } from "./tone.ts";
+
+const solid = (x: unknown) => {
+  const p = parseScene(x);
+  if (p.kind !== "solid") throw new Error("expected a solid scene");
+  return p;
+};
+const ball = draw(solid({ parts: [sphere(1)] }));
+
+function image(w: number, h: number, px: (x: number, y: number) => [number, number, number, number]): Image {
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set(px(x, y), (y * w + x) * 4);
+  return { width: w, height: h, data };
+}
+
+const disc = image(120, 90, (x, y) => (Math.hypot(x - 60, y - 45) < 30 ? [200, 180, 120, 255] : [240, 240, 240, 255]));
+
+describe("draw", () => {
+  test("a ball fills the middle of a 64 by 36 picture", () => {
+    expect(ball.kind).toBe("glyphs");
+    const cov = coverage(ball);
+    expect([cov.cols, cov.rows]).toEqual([64, 36]);
+    expect(cov.spanRows).toBeGreaterThan(24);
+  });
+  test("units do not matter: a tiny ball and a huge ball draw the same text", () => {
+    expect(toText(draw(solid({ parts: [sphere(0.01)] })), "dark")).toBe(toText(draw(solid({ parts: [sphere(500)] })), "dark"));
+  });
+  test("the dark picture is lit at the upper left and in shadow at the lower right", () => {
+    const g = ball.kind === "glyphs" ? ball.modes.dark : null;
+    const at = (c: number, r: number) => RAMP.indexOf(g?.cells[r * 64 + c]?.ch ?? " ");
+    expect(at(27, 12)).toBeGreaterThan(at(38, 26));
+  });
+  test("light mode turns the ramp round: a lit face gets sparse marks", () => {
+    if (ball.kind !== "glyphs") throw new Error("expected glyphs");
+    const i = 12 * 64 + 27;
+    expect(RAMP.indexOf(ball.modes.light.cells[i]?.ch ?? " ")).toBeLessThan(RAMP.indexOf(ball.modes.dark.cells[i]?.ch ?? " "));
+  });
+  test("cols outside 16 to 320 or fractional", () => {
+    for (const bad of [15, 321, 64.5, Number.NaN]) expect(() => draw(solid({ parts: [sphere(1)] }), bad)).toThrow(/cols must be a whole number from 16 to 320/);
+  });
+  test("a subtract that removes everything says the scene is empty", () => {
+    expect(() => draw(solid({ parts: [subtract(sphere(1), box([3, 3, 3]))] }))).toThrow(/scene is empty/);
+  });
+  test("an intersect of parts that do not touch says the scene is empty", () => {
+    expect(() => draw(solid({ parts: [intersect(sphere(1), sphere(1).at(5, 0, 0))] }))).toThrow(/scene is empty/);
+  });
+});
+
+describe("exports", () => {
+  test("txt has no trailing spaces and only ramp characters", () => {
+    const txt = toText(ball, "dark");
+    expect(txt.endsWith("\n")).toBe(true);
+    expect(txt.split("\n").every((l) => l === l.trimEnd())).toBe(true);
+    expect([...txt.replace(/\n/g, "")].every((ch) => RAMP.includes(ch))).toBe(true);
+  });
+  test("ANSI strips back to the same text", () => {
+    const plain = toAnsi(ball, "dark").replace(/\x1b\[[0-9;]*m/g, "").split("\n").map((l) => l.trimEnd()).join("\n").trim();
+    expect(plain).toBe(toText(ball, "dark").trim());
+  });
+  test("HTML: one picture per mode, and auto follows prefers-color-scheme", () => {
+    const auto = toHtml(ball, "auto", "a <ball> & more");
+    expect(auto).toContain("prefers-color-scheme:dark");
+    expect(auto).toContain('class="m-dark"');
+    expect(auto).toContain('class="m-light"');
+    expect(auto).toContain("a &lt;ball&gt; &amp; more");
+    expect(toHtml(ball, "light", "x")).not.toContain("m-dark");
+    expect(toHtml(ball, "dark", "x")).toContain(FIELD.dark);
+  });
+  test("SVG: parses as XML-ish, holds the field colour of each mode", () => {
+    const svg = toSvg(ball, "auto");
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg).toContain(FIELD.light);
+    expect(svg).toContain(FIELD.dark);
+    expect(svg).toContain('class="g-dark"');
+  });
+  test("PNG round trip: the field colour fills the corner, ink lands in the middle", () => {
+    for (const mode of ["dark", "light"] as const) {
+      const img = decodePng(toPng(ball, mode, 1));
+      expect([img.width, img.height]).toEqual([64 * 8, 36 * 10]);
+      const hex = `#${[...img.data.subarray(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+      expect(hex).toBe(FIELD[mode]);
+      let differs = 0;
+      for (let i = 0; i < img.data.length; i += 4) if (img.data[i] !== img.data[0]) differs++;
+      expect(differs).toBeGreaterThan(1000);
+    }
+  });
+  test("PNG scale is checked", () => {
+    for (const bad of [0, 1.5, 17, Number.NaN]) expect(() => toPng(ball, "dark", bad)).toThrow(/scale must be a whole number from 1 to 16/);
+  });
+  test("PNG that would pass 8192 pixels", () => expect(() => toPng(draw(solid({ parts: [sphere(1)] }), 320), "dark", 4)).toThrow(/8192/));
+});
+
+describe("png", () => {
+  test("encode and decode give back the pixels", () => expect(decodePng(encodePng(disc)).data).toEqual(disc.data));
+  test("not a PNG", () => expect(() => decodePng(new TextEncoder().encode("GIF89a........"), "x.gif")).toThrow(/x.gif is not a PNG this tool can read: it does not start with the PNG signature/));
+  test("an empty file", () => expect(() => decodePng(new Uint8Array(0))).toThrow(/signature/));
+  test("cut short", () => expect(() => decodePng(encodePng(disc).subarray(0, 60))).toThrow(/runs past the end|no image data/));
+  test("corrupt image data", () => {
+    const bytes = encodePng(disc);
+    bytes.fill(7, 45, 80);
+    expect(() => decodePng(bytes)).toThrow(/not a PNG this tool can read/);
+  });
+});
+
+describe("photo in half blocks", () => {
+  test("a plain background is cut away around the subject", () => {
+    const p = draw({ kind: "photo", photo: disc, tone: {} });
+    expect(p.kind).toBe("blocks");
+    const cov = coverage(p);
+    expect(cov.cells).toBeGreaterThan(100);
+    expect(cov.spanCols).toBeLessThan(cov.cols);
+    expect(toText(p, "dark")).toMatch(/[▀▄]/);
+  });
+  test("transparency is used as the cutout", () => {
+    const cut = image(60, 60, (x, y) => (Math.hypot(x - 30, y - 30) < 20 ? [90, 90, 90, 255] : [255, 0, 0, 0]));
+    expect(coverage(draw({ kind: "photo", photo: cut, tone: {} })).cells).toBeGreaterThan(50);
+  });
+  test("a picture of one flat colour has no subject", () => {
+    expect(() => draw({ kind: "photo", photo: image(40, 40, () => [128, 128, 128, 255]), tone: {} })).toThrow(/no subject found/);
+  });
+  test("a fully transparent picture has no subject", () => {
+    expect(() => draw({ kind: "photo", photo: image(40, 40, () => [0, 0, 0, 0]), tone: {} })).toThrow(/no subject found/);
+  });
+  test("a one-pixel picture", () => expect(() => draw({ kind: "photo", photo: image(1, 1, () => [10, 10, 10, 255]), tone: {} })).toThrow(/no subject found/));
+});
+
+describe("motion", () => {
+  const cube = solid({ parts: [box([2, 2, 2], 0.1)], light: "faces", edges: true });
+  const frames: Picture[] = spin(cube, 8);
+  test("frames turn: the first and a quarter turn differ, a full set has the asked count", () => {
+    expect(frames).toHaveLength(8);
+    expect(toText(frames[0]!, "dark")).not.toBe(toText(frames[1]!, "dark"));
+  });
+  test("the HTML player holds every frame and stops for reduced motion", () => {
+    const html = toMotionHtml(frames, "dark", "cube");
+    expect(html).toContain("prefers-reduced-motion");
+    expect(html.match(/<i class=/g)?.length ?? 0).toBeGreaterThan(100);
+  });
+  test("frame counts outside 4 to 120", () => {
+    for (const bad of [0, 3, 121, 2.5]) expect(() => spin(cube, bad)).toThrow(/frames must be a whole number from 4 to 120/);
+  });
+  test("a photo cannot turn", () => expect(() => spin({ kind: "photo", photo: disc, tone: {} })).toThrow(/a photo cannot turn/));
+});
+
+describe("readability rules, measured", () => {
+  test("a rod of 1/45 of the height still draws a line of marks in every row it spans", () => {
+    const p = draw(solid({ parts: [capsule([0, -1.5, 0], [0, 1.5, 0], 3 / 45), box([3, 0.2, 0.2]).at(0, -1.6, -1)] }));
+    const rows = toText(p, "dark").split("\n").filter((l) => /[-=+*#:]/.test(l));
+    expect(rows.length).toBeGreaterThan(20);
+  });
+  test("thin parts are named with the size they need", () => {
+    const [note] = thinParts([capsule([0, 0, 0], [0, 3, 0], 0.01).node], 3);
+    expect(note).toMatch(/capsule radius 0.01 .* Make it at least 0.05/);
+    expect(thinParts([capsule([0, 0, 0], [0, 3, 0], 0.01).glow(1).node], 3)).toEqual([]);
+    expect(thinParts([text3d("HI", { size: 0.2 }).node], 3)[0]).toMatch(/letters blur/);
+  });
+});
