@@ -47,7 +47,8 @@ export const scene: Scene = {
 - Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/ascii/lib/scene.ts"`). When no relative path exists (on Windows, a project on another drive than the skill), use a file URL: `"file:///C:/Users/me/.claude/skills/ascii/lib/scene.ts"`. Import from the same skill folder whose `render.ts` you run; a second copy of the kit gives "must be a shape made with this API".
 - A scene file may end in `.mts` instead of `.ts`, which Node always reads as a module.
 - A helper function that builds a part returns `Shape` (`import { type Shape } from ".../lib/scene.ts"`); 2D outlines for `extrude` are `Vec2[]`, points are `Vec3`.
-- `parts` is a list of shapes drawn together. `light`, `edges`, `tone`, `cols` and `aspect` are optional; each keeps a choice with the scene, and a flag given to `render.ts` overrides it.
+- `parts` is a list of shapes drawn together; the picture is framed so they fill it. `bleed`, `light`, `edges`, `tone`, `cols` and `aspect` are optional; each keeps a choice with the scene, and a flag given to `render.ts` overrides it.
+  - `bleed`: shapes drawn but left out of the framing, so they may run off the edge: a line crossing the frame, a ground plane, a beam.
   - `tone`: any of `exposure`, `contrast`, `gamma`, `ambient`, `key`, `floor` (ranges under Output).
   - `cols`: the width the picture is made for, 16 to 320 (default 64). More columns show more detail but draw each character smaller; a hero picture with parts like windows and seams wants 90 to 150.
   - `aspect`: the frame's width over its height, 0.5 to 3 (default 1.425, landscape). Pick it from the subject: about 0.6 to 0.8 for a standing rocket or a figure, 1 to 1.2 for a cube, 1.7 to 2.2 for a whale or a ringed planet, so the subject fills 70 to 85% of the frame.
@@ -76,9 +77,9 @@ export const scene: Scene = {
 | `wedge([width, height, depth])` | triangle (point at the top) pushed out along z. Gable roofs, fins, ears |
 | `pyramid(base, height)` | square pyramid |
 | `extrude(points, depth)` | any flat outline `[[x, y], ...]` (3 to 64 corners, in order, not crossing itself) pushed out along z. Logos, arrows, stars, signs. Cut holes with `subtract` |
-| `text3d(text, { size = 1, depth = 0.3 * size })` | heavy rounded capitals facing you, `size` = capital height. At most 12 characters from A to Z, 0 to 9, space and `. , ! ? - + : ' / ( ) #` |
+| `text3d(text, { size = 1, depth = 0.3 * size })` | heavy rounded letters facing you, `size` = capital height. At most 12 characters from A to Z, a to z, 0 to 9, space and `. , ! ? - + : ' / ( ) #` |
 
-`text3d` has no lowercase and no Thai: write capitals, and if the user asks for Thai lettering, say the 3D letters are Latin only and offer the word in capitals or a picture of what it means.
+`text3d` has no Thai and no accents: if the user asks for Thai lettering, say the 3D letters are Latin only and offer the word in Latin letters or a picture of what it means. Bold lowercase reads well; light the word with `"front-flat"`.
 
 ## Combining, moving, shading
 

@@ -118,7 +118,7 @@ export function spin(scene: Ready, frames = FRAMES.initial, givenCols: number | 
   if (!Number.isInteger(frames) || frames < FRAMES.min || frames > FRAMES.max) throw new Error(`frames must be a whole number from ${FRAMES.min} to ${FRAMES.max}, got ${frames}`);
   const cols = colsOf(scene, givenCols);
   const tone = toneOf(scene, given);
-  const grid = gridFor("glyphs", cols, scene.aspect), solid = solidOf(scene.parts.map((p) => p.node)), extent = solidExtent(solid);
+  const grid = gridFor("glyphs", cols, scene.aspect), solid = solidOf([...scene.parts, ...scene.bleed].map((p) => p.node)), extent = solidExtent(solid);
   const angles = Array.from({ length: frames }, (_, i) => (i / frames) * 2 * Math.PI);
   const mid: V = [(extent.lo[0] + extent.hi[0]) / 2, (extent.lo[1] + extent.hi[1]) / 2, (extent.lo[2] + extent.hi[2]) / 2];
   const swept = angles.flatMap((a) => corners(extent).map((p) => {
@@ -126,5 +126,5 @@ export function spin(scene: Ready, frames = FRAMES.initial, givenCols: number | 
     return [q[0] + mid[0], q[1] + mid[1], q[2] + mid[2]] satisfies V;
   }));
   const fr = frameAround(extent, grid, swept), mesh = meshOf(solid, extent.lo, extent.hi), light = toned(lighting(scene.light), tone);
-  return angles.map((a) => ({ kind: "glyphs", modes: glyphsOf(rasterize(mesh, fr, grid, light, a), tone, scene.edges) }));
+  return angles.map((a) => ({ kind: "glyphs", modes: glyphsOf(rasterize(mesh, fr, grid, light, a), tone, scene.edges, light.ramp) }));
 }

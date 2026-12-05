@@ -19,9 +19,10 @@ export const DEFAULT_TONE: Tone = { exposure: 0, contrast: 1, gamma: 1, ambient:
 export const MODES = ["dark", "light"] as const;
 export type Mode = (typeof MODES)[number];
 
-export const RAMP = " .:-=+*###";
+export const RAMPS: Record<"full" | "capped", Record<"dark" | "light", string>> = { full: { dark: " .:-=+*#%@", light: " .:-=+*###" }, capped: { dark: " .:-=+*###", light: " .:-=+*###" } };
+export const RAMP = RAMPS.full.dark;
 const GAMMA: Record<Mode, number> = { dark: 0.8, light: 0.5 };
-const LIFT = 0.4, INK_POW = 2.2, CONTOUR = 0.35, CREASE = { below: 0.985, tone: 0.5 };
+const LIFT = 0.4, CONTOUR = 0.35, CREASE = { below: 0.985, tone: 0.5 };
 
 export const LEVELS = 16;
 
@@ -119,8 +120,8 @@ function haloOf(cells: Cells): Float64Array {
   return out;
 }
 
-function mapCells(cells: Cells, mode: Mode, tone: Tone): Glyphs {
-  const ramp = [...RAMP], top = ramp.length - 1;
+function mapCells(cells: Cells, mode: Mode, tone: Tone, ramps: Lighting["ramp"]): Glyphs {
+  const ramp = [...RAMPS[ramps][mode]], top = ramp.length - 1;
   const out: (Cell | null)[] = [];
   const halo = haloOf(cells);
   for (let r = 0; r < cells.rows; r++)
@@ -128,7 +129,7 @@ function mapCells(cells: Cells, mode: Mode, tone: Tone): Glyphs {
       const i = r * cells.cols + c, cover = cells.cover[i]!;
       if (cover === 0) {
         const amount = halo[i]! * HALO.strength * Math.pow(2, tone.exposure);
-        out.push(amount < HALO.floor ? null : { ch: ramp[Math.max(1, Math.min(3, Math.round(amount * top)))]!, level: Math.min(1, Math.pow(amount, mode === "dark" ? INK_POW : 1)) });
+        out.push(amount < HALO.floor ? null : { ch: ramp[Math.max(1, Math.min(3, Math.round(amount * top)))]!, level: Math.min(1, amount) });
         continue;
       }
       const lit = litOf(cells.lum[i]!, tone, mode) * cells.scale[i]!, spreadBy = LIFT + (1 - LIFT) * cover;
@@ -138,14 +139,14 @@ function mapCells(cells: Cells, mode: Mode, tone: Tone): Glyphs {
         continue;
       }
       const slot = Math.max(1, Math.min(top, Math.round(amount * top)));
-      out.push({ ch: ramp[slot]!, level: Math.min(1, Math.pow(amount, mode === "dark" ? INK_POW : 1)) });
+      out.push({ ch: ramp[slot]!, level: Math.min(1, amount) });
     }
   return { cols: cells.cols, rows: cells.rows, cells: out };
 }
 
-export function glyphsOf(f: Field, tone: Tone, edges: boolean): Record<Mode, Glyphs> {
+export function glyphsOf(f: Field, tone: Tone, edges: boolean, ramps: Lighting["ramp"] = "full"): Record<Mode, Glyphs> {
   const cells = cellsOf(f, edges);
-  return { dark: mapCells(cells, "dark", tone), light: mapCells(cells, "light", tone) };
+  return { dark: mapCells(cells, "dark", tone, ramps), light: mapCells(cells, "light", tone, ramps) };
 }
 
 export const shadeHalf = (t: number, tone: Tone) => sCurve(Math.min(1, Math.pow(t, 1 / tone.gamma) * Math.pow(2, tone.exposure)), tone.contrast);

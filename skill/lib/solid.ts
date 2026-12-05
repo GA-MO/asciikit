@@ -172,7 +172,7 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
     }
     case "text": {
       const word = lettering(n.text), s = n.size, bevel = Math.min(0.04 * s, n.depth / 4);
-      return { d: (p) => extruded(word.distance(p[0] / s, p[1] / s) * s, p[2], n.depth / 2, bevel), box: sym((word.width / 2 + 0.05) * s, 0.75 * s, n.depth / 2) };
+      return { d: (p) => extruded(word.distance(p[0] / s, p[1] / s) * s, p[2], n.depth / 2, bevel), box: sym((word.width / 2 + 0.05) * s, 0.9 * s, n.depth / 2) };
     }
   }
 }

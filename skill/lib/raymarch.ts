@@ -45,7 +45,7 @@ export type Framing = { center: V; scale: number; extent: Box };
 
 const SAMPLES = 40, FILL = 0.88;
 
-export function solidExtent(solid: Solid): Box {
+export function solidPoints(solid: Solid): V[] {
   const { lo, hi } = solid.box;
   if (!(lo[0] <= hi[0] && lo[1] <= hi[1] && lo[2] <= hi[2])) throw new Error("scene is empty: the parts do not overlap where they are intersected");
   const step: V = [(hi[0] - lo[0]) / SAMPLES, (hi[1] - lo[1]) / SAMPLES, (hi[2] - lo[2]) / SAMPLES];
@@ -55,13 +55,15 @@ export function solidExtent(solid: Solid): Box {
     for (let j = 0; j <= SAMPLES; j++)
       for (let k = 0; k <= SAMPLES; k++) {
         const p: V = [lo[0] + i * step[0], lo[1] + j * step[1], lo[2] + k * step[2]];
-        if (solid.d(p) <= reach) hits.push(p);
+        if (Math.abs(solid.d(p)) <= reach) hits.push(p);
       }
   if (hits.length === 0) throw new Error("scene is empty: nothing solid is left to draw (did a subtract or intersect remove everything?)");
-  return boxAround(hits);
+  return hits;
 }
 
-export function frameAround(extent: Box, grid: Grid, around: V[] = corners(extent)): Framing {
+export const solidExtent = (solid: Solid): Box => boxAround(solidPoints(solid));
+
+export function frameAround(extent: Box, grid: Grid, around: V[] = corners(extent), bounds: Box = extent): Framing {
   const center: V = [(extent.lo[0] + extent.hi[0]) / 2, (extent.lo[1] + extent.hi[1]) / 2, (extent.lo[2] + extent.hi[2]) / 2];
   const aspect = (grid.cols * grid.sx) / (grid.rows * grid.sy);
   const fits = (s: number) =>
@@ -75,7 +77,7 @@ export function frameAround(extent: Box, grid: Grid, around: V[] = corners(exten
     if (fits(Math.exp(m))) a = m;
     else b = m;
   }
-  return { center, scale: Math.exp(a), extent };
+  return { center, scale: Math.exp(a), extent: bounds };
 }
 
 const EPS = 1e-3, STEP = 0.8;

@@ -1,0 +1,160 @@
+{
+  "date": "2026-12-05",
+  "seed": 1729,
+  "judges": "two fresh agents (Opus), each saw only the 34 PNGs p01-A..p17-B and was asked which picture is the better shaded ASCII art, A, B or tie",
+  "pairs": [
+    {
+      "pair": "p01",
+      "id": "v0-ring",
+      "skillWas": "A",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p02",
+      "id": "v0-saturn",
+      "skillWas": "B",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p03",
+      "id": "v0-heart",
+      "skillWas": "B",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p04",
+      "id": "lab-torus-dark",
+      "skillWas": "A",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p05",
+      "id": "lab-sphere-dark",
+      "skillWas": "A",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p06",
+      "id": "lab-cube-dark",
+      "skillWas": "B",
+      "judges": {
+        "C": "tie",
+        "D": "tie"
+      }
+    },
+    {
+      "pair": "p07",
+      "id": "lab-heart-dark",
+      "skillWas": "A",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p08",
+      "id": "lab-logo-dark",
+      "skillWas": "A",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p09",
+      "id": "lab-word-dark",
+      "skillWas": "A",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p10",
+      "id": "lab-photo-dark",
+      "skillWas": "A",
+      "judges": {
+        "C": "tie",
+        "D": "tie"
+      }
+    },
+    {
+      "pair": "p11",
+      "id": "lab-torus-light",
+      "skillWas": "A",
+      "judges": {
+        "C": "tie",
+        "D": "tie"
+      }
+    },
+    {
+      "pair": "p12",
+      "id": "lab-sphere-light",
+      "skillWas": "B",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p13",
+      "id": "lab-cube-light",
+      "skillWas": "A",
+      "judges": {
+        "C": "tie",
+        "D": "tie"
+      }
+    },
+    {
+      "pair": "p14",
+      "id": "lab-heart-light",
+      "skillWas": "B",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p15",
+      "id": "lab-logo-light",
+      "skillWas": "B",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p16",
+      "id": "lab-word-light",
+      "skillWas": "B",
+      "judges": {
+        "C": "win",
+        "D": "win"
+      }
+    },
+    {
+      "pair": "p17",
+      "id": "lab-photo-light",
+      "skillWas": "B",
+      "judges": {
+        "C": "tie",
+        "D": "tie"
+      }
+    }
+  ]
+}

@@ -9,10 +9,11 @@ export type Lighting = {
   spec: number;
   specPow: number;
   rim: number;
+  ramp: "full" | "capped";
 };
 
-const POINT = { kind: "point", falloff: 5.5, ambient: 0.06, diffuse: 0.75, spec: 0.6, specPow: 40, rim: 0.12 } as const;
-const FLAT = { kind: "directional", falloff: 1, ambient: 0.06, spec: 0, specPow: 40, rim: 0.12 } as const;
+const POINT = { kind: "point", falloff: 5.5, ambient: 0.06, diffuse: 0.75, spec: 0.6, specPow: 40, rim: 0.12, ramp: "full" } as const;
+const FLAT = { kind: "directional", falloff: 1, ambient: 0.06, spec: 0, specPow: 40, rim: 0.12, ramp: "capped" } as const;
 
 export const LIGHTS = {
   "upper-left": { ...POINT, at: [-3, 3.5, -3.5] },

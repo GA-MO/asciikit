@@ -50,6 +50,8 @@ Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skil
 
 Twelve pictures from four writers (11 named) is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
 
+Against the versions it replaces, judged blind. `lab/20-bench` renders the v0 prototype's ring, saturn and heart and the lab's seven recommended scenes (dark and light) next to the skill's own drawing of the same scene at the same size, shuffles each pair, and asks a fresh judge which is the better shaded ASCII picture. Two judges on 2026-12-05: the skill won 12 of 17 pairs and tied 5 with each, no loss; the ties were pictures the judges called practically identical. `bun test lab/20-bench` fails if a recorded verdict is a loss, and checks the measured causes of the earlier losses (glyph greys, the ramp, framing). Details and the before/after numbers are in [`lab/20-bench/README.md`](lab/20-bench/README.md).
+
 Looks, judged blind. A fresh agent playing an art director scored each example's dark screenshot 1 to 10 for "would I put this on the landing page" (8: yes, it goes on the page), after scoring the reference picture the project's look comes from on the same scale. Five rounds ran on 2026-12-05, each with a new judge, the examples reworked between rounds. Round 5:
 
 | picture | score | the judge's main note |

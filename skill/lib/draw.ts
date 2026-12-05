@@ -1,8 +1,8 @@
 import { lighting } from "./lights.ts";
 import { photoBlocks, type Blocks } from "./photo.ts";
-import { frameAround, gridFor, march, solidExtent } from "./raymarch.ts";
+import { frameAround, gridFor, march, solidPoints } from "./raymarch.ts";
 import { COLS, type Framed, type Image, type Parsed } from "./scene.ts";
-import { solidOf } from "./solid.ts";
+import { boxAround, solidOf } from "./solid.ts";
 import { DEFAULT_TONE, glyphsOf, toned, type Glyphs, type Mode, type Tone } from "./tone.ts";
 
 export type Picture = { kind: "glyphs"; modes: Record<Mode, Glyphs> } | { kind: "blocks"; blocks: Blocks };
@@ -23,7 +23,9 @@ export function draw(scene: Ready, given: number | null = null, tones: Partial<T
   const tone = toneOf(scene, tones);
   if (scene.kind === "photo") return { kind: "blocks", blocks: photoBlocks(scene.photo, tone, cols, scene.aspect) };
   const grid = gridFor("glyphs", cols, scene.aspect);
-  const solid = solidOf(scene.parts.map((p) => p.node));
-  const field = march(solid, frameAround(solidExtent(solid), grid), toned(lighting(scene.light), tone), grid);
-  return { kind: "glyphs", modes: glyphsOf(field, tone, scene.edges) };
+  const framed = solidPoints(solidOf(scene.parts.map((p) => p.node)));
+  const solid = solidOf([...scene.parts, ...scene.bleed].map((p) => p.node));
+  const bounds = scene.bleed.length ? boxAround([...framed, ...solidPoints(solid)]) : boxAround(framed);
+  const field = march(solid, frameAround(boxAround(framed), grid, framed, bounds), toned(lighting(scene.light), tone), grid);
+  return { kind: "glyphs", modes: glyphsOf(field, tone, scene.edges, lighting(scene.light).ramp) };
 }

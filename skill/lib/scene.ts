@@ -180,9 +180,7 @@ export function text3d(text: string, options: { size?: number; depth?: number } 
   if (chars.length > MAX_TEXT) fail("text3d", `at most ${MAX_TEXT} characters read at 64 columns, got ${chars.length} in ${show(text)}`);
   chars.forEach((ch, i) => {
     if (hasGlyph(ch)) return;
-    const upper = ch.toUpperCase();
-    const hint = upper !== ch && hasGlyph(upper) ? ` Letters are capitals only: write ${show(text.toUpperCase())}.` : "";
-    fail("text3d", `character ${show(ch)} (U+${(ch.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}) at index ${i} is not supported.${hint} Use ${TEXT_CHARS.replace(" ", "")} and space`);
+    fail("text3d", `character ${show(ch)} (U+${(ch.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}) at index ${i} is not supported. Use ${TEXT_CHARS.replace(" ", "")} and space`);
   });
   if (typeof options !== "object" || options === null) fail("text3d", `options must be { size?, depth? }, got ${show(options)}`);
   const s = size("text3d", "size", options.size ?? 1);
@@ -207,11 +205,11 @@ export const intersect = (...parts: Shape[]) => new Shape({ kind: "intersect", k
 
 export type Image = { width: number; height: number; data: Uint8Array };
 
-export type SolidScene = { parts: Shape[]; light?: LightName; edges?: boolean; tone?: Partial<Tone>; cols?: number; aspect?: number };
+export type SolidScene = { parts: Shape[]; bleed?: Shape[]; light?: LightName; edges?: boolean; tone?: Partial<Tone>; cols?: number; aspect?: number };
 export type PhotoScene = { photo: string | Image; tone?: Partial<Tone>; cols?: number; aspect?: number };
 export type Scene = SolidScene | PhotoScene;
 
-export type Parsed = ({ kind: "solid"; parts: Shape[]; light: LightName; edges: boolean } & Framed) | ({ kind: "photo"; photo: string | Image } & Framed);
+export type Parsed = ({ kind: "solid"; parts: Shape[]; bleed: Shape[]; light: LightName; edges: boolean } & Framed) | ({ kind: "photo"; photo: string | Image } & Framed);
 
 export type Framed = { tone: Partial<Tone>; cols: number | null; aspect: number };
 
@@ -255,7 +253,7 @@ export function parseImage(x: unknown, where: string): Image {
 export function parseScene(x: unknown, where = "scene"): Parsed {
   if (x instanceof Shape) fail(where, "must be an object { parts: Shape[] }, got a single shape (wrap it: { parts: [shape] })");
   if (!isRecord(x)) fail(where, `must be an object { parts: Shape[], light?, edges? } or { photo }, got ${show(x)}`);
-  const known = "photo" in x ? ["photo", "tone", "cols", "aspect"] : ["parts", "light", "edges", "tone", "cols", "aspect"];
+  const known = "photo" in x ? ["photo", "tone", "cols", "aspect"] : ["parts", "bleed", "light", "edges", "tone", "cols", "aspect"];
   const extra = Object.keys(x).filter((k) => !known.includes(k));
   if (extra.length) fail(where, `unknown key${extra.length > 1 ? "s" : ""} ${extra.map(show).join(", ")}; a scene has ${known.join(", ")}`);
   const tone = parseTone(x["tone"], where), cols = parseCols(x["cols"], where), aspect = parseAspect(x["aspect"], where);
@@ -274,11 +272,17 @@ export function parseScene(x: unknown, where = "scene"): Parsed {
     if (!(p instanceof Shape)) fail(where, `parts[${i}] must be a shape made with this API, got ${show(p)}${twoCopies(p)}`);
     return p;
   });
+  const rawBleed = x["bleed"] ?? [];
+  if (!Array.isArray(rawBleed)) fail(where, `bleed must be a list of shapes, got ${show(rawBleed)}`);
+  const bleed = rawBleed.map((p, i) => {
+    if (!(p instanceof Shape)) fail(where, `bleed[${i}] must be a shape made with this API, got ${show(p)}${twoCopies(p)}`);
+    return p;
+  });
   const light = x["light"] ?? "upper-left";
   if (!isLightName(light)) fail(where, `light must be one of ${LIGHT_NAMES.map((l) => `"${l}"`).join(", ")}, got ${show(light)}`);
   const edges = x["edges"] ?? false;
   if (typeof edges !== "boolean") fail(where, `edges must be true or false, got ${show(edges)}`);
-  return { kind: "solid", parts: kids, light, edges, tone, cols, aspect };
+  return { kind: "solid", parts: kids, bleed, light, edges, tone, cols, aspect };
 }
 
 export function parseSceneModule(mod: unknown, file: string): { prompt: string; scene: Parsed } {
