@@ -1,0 +1,92 @@
+{
+ "machine": "Apple M4 (darwin arm64), Bun 1.4.4",
+ "date": "2026-12-05",
+ "loadavgBefore": [
+  2.05,
+  3.17,
+  3.33
+ ],
+ "loadavgAfter": [
+  3.68,
+  3.44,
+  3.42
+ ],
+ "input": "torus, hybrid mapper on the canonical field, 64×36; animation 24 frames at 12 fps",
+ "cols": 64,
+ "browserLaunchMs": 2325,
+ "skipped": [],
+ "formats": {
+  "txt": {
+   "bytes": 1786,
+   "msMin": 0.05,
+   "msMedian": 0.06,
+   "runs": 50,
+   "warmups": 5,
+   "check": "36 lines, widest 61 characters"
+  },
+  "ansi": {
+   "bytes": 9212,
+   "msMin": 0.1,
+   "msMedian": 0.11,
+   "runs": 50,
+   "warmups": 5,
+   "check": "same text as txt once colour codes are removed"
+  },
+  "html": {
+   "bytes": 17807,
+   "msMin": 0.15,
+   "msMedian": 0.18,
+   "runs": 50,
+   "warmups": 5,
+   "check": "opened as a page, screenshot out/html-shot.png: size 1024×718, lit pixels 5.4%"
+  },
+  "svg": {
+   "bytes": 22011,
+   "msMin": 0.12,
+   "msMedian": 0.14,
+   "runs": 50,
+   "warmups": 5,
+   "check": "Chrome: size 1024×718, lit pixels 5.5%; opened as a page, screenshot out/svg-shot.png: size 1024×718, lit pixels 5.7%"
+  },
+  "png-browser": {
+   "bytes": 115149,
+   "msMin": 2287.46,
+   "msMedian": 2400.66,
+   "runs": 5,
+   "warmups": 1,
+   "check": "Chrome: FAILED to open: Error: chrome produced no result for export-check-png"
+  },
+  "png-bitmap": {
+   "bytes": 28453,
+   "msMin": 4.35,
+   "msMedian": 4.47,
+   "runs": 20,
+   "warmups": 3,
+   "check": "Chrome: size 1024×720, lit pixels 4.5%"
+  },
+  "gif": {
+   "bytes": 289803,
+   "msMin": 109.62,
+   "msMedian": 110.89,
+   "runs": 5,
+   "warmups": 1,
+   "check": "own parser: 24 frames 1024×720; Chrome: size 1024×720, lit pixels 4.5%, frames 24"
+  },
+  "webm": {
+   "bytes": 578561,
+   "msMin": 2486.12,
+   "msMedian": 2486.12,
+   "runs": 1,
+   "warmups": 1,
+   "check": "Chrome: size 1024×718, duration 2.000 s, duration in header true; ffprobe: vp8, 25 frames"
+  },
+  "mp4": {
+   "bytes": 225635,
+   "msMin": 117.61,
+   "msMedian": 119.32,
+   "runs": 3,
+   "warmups": 1,
+   "check": "Chrome: size 1024×720, duration 2.000 s, duration in header true; ffprobe: h264, 24 frames"
+  }
+ }
+}

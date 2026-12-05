@@ -1,0 +1,24 @@
+{
+ "scene": "torus",
+ "frames": 24,
+ "64x36": {
+  "meshPlusMatchMsPerFrame": 11.29,
+  "sdfPlusMatchMsPerFrame": 347.9,
+  "browserDomUpdate": {
+   "medianMs": 0.7999999523162842,
+   "p95Ms": 1.2000000476837158
+  },
+  "ansiBytesPerFrame": 10430,
+  "ansiEncodeMsPerFrame": 0.022
+ },
+ "120x68": {
+  "meshPlusMatchMsPerFrame": 27.49,
+  "sdfPlusMatchMsPerFrame": 1192.4,
+  "browserDomUpdate": {
+   "medianMs": 1.6000001430511475,
+   "p95Ms": 2.299999952316284
+  },
+  "ansiBytesPerFrame": 34970,
+  "ansiEncodeMsPerFrame": 0.061
+ }
+}

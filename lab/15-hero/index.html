@@ -1,0 +1,260 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>asciikit · hero</title><link rel="icon" href="data:,"><style>html,body{margin:0;height:100%;background:#1c1c1c;color:#8c8c8c}
+body{display:grid;place-items:center;min-height:100svh;overflow:hidden;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+canvas{display:block;width:min(100vw,calc(100svh * 1.41490));height:auto;aspect-ratio:1.41490;touch-action:pan-y}
+nav{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:4px;flex-wrap:wrap;padding:0 16px}
+nav a{padding:6px 10px;border-radius:999px;color:#8c8c8c;text-decoration:none;font-size:12px;transition:color .15s,background .15s}
+nav a:hover{color:#e9e9e9;background:#262626}
+nav a[aria-current]{color:#e9e9e9;background:#2a2a2a}
+.error{position:fixed;inset:auto 24px 24px;margin:0;max-width:60ch;color:#e9e9e9;font:13px/1.5 Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace}
+</style>
+<canvas role="img" aria-label="A ring drawn in shaded ASCII characters that turns slowly and changes into a sphere, a heart and a cube, then back into the ring"></canvas>
+<script type="application/json" id="fields">{}</script>
+<script>(()=>{var Q='Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';var C=-5,F=0.3,N=[-3,3.5,-3.5];var y={spaced:{advance:0.602,spacing:0.3,line:1.125,sx:8,sy:10},tight:{advance:0.602,spacing:0,line:1,sx:6,sy:10},braille:{advance:0.684,spacing:0,line:1,sx:8,sy:12}},L=(t)=>y[t].advance+y[t].spacing;var Me=["torus","sphere","cube","heart","logo","word"],M={torus:{id:"torus",index:0,title:"Torus + line",motion:"turn",flat:null},sphere:{id:"sphere",index:1,title:"Sphere",motion:"turn",flat:null},cube:{id:"cube",index:2,title:"Cube",motion:"turn",flat:null},heart:{id:"heart",index:3,title:"Heart",motion:"turn",flat:null},logo:{id:"logo",index:4,title:"Logo letter",motion:"sway",flat:"logo"},word:{id:"word",index:5,title:"Word",motion:"sway",flat:"word"}},fe=(t)=>Me.some((r)=>r===t),J=64,I=500,_=351;var q=" .:-=+*#%@";var D=[...new Set([..." .:-=+*#%@",..." .,:;'\"`-_~=+*/\\|()<>^"])].join(""),O=[..." .,:;'\"`-_~=+*/\\|()<>^"].filter((t)=>t!==" ");var k=[[0.27,0.15000000000000002],[0.73,0.25],[0.27,0.45],[0.73,0.55],[0.27,0.75],[0.73,0.8500000000000001]],de=k.map(([t,r])=>[t+(t-0.5)*1.15,r+(r-0.5)*1.15]),B=0.26,ee={global:1.6,directional:2.2},me=0.35,te=16,pe=0.10980392156862745;var V=y.spaced,w=16,G=20,j=160;function he(t,r){let o=document.createElement("canvas");o.width=t,o.height=r;let e=o.getContext("2d",{willReadFrequently:!0});if(!e)throw Error("this browser has no 2D canvas, needed to draw the glyphs");return e}function Ee(t,r){let o=t.measureText("M");return(V.line*r-(o.fontBoundingBoxAscent+o.fontBoundingBoxDescent))/2+o.fontBoundingBoxAscent}function Ie(t,r,o,e,i){r.clearRect(0,0,o,e),r.fillText(t,0,i);let n=r.getImageData(0,0,o,e).data,s=new Float32Array(w*G),l=new Float32Array(w*G);for(let m=0;m<e;m++)for(let p=0;p<o;p++){let d=Math.min(G-1,Math.floor(m*G/e))*w+Math.min(w-1,Math.floor(p*w/o));s[d]=s[d]+n[(m*o+p)*4+3]/255,l[d]=l[d]+1}return s.map((m,p)=>m/l[p])}function xe(){let t=Math.round(L("spaced")*j),r=Math.round(V.line*j),o=he(t,r);o.font=`${j}px ${Q}`,o.textBaseline="alphabetic",o.fillStyle="#fff";let e=Ee(o,j),i=L("spaced")/V.line,n=k.map(([u,a])=>{let E=[];for(let c=0;c<G;c++)for(let v=0;v<w;v++)if(Math.hypot(((v+0.5)/w-u)*i,(c+0.5)/G-a)<B)E.push(c*w+v);return E}),s=new Map([...D].map((u)=>[u,Ie(u,o,t,r,e)])),l=(u)=>{let a=s.get(u);if(!a)throw Error(`glyph ${u} is not in the atlas`);return a},m=O.map((u)=>n.map((a)=>a.reduce((E,c)=>E+l(u)[c],0)/a.length)),p=Math.max(...m.flat()),d=Float32Array.from([...q],(u)=>l(u).reduce((a,E)=>a+E,0)/(w*G)/p);return{edgeVec:Float32Array.from(m.flat(),(u)=>u/p),edgeSlot:Int32Array.from(O,(u)=>D.indexOf(u)),ramp:d}}function be(t){let r=t/L("spaced"),o=Math.ceil(t)+2,e=Math.ceil(r*V.line)+2,i=he(o*D.length,e);i.font=`${r}px ${Q}`,i.textBaseline="alphabetic",i.fillStyle="#fff";let n=Ee(i,r);return[...D].forEach((s,l)=>i.fillText(s,l*o,n)),{canvas:i.canvas,slotW:o,slotH:e}}var h=(t)=>Number.isInteger(t)?t.toFixed(1):String(t),ge=([t,r])=>`vec2(${h(t)}, ${h(r)})`,ne=12,re=-C*F,Y=`#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`,ie=`#version 300 es
+precision highp float;
+precision highp int;
+out vec4 o;
+`,H=(t)=>M[t].index,ve=`${ie}
+uniform vec2 uSize;
+uniform int uA;
+uniform int uB;
+uniform float uMix;
+uniform float uSpin;
+uniform vec3 uLight;
+uniform sampler2D uLogo;
+uniform sampler2D uWord;
+uniform vec3 uLogoShape;
+uniform vec3 uWordShape;
+
+vec3 rotX(vec3 p, float t) { float c = cos(t), s = sin(t); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
+vec3 rotY(vec3 p, float t) { float c = cos(t), s = sin(t); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
+vec3 rotZ(vec3 p, float t) { float c = cos(t), s = sin(t); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
+float sdTorus(vec3 p, float R, float r) { return length(vec2(length(p.xz) - R, p.y)) - r; }
+float sdBox(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r; }
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r) { vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h) - r; }
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+
+float sdHeart(vec3 p) {
+  vec3 q = rotY(p, 0.45);
+  vec3 s = vec3(q.x, q.y - 0.15, q.z * 1.5);
+  float lobes = length(vec3(abs(s.x) - 0.45, s.y - 0.2, s.z)) - 0.6;
+  float tip = sdBox(rotZ(s + vec3(0.0, 0.45, 0.0), 0.78539816), vec3(0.62, 0.62, 0.3), 0.18);
+  return smin(lobes, tip, 0.25) / 1.5;
+}
+
+float sdFlat(sampler2D tex, vec3 shape, vec3 p) {
+  vec3 q = rotX(rotY(p, shape.x), shape.y);
+  vec2 uv = vec2((q.x / ${h(re)} * ${h(_)} / ${h(I)} + 1.0) * 0.5, (1.0 - q.y / ${h(re)}) * 0.5);
+  vec2 lim = vec2(0.5 / ${h(I)}, 0.5 / ${h(_)});
+  bool out_ = any(lessThan(uv, lim)) || any(greaterThan(uv, 1.0 - lim));
+  float sd = out_ ? 60.0 : texture(tex, uv).r * ${h(2*J)} - ${h(J)};
+  float bevel = 0.035;
+  float d2 = sd * ${h(2*re/_)} + bevel;
+  float dz = abs(q.z) - shape.z + bevel;
+  return min(max(d2, dz), 0.0) + length(max(vec2(d2, dz), 0.0)) - bevel;
+}
+
+float scene(int s, vec3 p, out int id) {
+  id = 0;
+  if (s == ${H("torus")}) {
+    float ring = sdTorus(rotZ(rotX(p, 1.05), -0.35), 1.0, 0.32);
+    float line = sdCapsule(p, vec3(-2.4, -1.9, 0.3), vec3(2.4, 1.9, -0.3), 0.025);
+    id = line < ring ? 1 : 0;
+    return min(ring, line);
+  }
+  if (s == ${H("sphere")}) return length(p) - 0.95;
+  if (s == ${H("cube")}) return sdBox(rotY(rotX(p, 0.55), 0.62), vec3(0.7), 0.08);
+  if (s == ${H("heart")}) return sdHeart(p);
+  if (s == ${H("logo")}) return sdFlat(uLogo, uLogoShape, p);
+  return sdFlat(uWord, uWordShape, p);
+}
+
+float map(vec3 p, out int id) {
+  vec3 q = rotY(p, uSpin);
+  int ia;
+  float a = scene(uA, q, ia);
+  if (uMix <= 0.0) { id = ia; return a; }
+  int ib;
+  float b = scene(uB, q, ib);
+  id = uMix < 0.5 ? ia : ib;
+  return mix(a, b, uMix);
+}
+
+float mapD(vec3 p) { int i; return map(p, i); }
+
+void main() {
+  vec2 fc = gl_FragCoord.xy;
+  float u = (fc.x / uSize.x * 2.0 - 1.0) * (uSize.x / uSize.y);
+  float v = fc.y / uSize.y * 2.0 - 1.0;
+  vec3 ro = vec3(0.0, 0.0, ${h(C)});
+  vec3 rd = normalize(vec3(u * ${h(F)}, v * ${h(F)}, 1.0));
+  float b = dot(ro, rd);
+  float disc = b * b - (dot(ro, ro) - 3.4 * 3.4);
+  o = vec4(0.0);
+  if (disc < 0.0) return;
+  float t = max(0.0, -b - sqrt(disc));
+  float tEnd = min(${h(ne)}, -b + sqrt(disc));
+  bool hit = false;
+  for (int i = 0; i < 200; i++) {
+    float d = mapD(ro + rd * t);
+    if (d < 1e-3) { hit = true; break; }
+    t += d * 0.9;
+    if (t > tEnd) break;
+  }
+  if (!hit) return;
+  vec3 p = ro + rd * t;
+  int id;
+  map(p, id);
+  float e = 1e-3;
+  vec3 n = normalize(vec3(
+    mapD(p + vec3(e, 0.0, 0.0)) - mapD(p - vec3(e, 0.0, 0.0)),
+    mapD(p + vec3(0.0, e, 0.0)) - mapD(p - vec3(0.0, e, 0.0)),
+    mapD(p + vec3(0.0, 0.0, e)) - mapD(p - vec3(0.0, 0.0, e))));
+  vec3 toL = uLight - p;
+  vec3 l = normalize(toL);
+  float fall = clamp(5.5 / length(toL), 0.0, 1.2);
+  float sh = 1.0, st = 0.03;
+  vec3 so = p + n * 0.01;
+  for (int k = 0; k < 48; k++) {
+    if (st >= 6.0) break;
+    float hh = mapD(so + l * st);
+    if (hh < 1e-4) { sh = 0.0; break; }
+    sh = min(sh, 10.0 * hh / st);
+    st += clamp(hh, 0.01, 0.2);
+  }
+  float occ = 0.0;
+  for (int k = 1; k <= 5; k++) { float kk = float(k); occ += (0.06 * kk - mapD(p + n * 0.06 * kk)) / kk; }
+  float ao = clamp(1.0 - 2.5 * occ, 0.0, 1.0);
+  float diff = max(0.0, dot(n, l)) * fall * clamp(sh, 0.0, 1.0);
+  float spec = pow(max(0.0, dot(n, normalize(l - rd))), 40.0) * (diff > 0.0 ? 1.0 : 0.0);
+  float rim = pow(1.0 - abs(dot(n, rd)), 3.0);
+  float lum = clamp(0.06 + 0.75 * diff * ao + 0.6 * spec + 0.12 * rim, 0.0, 1.0);
+  o = vec4(lum, 1.0, t / ${h(ne)}, float(id + 1) / 4.0);
+}`,g=k.length,oe=O.length,P=q.length,Te=`${ie}
+uniform sampler2D uField;
+uniform ivec2 uGrid;
+uniform ivec2 uSub;
+uniform float uRamp[${P}];
+uniform float uEdgeVec[${oe*g}];
+uniform int uEdgeSlot[${oe}];
+uniform float uReveal;
+uniform vec2 uLightCell;
+
+const vec2 IN[${g}] = vec2[${g}](${k.map(ge).join(", ")});
+const vec2 OUT[${g}] = vec2[${g}](${de.map(ge).join(", ")});
+
+float curve(float tone) {
+  float p = clamp(tone, 0.0, 1.0) * ${h(P-1)};
+  int i = int(floor(p));
+  float t = p - float(i);
+  return mix(uRamp[i], uRamp[min(${P-1}, i + 1)], t);
+}
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+void main() {
+  int c = int(gl_FragCoord.x);
+  int r = uGrid.y - 1 - int(gl_FragCoord.y);
+  int sx = uSub.x, sy = uSub.y;
+  int W = uGrid.x * sx, H = uGrid.y * sy;
+  int x0 = c * sx, y0 = r * sy;
+  float cover = 0.0, lum = 0.0, dmin = 1e9, dmax = -1e9;
+  int first = -1;
+  bool idChange = false;
+  for (int j = 0; j < sy; j++)
+    for (int i = 0; i < sx; i++) {
+      vec4 s = texelFetch(uField, ivec2(x0 + i, H - 1 - (y0 + j)), 0);
+      cover += s.g;
+      lum += s.r;
+      int id = int(s.a * 4.0 + 0.5);
+      if (first < 0) first = id; else if (id != first) idChange = true;
+      if (s.g > 0.5) { dmin = min(dmin, s.b); dmax = max(dmax, s.b); }
+    }
+  o = vec4(0.0);
+  if (cover == 0.0) return;
+  float cf = cover / float(sx * sy);
+  float tone = pow(lum / cover, 0.8) * (0.4 + 0.6 * cf);
+  bool edge = cf < 0.9 || idChange || (dmax - dmin) * ${h(ne)} > ${h(me)};
+  int rampIx = clamp(int(floor(tone * ${h(P-1)} + 0.5)), 1, ${P-1});
+  int slot = rampIx;
+  if (edge) {
+    float lift = 0.4 + 0.6 * cf;
+    float aspect = float(sx) / float(sy);
+    float v[${g}];
+    float e[${g}];
+    float nv[${g}];
+    float ne[${g}];
+    for (int k = 0; k < ${g}; k++) { v[k] = 0.0; e[k] = 0.0; nv[k] = 0.0; ne[k] = 0.0; }
+    for (int j = 0; j < sy; j++)
+      for (int i = 0; i < sx; i++) {
+        vec2 fp = vec2((float(i) + 0.5) / float(sx), (float(j) + 0.5) / float(sy));
+        float L = texelFetch(uField, ivec2(x0 + i, H - 1 - (y0 + j)), 0).r;
+        for (int k = 0; k < ${g}; k++)
+          if (length(vec2((fp.x - IN[k].x) * aspect, fp.y - IN[k].y)) < ${h(B)}) { v[k] += L; nv[k] += 1.0; }
+      }
+    for (int j = 0; j < 3 * sy; j++)
+      for (int i = 0; i < 3 * sx; i++) {
+        vec2 fp = vec2(-1.0 + (float(i) + 0.5) / float(sx), -1.0 + (float(j) + 0.5) / float(sy));
+        int gx = x0 - sx + i, gy = y0 - sy + j;
+        bool inside = gx >= 0 && gy >= 0 && gx < W && gy < H;
+        float L = inside ? texelFetch(uField, ivec2(gx, H - 1 - gy), 0).r : 0.0;
+        for (int k = 0; k < ${g}; k++)
+          if (length(vec2((fp.x - OUT[k].x) * aspect, fp.y - OUT[k].y)) < ${h(B)}) { e[k] += L; ne[k] += 1.0; }
+      }
+    for (int k = 0; k < ${g}; k++) {
+      v[k] = curve(pow(v[k] / nv[k], 0.8) * lift);
+      e[k] = curve(pow(e[k] / ne[k], 0.8) * lift);
+      float m = max(v[k], e[k]);
+      if (m > 0.0) v[k] = pow(v[k] / m, ${h(ee.directional)}) * m;
+    }
+    float m = 0.0;
+    for (int k = 0; k < ${g}; k++) m = max(m, v[k]);
+    if (m > 0.0) for (int k = 0; k < ${g}; k++) v[k] = pow(v[k] / m, ${h(ee.global)}) * m;
+    int best = 0;
+    float bestD = 1e9;
+    for (int g = 0; g < ${oe}; g++) {
+      float d = 0.0;
+      for (int k = 0; k < ${g}; k++) { float t = v[k] - uEdgeVec[g * ${g} + k]; d += t * t; }
+      if (d < bestD) { bestD = d; best = g; }
+    }
+    slot = uEdgeSlot[best];
+  }
+  float shown = tone;
+  if (uReveal >= 0.0) {
+    vec2 at = vec2((float(c) + 0.5) / float(uGrid.x), (float(r) + 0.5) / float(uGrid.y));
+    float reach = length((at - uLightCell) * vec2(1.4, 1.0)) / 1.6;
+    float start = 0.1 + 1.05 * clamp(reach, 0.0, 1.0) + 0.14 * hash(vec2(float(c), float(r)));
+    float p = (uReveal - start) / 0.32;
+    if (p <= 0.0) return;
+    if (p < 1.0) {
+      int climb = min(rampIx, 1 + int(floor(p * float(rampIx))));
+      slot = climb;
+      shown = min(tone, float(climb) / ${h(P-1)}) * (0.55 + 0.45 * p);
+    }
+  }
+  o = vec4(float(slot) / 255.0, shown, edge ? 1.0 : 0.0, 1.0);
+}`,Re=`${ie}
+uniform sampler2D uCells;
+uniform sampler2D uAtlas;
+uniform ivec2 uGrid;
+uniform vec2 uCanvas;
+uniform vec2 uSlot;
+uniform vec2 uAtlasSize;
+
+void main() {
+  vec3 bg = vec3(${h(pe)});
+  vec2 px = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y);
+  vec2 cellPx = uCanvas / vec2(uGrid);
+  ivec2 cell = clamp(ivec2(floor(px / cellPx)), ivec2(0), uGrid - 1);
+  vec4 cd = texelFetch(uCells, ivec2(cell.x, uGrid.y - 1 - cell.y), 0);
+  int slot = int(cd.r * 255.0 + 0.5);
+  if (slot == 0) { o = vec4(bg, 1.0); return; }
+  vec2 local = px - vec2(cell) * cellPx;
+  float a = texture(uAtlas, (vec2(float(slot) * uSlot.x, 0.0) + local) / uAtlasSize).a;
+  float level = floor(cd.g * ${h(te-1)} + 0.5) / ${h(te-1)};
+  float g = (28.0 + 64.0 * level) / 100.0;
+  o = vec4(mix(bg, vec3(g), a), 1.0);
+}`;var K={x:y.spaced.sx,y:y.spaced.sy},we=(t)=>Math.max(4,Math.round(t*L("spaced")/(y.spaced.line*1.425))),se=(t)=>t*L("spaced")/(we(t)*y.spaced.line);function ae(t,r,o){let e=t.createProgram();for(let[i,n]of[[t.VERTEX_SHADER,r],[t.FRAGMENT_SHADER,o]]){let s=t.createShader(i);if(!s)throw Error("could not create a shader");if(t.shaderSource(s,n),t.compileShader(s),!t.getShaderParameter(s,t.COMPILE_STATUS))throw Error(`shader did not compile: ${t.getShaderInfoLog(s)??""}`);t.attachShader(e,s)}if(t.bindAttribLocation(e,0,"aPos"),t.linkProgram(e),!t.getProgramParameter(e,t.LINK_STATUS))throw Error(`program did not link: ${t.getProgramInfoLog(e)??""}`);return e}function ye(t,r,o){let e=t.createTexture();t.bindTexture(t.TEXTURE_2D,e),t.texImage2D(t.TEXTURE_2D,0,t.RGBA8,r,o,0,t.RGBA,t.UNSIGNED_BYTE,null);for(let n of[t.TEXTURE_MIN_FILTER,t.TEXTURE_MAG_FILTER])t.texParameteri(t.TEXTURE_2D,n,t.NEAREST);for(let n of[t.TEXTURE_WRAP_S,t.TEXTURE_WRAP_T])t.texParameteri(t.TEXTURE_2D,n,t.CLAMP_TO_EDGE);let i=t.createFramebuffer();if(t.bindFramebuffer(t.FRAMEBUFFER,i),t.framebufferTexture2D(t.FRAMEBUFFER,t.COLOR_ATTACHMENT0,t.TEXTURE_2D,e,0),t.checkFramebufferStatus(t.FRAMEBUFFER)!==t.FRAMEBUFFER_COMPLETE)throw Error("render target is not complete");return{tex:e,fb:i,w:r,h:o}}async function ke(t){let r=Uint8Array.from(atob(t),(e)=>e.charCodeAt(0)),o=new Blob([r]).stream().pipeThrough(new DecompressionStream("deflate"));return new Uint8Array(await new Response(o).arrayBuffer())}async function Se(t){let r=new Map;for(let o of["logo","word"]){let e=t[o];if(!e)continue;let i=await ke(e.data);if(i.length!==e.w*e.h)throw Error(`${o} distance field has ${i.length} bytes, expected ${e.w*e.h}`);r.set(o,{field:e,bytes:i})}return r}function Pe(t){let r=[t[0],t[1],t[2]-C],o=Math.max(0.05,r[2]),e=1.425,i=r[0]/o/F/1.425,n=r[1]/o/F,s=(l)=>Math.min(1,Math.max(0,l));return[s((i+1)/2),s((1-n)/2)]}function Ae(t,r,o){let e=t.getContext("webgl2",{antialias:!1,alpha:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"});if(!e)throw Error("This page needs WebGL2. Turn on hardware acceleration in the browser settings, or use a current Chrome, Edge, Firefox or Safari.");let i=we(r),n=ae(e,Y,ve),s=ae(e,Y,Te),l=ae(e,Y,Re),m=e.createBuffer();e.bindBuffer(e.ARRAY_BUFFER,m),e.bufferData(e.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),e.STATIC_DRAW),e.enableVertexAttribArray(0),e.vertexAttribPointer(0,2,e.FLOAT,!1,0,0);let p=ye(e,r*K.x,i*K.y),d=ye(e,r,i),u=new Map;for(let[f,{field:x,bytes:R}]of o){if(x.w!==I||x.h!==_)throw Error(`${f} distance field is ${x.w}x${x.h}, expected ${I}x${_}`);let S=e.createTexture();e.bindTexture(e.TEXTURE_2D,S),e.pixelStorei(e.UNPACK_ALIGNMENT,1),e.texImage2D(e.TEXTURE_2D,0,e.R8,x.w,x.h,0,e.RED,e.UNSIGNED_BYTE,R);for(let T of[e.TEXTURE_MIN_FILTER,e.TEXTURE_MAG_FILTER])e.texParameteri(e.TEXTURE_2D,T,e.LINEAR);for(let T of[e.TEXTURE_WRAP_S,e.TEXTURE_WRAP_T])e.texParameteri(e.TEXTURE_2D,T,e.CLAMP_TO_EDGE);u.set(f,S)}let a=(f,x)=>e.getUniformLocation(f,x),E=xe();e.useProgram(s),e.uniform1fv(a(s,"uRamp"),E.ramp),e.uniform1fv(a(s,"uEdgeVec"),E.edgeVec),e.uniform1iv(a(s,"uEdgeSlot"),E.edgeSlot),e.uniform2i(a(s,"uGrid"),r,i),e.uniform2i(a(s,"uSub"),K.x,K.y),e.uniform1i(a(s,"uField"),0),e.useProgram(n),e.uniform2f(a(n,"uSize"),p.w,p.h),e.uniform1i(a(n,"uLogo"),1),e.uniform1i(a(n,"uWord"),2);let c=(f)=>{let x=o.get(f)?.field;return x?[x.tilt[0],x.tilt[1],x.depth]:[0,0,0]};e.uniform3fv(a(n,"uLogoShape"),c("logo")),e.uniform3fv(a(n,"uWordShape"),c("word")),e.useProgram(l),e.uniform1i(a(l,"uCells"),0),e.uniform1i(a(l,"uAtlas"),1),e.uniform2i(a(l,"uGrid"),r,i);let v=e.createTexture(),b=null,A={a:a(n,"uA"),b:a(n,"uB"),mix:a(n,"uMix"),spin:a(n,"uSpin"),light:a(n,"uLight")},z={reveal:a(s,"uReveal"),lightCell:a(s,"uLightCell")},ce=(f)=>{let x=M[f].flat;if(x&&!o.has(x))throw Error(`scene ${f} needs its distance field, which this page was built without`)},ue=()=>{let f=new Uint8Array(r*i*4);return e.bindFramebuffer(e.FRAMEBUFFER,d.fb),e.readPixels(0,0,r,i,e.RGBA,e.UNSIGNED_BYTE,f),e.bindFramebuffer(e.FRAMEBUFFER,null),f};return{cols:r,rows:i,gpu:(()=>{let f=e.getExtension("WEBGL_debug_renderer_info"),x=e.getParameter(f?f.UNMASKED_RENDERER_WEBGL:e.RENDERER);return String(x)})(),resize(f,x){let R=Math.max(r,Math.round(f*x)),S=Math.max(i,Math.round(R/se(r)));t.width=R,t.height=S,b=be(R/r),e.bindTexture(e.TEXTURE_2D,v),e.pixelStorei(e.UNPACK_ALIGNMENT,4),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,e.RGBA,e.UNSIGNED_BYTE,b.canvas);for(let T of[e.TEXTURE_MIN_FILTER,e.TEXTURE_MAG_FILTER])e.texParameteri(e.TEXTURE_2D,T,e.LINEAR);for(let T of[e.TEXTURE_WRAP_S,e.TEXTURE_WRAP_T])e.texParameteri(e.TEXTURE_2D,T,e.CLAMP_TO_EDGE);e.useProgram(l),e.uniform2f(a(l,"uCanvas"),R,S),e.uniform2f(a(l,"uSlot"),b.slotW,b.slotH),e.uniform2f(a(l,"uAtlasSize"),b.canvas.width,b.canvas.height)},draw(f){if(!b)throw Error("call resize() before draw()");ce(f.a),ce(f.b),e.useProgram(n),e.uniform1i(A.a,M[f.a].index),e.uniform1i(A.b,M[f.b].index),e.uniform1f(A.mix,f.a===f.b?0:f.mix),e.uniform1f(A.spin,f.spin),e.uniform3fv(A.light,f.light),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,u.get("logo")??null),e.activeTexture(e.TEXTURE2),e.bindTexture(e.TEXTURE_2D,u.get("word")??null),e.bindFramebuffer(e.FRAMEBUFFER,p.fb),e.viewport(0,0,p.w,p.h),e.drawArrays(e.TRIANGLES,0,3),e.useProgram(s),e.uniform1f(z.reveal,f.reveal??-1),e.uniform2fv(z.lightCell,Pe(f.light)),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,p.tex),e.bindFramebuffer(e.FRAMEBUFFER,d.fb),e.viewport(0,0,r,i),e.drawArrays(e.TRIANGLES,0,3),e.useProgram(l),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,d.tex),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,v),e.bindFramebuffer(e.FRAMEBUFFER,null),e.viewport(0,0,t.width,t.height),e.drawArrays(e.TRIANGLES,0,3)},cells:ue,text(){let f=ue(),x=[];for(let R=0;R<i;R++){let S="";for(let T=0;T<r;T++)S+=D[f[((i-1-R)*r+T)*4]]??"?";x.push(S.trimEnd())}return x.join(`
+`)},finish(){let f=new Uint8Array(4);e.readPixels(0,0,1,1,e.RGBA,e.UNSIGNED_BYTE,f)}}}function $e(t){if(typeof t!=="object"||t===null)return!1;return Object.values(t).every((r)=>typeof r==="object"&&r!==null&&("w"in r)&&("h"in r)&&("tilt"in r)&&("depth"in r)&&("data"in r)&&typeof r.w==="number"&&typeof r.h==="number"&&Array.isArray(r.tilt)&&r.tilt.length===2&&typeof r.depth==="number"&&typeof r.data==="string")}function Ue(){let t=document.getElementById("fields");if(!t?.textContent)return{};let r=JSON.parse(t.textContent);if(!$e(r))throw Error("the distance fields embedded in this page are malformed; rebuild it with build.ts");return r}function Fe(t,r){let o=new URLSearchParams(location.search),e=o.get("scene")??t;if(!fe(e))throw Error(`There is no scene "${e}". Try torus, sphere, cube, heart, logo or word.`);let i=o.get("cols"),n=i===null?r:Number(i);if(!Number.isInteger(n)||n<16||n>320)throw Error(`cols must be a whole number from 16 to 320, got "${i}".`);let s=o.get("dpr"),l=s===null?null:Number(s);if(l!==null&&(!Number.isFinite(l)||l<0.5||l>4))throw Error(`dpr must be a number from 0.5 to 4, got "${s}".`);let m=o.get("motion");if(m!==null&&m!=="reduce")throw Error(`motion can only be "reduce", got "${m}".`);return{scene:e,cols:n,dpr:l,forceReduce:m==="reduce",query:o}}function Le(t){let r=t instanceof Error?t.message:String(t),o=document.createElement("p");o.className="error",o.textContent=r,document.body.append(o),console.error(t)}async function _e(t,r,o,e){t.style.aspectRatio=String(se(r));let i=await Se(Ue()),n=Ae(t,r,i),s=[],l=()=>s.forEach((c)=>c()),m=()=>{let c=t.getBoundingClientRect().width;if(c>0)n.resize(c,o??window.devicePixelRatio)};m(),new ResizeObserver(()=>{m(),l()}).observe(t);let p=matchMedia("(prefers-reduced-motion: reduce)");p.addEventListener("change",l);let d=!0;new IntersectionObserver((c)=>{d=c.some((v)=>v.isIntersecting),l()}).observe(t),document.addEventListener("visibilitychange",l);let u=[...N],a=[...N],E=(c,v)=>{let b=t.getBoundingClientRect(),A=(c-b.left)/b.width*2-1,z=(v-b.top)/b.height*2-1;u=[Math.max(-1.4,Math.min(1.4,A))*4.2,-Math.max(-1.4,Math.min(1.4,z))*3.6,N[2]],l()};return window.addEventListener("pointermove",(c)=>E(c.clientX,c.clientY),{passive:!0}),window.addEventListener("pointerdown",(c)=>E(c.clientX,c.clientY),{passive:!0}),document.documentElement.addEventListener("pointerleave",()=>{u=[...N],l()}),t.addEventListener("webglcontextlost",(c)=>c.preventDefault()),t.addEventListener("webglcontextrestored",()=>location.reload()),{renderer:n,canvas:t,light:(c)=>{let v=1-Math.exp(-c*7);for(let b=0;b<3;b++)a[b]=a[b]+(u[b]-a[b])*v;return{at:[a[0],a[1],a[2]],settled:Math.hypot(u[0]-a[0],u[1]-a[1])<0.001}},visible:()=>d&&document.visibilityState==="visible",reducedMotion:()=>e||p.matches,onChange:(c)=>s.push(c)}}var X=["torus","sphere","heart","cube"];var U=X.length*3,Z=1.9,De=1;var Ce=Math.PI-0.8999999999999999,Ne=(t)=>t*t*t*(t*(t*6-15)+10);function Ge(t){let r=(t%U+U)%U,o=Math.floor(r/3),e=r-o*3,i=X[o%X.length],n=X[(o+1)%X.length],s=e<=2?0:Ne((e-2)/1),l=r/U*Math.PI*2,m=0.3*(r-1)+Ce*(o+s);return{a:i,b:n,mix:s,spin:m,drift:[0.9*Math.sin(l),0.5*Math.sin(l*2)]}}var Oe=(t)=>t==="intro"||t==="loop";function W(t,r,o,e){let i=Ge(r);t.renderer.draw({a:i.a,b:i.b,mix:i.mix,spin:i.spin,light:[o[0]+i.drift[0],o[1]+i.drift[1],o[2]],reveal:e})}var le=60,Be=(t)=>Math.round((t==="intro"?Z+2.1:U)*le);async function He(t,r){let o=Be(r),e=t.light(0).at,i=performance.now(),n=[],s=(d)=>Math.round(d/255*15),l=(d,u)=>{let a=0;for(let E=0;E<d.length;E+=4)if(d[E]!==u[E]||s(d[E+1])!==s(u[E+1]))a++;return a},m=new Uint8Array(0),p=m;for(let d=0;d<o;d++){let u=d/le;W(t,u,e,r==="intro"?u:null);let a=t.renderer.cells();if(d===0)m=a;else n.push(l(p,a));p=a;let E=await new Promise((v)=>t.canvas.toBlob(v,"image/png"));if(!E)throw Error(`frame ${d} could not be read from the canvas`);let c=await fetch(`/frame?take=${r}&i=${d}`,{method:"POST",body:E});if(!c.ok)throw Error(`saving frame ${d} failed: ${await c.text()}`)}if(r==="loop")n.push(l(p,m));return{take:r,frames:o,fps:le,canvas:[t.canvas.width,t.canvas.height],seconds:+((performance.now()-i)/1000).toFixed(1),cellsChangedPerFrame:n}}async function Xe(){let{cols:t,dpr:r,forceReduce:o,query:e}=Fe("torus",120),i=document.querySelector("canvas");if(!i)throw Error("the page has no canvas");let n=await _e(i,t,r,o),s=e.get("record");if(s!==null){if(!Oe(s))throw Error(`record must be "intro" or "loop", got "${s}".`);Object.assign(window,{heroCapture:()=>He(n,s)}),W(n,0,n.light(0).at,s==="intro"?0:null);return}let l=e.get("intro")==="skip"?Z:0,m=performance.now(),p=0,d=()=>W(n,De,n.light(1).at,null),u=(E)=>{p=0;let c=Math.min(0.1,(E-m)/1000);if(m=E,!n.visible())return;if(n.reducedMotion()){d();return}l+=c,W(n,l,n.light(c).at,l<Z?l:null),p=requestAnimationFrame(u)},a=()=>{if(p)return;m=performance.now(),p=requestAnimationFrame(u)};if(n.onChange(a),n.reducedMotion())d();else W(n,0,n.light(0).at,0);a()}Xe().catch(Le);})();
+</script></html>

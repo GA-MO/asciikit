@@ -1,0 +1,353 @@
+{
+ "method": "Deterministic capture: the real page draws frame i at t = i/60 in a real Chrome window driven by baton, posts canvas.toBlob PNG to serve.ts, and ffmpeg encodes H.264 (crf 23, tune animation, one keyframe) at 60 fps. The follow clip moves the light with real pointermove events along a figure-eight path.",
+ "loadavgBefore": [
+  6.48,
+  5.92,
+  6.86
+ ],
+ "orbit-dark": {
+  "scene": "torus",
+  "poster": {
+   "file": "clips/orbit-dark.png",
+   "atSeconds": 0,
+   "bytes": 108329
+  },
+  "bytes": 624638,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "480"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.088,
+   "p95": 0.157,
+   "max": 0.238
+  },
+  "seamLastToFirst": 1.075,
+  "seamNeighbours": [
+   0.041,
+   0.07
+  ],
+  "pops": [],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 210,
+   "max": 402,
+   "seam": 188,
+   "beforeSeam": 210
+  }
+ },
+ "orbit-light": {
+  "scene": "torus",
+  "poster": {
+   "file": "clips/orbit-light.png",
+   "atSeconds": 0,
+   "bytes": 82300
+  },
+  "bytes": 609243,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "480"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.063,
+   "p95": 0.211,
+   "max": 0.395
+  },
+  "seamLastToFirst": 0.852,
+  "seamNeighbours": [
+   0.075,
+   0.058
+  ],
+  "pops": [],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 118,
+   "max": 430,
+   "seam": 112,
+   "beforeSeam": 118
+  }
+ },
+ "breathe-dark": {
+  "scene": "heart",
+  "poster": {
+   "file": "clips/breathe-dark.png",
+   "atSeconds": 3,
+   "bytes": 73897
+  },
+  "bytes": 359794,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "360"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.051,
+   "p95": 0.101,
+   "max": 0.128
+  },
+  "seamLastToFirst": 0.512,
+  "seamNeighbours": [
+   0.016,
+   0.008
+  ],
+  "pops": [],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 113,
+   "max": 231,
+   "seam": 4,
+   "beforeSeam": 4
+  }
+ },
+ "breathe-light": {
+  "scene": "heart",
+  "poster": {
+   "file": "clips/breathe-light.png",
+   "atSeconds": 3,
+   "bytes": 58181
+  },
+  "bytes": 395021,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "360"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.058,
+   "p95": 0.119,
+   "max": 0.149
+  },
+  "seamLastToFirst": 0.84,
+  "seamNeighbours": [
+   0,
+   0.001
+  ],
+  "pops": [],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 101,
+   "max": 196,
+   "seam": 0,
+   "beforeSeam": 1
+  }
+ },
+ "spot-dark": {
+  "scene": "logo",
+  "poster": {
+   "file": "clips/spot-dark.png",
+   "atSeconds": 6.2,
+   "bytes": 65833
+  },
+  "bytes": 370692,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "480"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.045,
+   "p95": 0.483,
+   "max": 0.867
+  },
+  "seamLastToFirst": 0,
+  "seamNeighbours": [
+   0,
+   0
+  ],
+  "pops": [
+   {
+    "frame": 7,
+    "diff": 0.411
+   },
+   {
+    "frame": 267,
+    "diff": 0.219
+   },
+   {
+    "frame": 476,
+    "diff": 0.416
+   }
+  ],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 49,
+   "max": 1468,
+   "seam": 0,
+   "beforeSeam": 0
+  }
+ },
+ "spot-light": {
+  "scene": "logo",
+  "poster": {
+   "file": "clips/spot-light.png",
+   "atSeconds": 6.2,
+   "bytes": 32312
+  },
+  "bytes": 316673,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "480"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.039,
+   "p95": 0.591,
+   "max": 2.025
+  },
+  "seamLastToFirst": 0,
+  "seamNeighbours": [
+   0,
+   0
+  ],
+  "pops": [
+   {
+    "frame": 8,
+    "diff": 0.634
+   }
+  ],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 32,
+   "max": 1496,
+   "seam": 0,
+   "beforeSeam": 0
+  }
+ },
+ "follow-dark": {
+  "scene": "cube",
+  "poster": {
+   "file": "clips/follow-dark.png",
+   "atSeconds": 0,
+   "bytes": 103828
+  },
+  "bytes": 880872,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "480"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.105,
+   "p95": 0.474,
+   "max": 0.604
+  },
+  "seamLastToFirst": 2.003,
+  "seamNeighbours": [
+   0.57,
+   0.498
+  ],
+  "pops": [],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 236,
+   "max": 1019,
+   "seam": 941,
+   "beforeSeam": 990
+  }
+ },
+ "follow-light": {
+  "scene": "cube",
+  "poster": {
+   "file": "clips/follow-light.png",
+   "atSeconds": 0,
+   "bytes": 64637
+  },
+  "bytes": 656900,
+  "probe": {
+   "programs": [],
+   "stream_groups": [],
+   "streams": [
+    {
+     "width": 918,
+     "height": 648,
+     "r_frame_rate": "60/1",
+     "nb_read_frames": "480"
+    }
+   ]
+  },
+  "motionPerFrame": {
+   "median": 0.065,
+   "p95": 0.329,
+   "max": 0.565
+  },
+  "seamLastToFirst": 0.949,
+  "seamNeighbours": [
+   0.13,
+   0.151
+  ],
+  "pops": [
+   {
+    "frame": 28,
+    "diff": 0.565
+   },
+   {
+    "frame": 159,
+    "diff": 0.538
+   }
+  ],
+  "frozenMidMotion": [],
+  "cellsChanged": {
+   "median": 144,
+   "max": 712,
+   "seam": 366,
+   "beforeSeam": 377
+  }
+ },
+ "totalBytes": 4803150,
+ "loadavgAfter": [
+  9.31,
+  8.57,
+  7.85
+ ]
+}

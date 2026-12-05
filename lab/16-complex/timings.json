@@ -1,0 +1,257 @@
+{
+ "machine": "Apple M4 (darwin arm64), Bun 1.4.4",
+ "loadavgBefore": [
+  14.42,
+  10.35,
+  7.43
+ ],
+ "loadavgAfter": [
+  9.94,
+  10.91,
+  9.41
+ ],
+ "runs": 3,
+ "note": "median of the runs after the measured render that wrote the record; render = field (raymarch), map = hybrid mapper",
+ "timings": [
+  {
+   "id": "still-life",
+   "cols": 64,
+   "renderMs": 5408,
+   "mapMs": 9.6,
+   "renderMin": 4231,
+   "renderMax": 5523
+  },
+  {
+   "id": "still-life",
+   "cols": 120,
+   "renderMs": 11767,
+   "mapMs": 15.4,
+   "renderMin": 11376,
+   "renderMax": 16716
+  },
+  {
+   "id": "materials",
+   "cols": 64,
+   "renderMs": 1558,
+   "mapMs": 8.1,
+   "renderMin": 1471,
+   "renderMax": 1759
+  },
+  {
+   "id": "materials",
+   "cols": 120,
+   "renderMs": 6324,
+   "mapMs": 15.6,
+   "renderMin": 5150,
+   "renderMax": 8735
+  },
+  {
+   "id": "logo",
+   "cols": 64,
+   "renderMs": 488,
+   "mapMs": 2.3,
+   "renderMin": 478,
+   "renderMax": 536
+  },
+  {
+   "id": "logo",
+   "cols": 120,
+   "renderMs": 1678,
+   "mapMs": 7.2,
+   "renderMin": 1660,
+   "renderMax": 2055
+  },
+  {
+   "id": "letters",
+   "cols": 64,
+   "renderMs": 983,
+   "mapMs": 6.1,
+   "renderMin": 754,
+   "renderMax": 1449
+  },
+  {
+   "id": "letters",
+   "cols": 120,
+   "renderMs": 3109,
+   "mapMs": 16.7,
+   "renderMin": 3103,
+   "renderMax": 3156
+  },
+  {
+   "id": "ladder-1",
+   "cols": 64,
+   "renderMs": 675,
+   "mapMs": 7.8,
+   "renderMin": 669,
+   "renderMax": 695
+  },
+  {
+   "id": "ladder-1",
+   "cols": 120,
+   "renderMs": 2654,
+   "mapMs": 28.6,
+   "renderMin": 2543,
+   "renderMax": 2692
+  },
+  {
+   "id": "ladder-3",
+   "cols": 64,
+   "renderMs": 758,
+   "mapMs": 5.7,
+   "renderMin": 721,
+   "renderMax": 865
+  },
+  {
+   "id": "ladder-3",
+   "cols": 120,
+   "renderMs": 1755,
+   "mapMs": 12.8,
+   "renderMin": 1651,
+   "renderMax": 1836
+  },
+  {
+   "id": "ladder-6",
+   "cols": 64,
+   "renderMs": 2070,
+   "mapMs": 7,
+   "renderMin": 1282,
+   "renderMax": 2434
+  },
+  {
+   "id": "ladder-6",
+   "cols": 120,
+   "renderMs": 7144,
+   "mapMs": 29.9,
+   "renderMin": 6568,
+   "renderMax": 7873
+  },
+  {
+   "id": "ladder-12",
+   "cols": 64,
+   "renderMs": 2590,
+   "mapMs": 6.2,
+   "renderMin": 2363,
+   "renderMax": 2848
+  },
+  {
+   "id": "ladder-12",
+   "cols": 120,
+   "renderMs": 6439,
+   "mapMs": 12.2,
+   "renderMin": 4928,
+   "renderMax": 7708
+  },
+  {
+   "id": "ladder-24",
+   "cols": 64,
+   "renderMs": 4651,
+   "mapMs": 7.7,
+   "renderMin": 4641,
+   "renderMax": 6667
+  },
+  {
+   "id": "ladder-24",
+   "cols": 120,
+   "renderMs": 15598,
+   "mapMs": 20.1,
+   "renderMin": 14906,
+   "renderMax": 21870
+  },
+  {
+   "id": "ladder-48",
+   "cols": 64,
+   "renderMs": 4694,
+   "mapMs": 3.6,
+   "renderMin": 4594,
+   "renderMax": 5704
+  },
+  {
+   "id": "ladder-48",
+   "cols": 120,
+   "renderMs": 24235,
+   "mapMs": 15.8,
+   "renderMin": 19398,
+   "renderMax": 26498
+  },
+  {
+   "id": "text-3",
+   "cols": 64,
+   "renderMs": 361,
+   "mapMs": 2.8,
+   "renderMin": 330,
+   "renderMax": 362
+  },
+  {
+   "id": "text-3",
+   "cols": 120,
+   "renderMs": 1308,
+   "mapMs": 9.7,
+   "renderMin": 1214,
+   "renderMax": 1497
+  },
+  {
+   "id": "text-6",
+   "cols": 64,
+   "renderMs": 284,
+   "mapMs": 2,
+   "renderMin": 267,
+   "renderMax": 349
+  },
+  {
+   "id": "text-6",
+   "cols": 120,
+   "renderMs": 1019,
+   "mapMs": 6.1,
+   "renderMin": 922,
+   "renderMax": 1270
+  },
+  {
+   "id": "text-12",
+   "cols": 64,
+   "renderMs": 243,
+   "mapMs": 1.5,
+   "renderMin": 237,
+   "renderMax": 262
+  },
+  {
+   "id": "text-12",
+   "cols": 120,
+   "renderMs": 1117,
+   "mapMs": 5.6,
+   "renderMin": 1091,
+   "renderMax": 1151
+  },
+  {
+   "id": "text-24",
+   "cols": 64,
+   "renderMs": 194,
+   "mapMs": 1,
+   "renderMin": 187,
+   "renderMax": 236
+  },
+  {
+   "id": "text-24",
+   "cols": 120,
+   "renderMs": 723,
+   "mapMs": 2.9,
+   "renderMin": 678,
+   "renderMax": 974
+  },
+  {
+   "id": "text-48",
+   "cols": 64,
+   "renderMs": 171,
+   "mapMs": 0.7,
+   "renderMin": 170,
+   "renderMax": 171
+  },
+  {
+   "id": "text-48",
+   "cols": 120,
+   "renderMs": 670,
+   "mapMs": 2,
+   "renderMin": 597,
+   "renderMax": 863
+  }
+ ]
+}

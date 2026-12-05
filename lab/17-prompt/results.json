@@ -1,0 +1,8 @@
+{
+ "animal.ts": { "recognised": true, "guess": "an animal sitting upright in side view, cat-like (probably)" },
+ "object.ts": { "recognised": true, "guess": "a teacup on a saucer (sure)" },
+ "building.ts": { "recognised": false, "guess": "a dome on a boxy striped base, maybe a cupcake or hut (guessing)" },
+ "logo.ts": { "recognised": true, "guess": "a ring with a K-like mark inside (probably)" },
+ "person.ts": { "recognised": true, "guess": "a standing figure with one arm raised, waving (probably)" },
+ "abstract.ts": { "recognised": false, "guess": "seven or eight small blobs floating apart, like bubbles; no spiral seen (guessing)" }
+}

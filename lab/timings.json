@@ -1,0 +1,1313 @@
+{
+ "machine": "Apple M4 (darwin arm64), Bun 1.4.4",
+ "loadavgBefore": [
+  5.98,
+  4.57,
+  4.69
+ ],
+ "loadavgAfter": [
+  4.51,
+  4.57,
+  4.67
+ ],
+ "warmups": 2,
+ "runs": 7,
+ "noisy": [
+  "07-mesh flat heart: best 6.78 median 10.35 max 10.72"
+ ],
+ "recommendedFullRender": {
+  "torus": 398.39,
+  "sphere": 68.53,
+  "cube": 284.39,
+  "heart": 333.72,
+  "logo": 205.06,
+  "word": 254.65,
+  "photo": 1.67
+ },
+ "methods": {
+  "01-density": {
+   "v0": {
+    "torus": 0.17,
+    "sphere": 0.16,
+    "cube": 0.16,
+    "heart": 0.18,
+    "logo": 0.16,
+    "word": 0.14,
+    "photo": 0.15
+   },
+   "long": {
+    "torus": 0.16,
+    "sphere": 0.15,
+    "cube": 0.16,
+    "heart": 0.15,
+    "logo": 0.14,
+    "word": 0.14,
+    "photo": 0.14
+   },
+   "custom": {
+    "torus": 0.15,
+    "sphere": 0.15,
+    "cube": 0.16,
+    "heart": 0.15,
+    "logo": 0.14,
+    "word": 0.13,
+    "photo": 0.14
+   }
+  },
+  "02-shape": {
+   "ascii6c": {
+    "torus": 3.48,
+    "sphere": 2.05,
+    "cube": 2.65,
+    "heart": 2.43,
+    "logo": 1.61,
+    "word": 1.22,
+    "photo": 1.57
+   },
+   "ascii6": {
+    "torus": 1.59,
+    "sphere": 1.13,
+    "cube": 1.44,
+    "heart": 1.33,
+    "logo": 0.91,
+    "word": 0.71,
+    "photo": 0.89
+   },
+   "ascii12c": {
+    "torus": 3.44,
+    "sphere": 2.38,
+    "cube": 3.07,
+    "heart": 2.84,
+    "logo": 1.85,
+    "word": 1.43,
+    "photo": 1.84
+   },
+   "hybrid": {
+    "torus": 3.21,
+    "sphere": 2.36,
+    "cube": 2.34,
+    "heart": 2.15,
+    "logo": 1.41,
+    "word": 1.1,
+    "photo": 1.39
+   }
+  },
+  "03-edge": {
+   "sobel": {
+    "torus": 15.19,
+    "sphere": 14.07,
+    "cube": 15.41,
+    "heart": 15.51,
+    "logo": 14.06,
+    "word": 15.03,
+    "photo": 14.83
+   },
+   "outline": {
+    "torus": 14.89,
+    "sphere": 14.87,
+    "cube": 14.79,
+    "heart": 16.3,
+    "logo": 14.74,
+    "word": 14.23,
+    "photo": 13.56
+   }
+  },
+  "04-dither": {
+   "floyd": {
+    "torus": 0.23,
+    "sphere": 0.2,
+    "cube": 0.22,
+    "heart": 0.22,
+    "logo": 0.2,
+    "word": 0.14,
+    "photo": 0.15
+   },
+   "bayer": {
+    "torus": 0.23,
+    "sphere": 0.2,
+    "cube": 0.21,
+    "heart": 0.22,
+    "logo": 0.19,
+    "word": 0.17,
+    "photo": 0.2
+   },
+   "floyd8": {
+    "torus": 0.17,
+    "sphere": 0.18,
+    "cube": 0.21,
+    "heart": 0.16,
+    "logo": 0.15,
+    "word": 0.14,
+    "photo": 0.16
+   }
+  },
+  "05-unicode": {
+   "braille": {
+    "torus": 0.59,
+    "sphere": 0.46,
+    "cube": 0.45,
+    "heart": 0.42,
+    "logo": 0.41,
+    "word": 0.37,
+    "photo": 0.39
+   },
+   "blocks": {
+    "torus": 0.13,
+    "sphere": 0.12,
+    "cube": 0.11,
+    "heart": 0.11,
+    "logo": 0.11,
+    "word": 0.1,
+    "photo": 0.11
+   },
+   "half": {
+    "torus": 0.14,
+    "sphere": 0.13,
+    "cube": 0.15,
+    "heart": 0.12,
+    "logo": 0.11,
+    "word": 0.1,
+    "photo": 0.11
+   }
+  },
+  "06-sdf": {
+   "point": {
+    "torus": 269.18,
+    "sphere": 62.16,
+    "cube": 164.2,
+    "heart": 251.27,
+    "logo": 178.83,
+    "word": 141.07,
+    "photo": 185.33
+   },
+   "directional": {
+    "torus": 374.68,
+    "sphere": 73.87,
+    "cube": 193.31,
+    "heart": 297.39,
+    "logo": 288.37,
+    "word": 216.02,
+    "photo": 186.92
+   }
+  },
+  "07-mesh": {
+   "smooth": {
+    "torus": 10.67,
+    "sphere": 8.36,
+    "cube": 5.58,
+    "heart": 7.35,
+    "logo": 5.61,
+    "word": 3.33,
+    "photo": 6.18
+   },
+   "flat": {
+    "torus": 37.79,
+    "sphere": 8.1,
+    "cube": 9.1,
+    "heart": 6.78,
+    "logo": 4.09,
+    "word": 2.76,
+    "photo": 3.87
+   }
+  },
+  "08-vector": {
+   "svg": {
+    "torus": 0.58,
+    "sphere": 0.49,
+    "cube": 0.51,
+    "heart": 0.47,
+    "logo": 0.75,
+    "word": 0.44,
+    "photo": 0.53
+   },
+   "svg-edge": {
+    "torus": 14.27,
+    "sphere": 13.75,
+    "cube": 14.01,
+    "heart": 13.9,
+    "logo": 13.93,
+    "word": 14.03,
+    "photo": 14.09
+   }
+  },
+  "09-photo": {
+   "luma": {
+    "torus": 3.95,
+    "sphere": 5.93,
+    "cube": 4.42,
+    "heart": 5.58,
+    "logo": 3.08,
+    "word": 4.64,
+    "photo": 2.82
+   },
+   "luma-js": {
+    "torus": 4.06,
+    "sphere": 4.95,
+    "cube": 3.31,
+    "heart": 4.73,
+    "logo": 3.14,
+    "word": 4.42,
+    "photo": 2.74
+   },
+   "relit": {
+    "torus": 224.53,
+    "sphere": 563.98,
+    "cube": 350.15,
+    "heart": 285.82,
+    "logo": 258.43,
+    "word": 265.73,
+    "photo": 225.3
+   }
+  },
+  "10-colour": {
+   "grey": {
+    "torus": 3.67,
+    "sphere": 2.52,
+    "cube": 3.24,
+    "heart": 2.79,
+    "logo": 1.72,
+    "word": 1.26,
+    "photo": 1.61
+   },
+   "accent": {
+    "torus": 2.84,
+    "sphere": 2.07,
+    "cube": 2.68,
+    "heart": 2.49,
+    "logo": 1.66,
+    "word": 1.36,
+    "photo": 1.73
+   },
+   "alpha": {
+    "torus": 3.38,
+    "sphere": 2.28,
+    "cube": 2.82,
+    "heart": 2.61,
+    "logo": 1.73,
+    "word": 1.34,
+    "photo": 1.69
+   }
+  },
+  "11-animation": {
+   "spin": {
+    "torus": 15.47,
+    "sphere": 8.28,
+    "cube": 9.43,
+    "heart": 10.42,
+    "logo": 6.27,
+    "word": 4.32,
+    "photo": 7.59
+   }
+  },
+  "12-handtyped": {
+   "typed": {
+    "torus": 0.2,
+    "sphere": 0.16,
+    "cube": 0.15,
+    "heart": 0.16,
+    "logo": 0.15,
+    "word": 0.13,
+    "photo": 0.15
+   }
+  },
+  "13-hillclimb": {
+   "tone": {
+    "torus": 398.39,
+    "sphere": 68.53,
+    "cube": 284.39,
+    "heart": 333.72,
+    "logo": 205.06,
+    "word": 254.65,
+    "photo": 1.67
+   },
+   "tuned": {
+    "torus": 204.71,
+    "sphere": 40.05,
+    "cube": 67.29,
+    "heart": 93.07,
+    "logo": 105.02,
+    "word": 84.8,
+    "photo": 1.64
+   },
+   "tuned-spaced": {
+    "torus": 295.7,
+    "sphere": 62.62,
+    "cube": 151.48,
+    "heart": 193.3,
+    "logo": 196.07,
+    "word": 177.06,
+    "photo": 3.39
+   }
+  }
+ },
+ "spread": {
+  "01-density": {
+   "median": {
+    "v0": {
+     "torus": 0.19,
+     "sphere": 0.16,
+     "cube": 0.17,
+     "heart": 0.2,
+     "logo": 0.21,
+     "word": 0.15,
+     "photo": 0.15
+    },
+    "long": {
+     "torus": 0.17,
+     "sphere": 0.15,
+     "cube": 0.16,
+     "heart": 0.16,
+     "logo": 0.14,
+     "word": 0.14,
+     "photo": 0.15
+    },
+    "custom": {
+     "torus": 0.16,
+     "sphere": 0.16,
+     "cube": 0.16,
+     "heart": 0.16,
+     "logo": 0.15,
+     "word": 0.14,
+     "photo": 0.14
+    }
+   },
+   "min": {
+    "v0": {
+     "torus": 0.17,
+     "sphere": 0.16,
+     "cube": 0.16,
+     "heart": 0.18,
+     "logo": 0.16,
+     "word": 0.14,
+     "photo": 0.15
+    },
+    "long": {
+     "torus": 0.16,
+     "sphere": 0.15,
+     "cube": 0.16,
+     "heart": 0.15,
+     "logo": 0.14,
+     "word": 0.14,
+     "photo": 0.14
+    },
+    "custom": {
+     "torus": 0.15,
+     "sphere": 0.15,
+     "cube": 0.16,
+     "heart": 0.15,
+     "logo": 0.14,
+     "word": 0.13,
+     "photo": 0.14
+    }
+   },
+   "max": {
+    "v0": {
+     "torus": 0.58,
+     "sphere": 0.18,
+     "cube": 0.18,
+     "heart": 0.21,
+     "logo": 0.23,
+     "word": 0.16,
+     "photo": 0.17
+    },
+    "long": {
+     "torus": 0.17,
+     "sphere": 0.16,
+     "cube": 0.17,
+     "heart": 0.16,
+     "logo": 0.15,
+     "word": 0.15,
+     "photo": 0.15
+    },
+    "custom": {
+     "torus": 0.17,
+     "sphere": 0.17,
+     "cube": 0.18,
+     "heart": 0.17,
+     "logo": 0.15,
+     "word": 0.15,
+     "photo": 0.15
+    }
+   }
+  },
+  "02-shape": {
+   "median": {
+    "ascii6c": {
+     "torus": 4.99,
+     "sphere": 2.07,
+     "cube": 2.98,
+     "heart": 2.44,
+     "logo": 1.62,
+     "word": 1.23,
+     "photo": 1.61
+    },
+    "ascii6": {
+     "torus": 1.67,
+     "sphere": 1.15,
+     "cube": 1.45,
+     "heart": 1.34,
+     "logo": 0.92,
+     "word": 0.72,
+     "photo": 0.89
+    },
+    "ascii12c": {
+     "torus": 3.49,
+     "sphere": 2.45,
+     "cube": 3.09,
+     "heart": 2.86,
+     "logo": 1.86,
+     "word": 1.44,
+     "photo": 1.86
+    },
+    "hybrid": {
+     "torus": 3.24,
+     "sphere": 2.38,
+     "cube": 2.35,
+     "heart": 2.16,
+     "logo": 1.42,
+     "word": 1.11,
+     "photo": 1.4
+    }
+   },
+   "min": {
+    "ascii6c": {
+     "torus": 3.48,
+     "sphere": 2.05,
+     "cube": 2.65,
+     "heart": 2.43,
+     "logo": 1.61,
+     "word": 1.22,
+     "photo": 1.57
+    },
+    "ascii6": {
+     "torus": 1.59,
+     "sphere": 1.13,
+     "cube": 1.44,
+     "heart": 1.33,
+     "logo": 0.91,
+     "word": 0.71,
+     "photo": 0.89
+    },
+    "ascii12c": {
+     "torus": 3.44,
+     "sphere": 2.38,
+     "cube": 3.07,
+     "heart": 2.84,
+     "logo": 1.85,
+     "word": 1.43,
+     "photo": 1.84
+    },
+    "hybrid": {
+     "torus": 3.21,
+     "sphere": 2.36,
+     "cube": 2.34,
+     "heart": 2.15,
+     "logo": 1.41,
+     "word": 1.1,
+     "photo": 1.39
+    }
+   },
+   "max": {
+    "ascii6c": {
+     "torus": 8.54,
+     "sphere": 2.1,
+     "cube": 3.45,
+     "heart": 2.48,
+     "logo": 1.65,
+     "word": 1.28,
+     "photo": 1.63
+    },
+    "ascii6": {
+     "torus": 3.26,
+     "sphere": 1.15,
+     "cube": 1.5,
+     "heart": 1.35,
+     "logo": 0.94,
+     "word": 0.72,
+     "photo": 0.91
+    },
+    "ascii12c": {
+     "torus": 5.81,
+     "sphere": 2.62,
+     "cube": 3.15,
+     "heart": 2.88,
+     "logo": 1.89,
+     "word": 1.46,
+     "photo": 1.88
+    },
+    "hybrid": {
+     "torus": 3.27,
+     "sphere": 2.43,
+     "cube": 2.37,
+     "heart": 2.18,
+     "logo": 1.44,
+     "word": 1.14,
+     "photo": 1.41
+    }
+   }
+  },
+  "03-edge": {
+   "median": {
+    "sobel": {
+     "torus": 15.52,
+     "sphere": 14.34,
+     "cube": 15.9,
+     "heart": 16.14,
+     "logo": 14.35,
+     "word": 16.63,
+     "photo": 15.82
+    },
+    "outline": {
+     "torus": 15.35,
+     "sphere": 15.41,
+     "cube": 14.93,
+     "heart": 17.12,
+     "logo": 15.04,
+     "word": 14.82,
+     "photo": 13.83
+    }
+   },
+   "min": {
+    "sobel": {
+     "torus": 15.19,
+     "sphere": 14.07,
+     "cube": 15.41,
+     "heart": 15.51,
+     "logo": 14.06,
+     "word": 15.03,
+     "photo": 14.83
+    },
+    "outline": {
+     "torus": 14.89,
+     "sphere": 14.87,
+     "cube": 14.79,
+     "heart": 16.3,
+     "logo": 14.74,
+     "word": 14.23,
+     "photo": 13.56
+    }
+   },
+   "max": {
+    "sobel": {
+     "torus": 79.19,
+     "sphere": 15.61,
+     "cube": 16.05,
+     "heart": 16.48,
+     "logo": 16.13,
+     "word": 17.3,
+     "photo": 16.54
+    },
+    "outline": {
+     "torus": 16.82,
+     "sphere": 23.99,
+     "cube": 15.65,
+     "heart": 27.93,
+     "logo": 15.53,
+     "word": 15.94,
+     "photo": 15.19
+    }
+   }
+  },
+  "04-dither": {
+   "median": {
+    "floyd": {
+     "torus": 0.24,
+     "sphere": 0.2,
+     "cube": 0.23,
+     "heart": 0.22,
+     "logo": 0.21,
+     "word": 0.15,
+     "photo": 0.16
+    },
+    "bayer": {
+     "torus": 0.24,
+     "sphere": 0.21,
+     "cube": 0.23,
+     "heart": 0.23,
+     "logo": 0.19,
+     "word": 0.18,
+     "photo": 0.2
+    },
+    "floyd8": {
+     "torus": 0.18,
+     "sphere": 0.19,
+     "cube": 0.22,
+     "heart": 0.16,
+     "logo": 0.15,
+     "word": 0.15,
+     "photo": 0.17
+    }
+   },
+   "min": {
+    "floyd": {
+     "torus": 0.23,
+     "sphere": 0.2,
+     "cube": 0.22,
+     "heart": 0.22,
+     "logo": 0.2,
+     "word": 0.14,
+     "photo": 0.15
+    },
+    "bayer": {
+     "torus": 0.23,
+     "sphere": 0.2,
+     "cube": 0.21,
+     "heart": 0.22,
+     "logo": 0.19,
+     "word": 0.17,
+     "photo": 0.2
+    },
+    "floyd8": {
+     "torus": 0.17,
+     "sphere": 0.18,
+     "cube": 0.21,
+     "heart": 0.16,
+     "logo": 0.15,
+     "word": 0.14,
+     "photo": 0.16
+    }
+   },
+   "max": {
+    "floyd": {
+     "torus": 0.27,
+     "sphere": 0.22,
+     "cube": 0.25,
+     "heart": 0.24,
+     "logo": 0.23,
+     "word": 0.16,
+     "photo": 0.18
+    },
+    "bayer": {
+     "torus": 0.27,
+     "sphere": 0.24,
+     "cube": 0.25,
+     "heart": 0.29,
+     "logo": 0.21,
+     "word": 0.19,
+     "photo": 0.21
+    },
+    "floyd8": {
+     "torus": 0.19,
+     "sphere": 0.19,
+     "cube": 0.23,
+     "heart": 0.17,
+     "logo": 0.16,
+     "word": 0.15,
+     "photo": 0.18
+    }
+   }
+  },
+  "05-unicode": {
+   "median": {
+    "braille": {
+     "torus": 0.6,
+     "sphere": 0.48,
+     "cube": 0.48,
+     "heart": 0.43,
+     "logo": 0.42,
+     "word": 0.38,
+     "photo": 0.41
+    },
+    "blocks": {
+     "torus": 0.14,
+     "sphere": 0.12,
+     "cube": 0.12,
+     "heart": 0.12,
+     "logo": 0.12,
+     "word": 0.11,
+     "photo": 0.11
+    },
+    "half": {
+     "torus": 0.15,
+     "sphere": 0.14,
+     "cube": 0.15,
+     "heart": 0.14,
+     "logo": 0.11,
+     "word": 0.11,
+     "photo": 0.11
+    }
+   },
+   "min": {
+    "braille": {
+     "torus": 0.59,
+     "sphere": 0.46,
+     "cube": 0.45,
+     "heart": 0.42,
+     "logo": 0.41,
+     "word": 0.37,
+     "photo": 0.39
+    },
+    "blocks": {
+     "torus": 0.13,
+     "sphere": 0.12,
+     "cube": 0.11,
+     "heart": 0.11,
+     "logo": 0.11,
+     "word": 0.1,
+     "photo": 0.11
+    },
+    "half": {
+     "torus": 0.14,
+     "sphere": 0.13,
+     "cube": 0.15,
+     "heart": 0.12,
+     "logo": 0.11,
+     "word": 0.1,
+     "photo": 0.11
+    }
+   },
+   "max": {
+    "braille": {
+     "torus": 0.63,
+     "sphere": 0.51,
+     "cube": 0.62,
+     "heart": 0.46,
+     "logo": 0.44,
+     "word": 0.4,
+     "photo": 0.42
+    },
+    "blocks": {
+     "torus": 0.22,
+     "sphere": 0.14,
+     "cube": 0.15,
+     "heart": 0.14,
+     "logo": 0.12,
+     "word": 0.12,
+     "photo": 0.12
+    },
+    "half": {
+     "torus": 0.2,
+     "sphere": 0.15,
+     "cube": 0.15,
+     "heart": 0.15,
+     "logo": 0.12,
+     "word": 0.11,
+     "photo": 0.12
+    }
+   }
+  },
+  "06-sdf": {
+   "median": {
+    "point": {
+     "torus": 277.18,
+     "sphere": 62.82,
+     "cube": 171.18,
+     "heart": 290.43,
+     "logo": 183.08,
+     "word": 144.25,
+     "photo": 188.43
+    },
+    "directional": {
+     "torus": 411.8,
+     "sphere": 80.84,
+     "cube": 201.16,
+     "heart": 343.14,
+     "logo": 337.57,
+     "word": 217.47,
+     "photo": 196.6
+    }
+   },
+   "min": {
+    "point": {
+     "torus": 269.18,
+     "sphere": 62.16,
+     "cube": 164.2,
+     "heart": 251.27,
+     "logo": 178.83,
+     "word": 141.07,
+     "photo": 185.33
+    },
+    "directional": {
+     "torus": 374.68,
+     "sphere": 73.87,
+     "cube": 193.31,
+     "heart": 297.39,
+     "logo": 288.37,
+     "word": 216.02,
+     "photo": 186.92
+    }
+   },
+   "max": {
+    "point": {
+     "torus": 370.41,
+     "sphere": 68.52,
+     "cube": 187.11,
+     "heart": 355.41,
+     "logo": 189.61,
+     "word": 189.39,
+     "photo": 198.63
+    },
+    "directional": {
+     "torus": 529.98,
+     "sphere": 88.73,
+     "cube": 291.44,
+     "heart": 369.61,
+     "logo": 434.68,
+     "word": 241.42,
+     "photo": 207.48
+    }
+   }
+  },
+  "07-mesh": {
+   "median": {
+    "smooth": {
+     "torus": 11.26,
+     "sphere": 8.5,
+     "cube": 5.66,
+     "heart": 8,
+     "logo": 6.52,
+     "word": 3.53,
+     "photo": 6.47
+    },
+    "flat": {
+     "torus": 37.99,
+     "sphere": 8.21,
+     "cube": 9.34,
+     "heart": 10.35,
+     "logo": 4.29,
+     "word": 2.89,
+     "photo": 3.91
+    }
+   },
+   "min": {
+    "smooth": {
+     "torus": 10.67,
+     "sphere": 8.36,
+     "cube": 5.58,
+     "heart": 7.35,
+     "logo": 5.61,
+     "word": 3.33,
+     "photo": 6.18
+    },
+    "flat": {
+     "torus": 37.79,
+     "sphere": 8.1,
+     "cube": 9.1,
+     "heart": 6.78,
+     "logo": 4.09,
+     "word": 2.76,
+     "photo": 3.87
+    }
+   },
+   "max": {
+    "smooth": {
+     "torus": 15.47,
+     "sphere": 9.77,
+     "cube": 5.81,
+     "heart": 10.75,
+     "logo": 7.19,
+     "word": 3.81,
+     "photo": 26.8
+    },
+    "flat": {
+     "torus": 38.39,
+     "sphere": 8.34,
+     "cube": 9.42,
+     "heart": 10.72,
+     "logo": 4.65,
+     "word": 2.93,
+     "photo": 4.23
+    }
+   }
+  },
+  "08-vector": {
+   "median": {
+    "svg": {
+     "torus": 0.84,
+     "sphere": 0.52,
+     "cube": 0.53,
+     "heart": 0.49,
+     "logo": 0.81,
+     "word": 0.48,
+     "photo": 0.63
+    },
+    "svg-edge": {
+     "torus": 14.79,
+     "sphere": 13.96,
+     "cube": 14.22,
+     "heart": 14.62,
+     "logo": 14.07,
+     "word": 14.18,
+     "photo": 14.31
+    }
+   },
+   "min": {
+    "svg": {
+     "torus": 0.58,
+     "sphere": 0.49,
+     "cube": 0.51,
+     "heart": 0.47,
+     "logo": 0.75,
+     "word": 0.44,
+     "photo": 0.53
+    },
+    "svg-edge": {
+     "torus": 14.27,
+     "sphere": 13.75,
+     "cube": 14.01,
+     "heart": 13.9,
+     "logo": 13.93,
+     "word": 14.03,
+     "photo": 14.09
+    }
+   },
+   "max": {
+    "svg": {
+     "torus": 0.92,
+     "sphere": 0.54,
+     "cube": 0.62,
+     "heart": 0.55,
+     "logo": 0.85,
+     "word": 0.56,
+     "photo": 0.77
+    },
+    "svg-edge": {
+     "torus": 72.68,
+     "sphere": 16.32,
+     "cube": 15.14,
+     "heart": 16.05,
+     "logo": 14.72,
+     "word": 15.04,
+     "photo": 15.33
+    }
+   }
+  },
+  "09-photo": {
+   "median": {
+    "luma": {
+     "torus": 4.1,
+     "sphere": 6.28,
+     "cube": 4.62,
+     "heart": 5.62,
+     "logo": 3.17,
+     "word": 4.73,
+     "photo": 2.86
+    },
+    "luma-js": {
+     "torus": 4.19,
+     "sphere": 5.04,
+     "cube": 3.39,
+     "heart": 4.78,
+     "logo": 3.18,
+     "word": 4.5,
+     "photo": 2.81
+    },
+    "relit": {
+     "torus": 269.07,
+     "sphere": 623.19,
+     "cube": 355.47,
+     "heart": 297.44,
+     "logo": 267.69,
+     "word": 266.9,
+     "photo": 235.82
+    }
+   },
+   "min": {
+    "luma": {
+     "torus": 3.95,
+     "sphere": 5.93,
+     "cube": 4.42,
+     "heart": 5.58,
+     "logo": 3.08,
+     "word": 4.64,
+     "photo": 2.82
+    },
+    "luma-js": {
+     "torus": 4.06,
+     "sphere": 4.95,
+     "cube": 3.31,
+     "heart": 4.73,
+     "logo": 3.14,
+     "word": 4.42,
+     "photo": 2.74
+    },
+    "relit": {
+     "torus": 224.53,
+     "sphere": 563.98,
+     "cube": 350.15,
+     "heart": 285.82,
+     "logo": 258.43,
+     "word": 265.73,
+     "photo": 225.3
+    }
+   },
+   "max": {
+    "luma": {
+     "torus": 5.57,
+     "sphere": 6.79,
+     "cube": 4.66,
+     "heart": 5.8,
+     "logo": 3.33,
+     "word": 4.85,
+     "photo": 2.87
+    },
+    "luma-js": {
+     "torus": 4.27,
+     "sphere": 5.13,
+     "cube": 3.45,
+     "heart": 4.98,
+     "logo": 3.28,
+     "word": 4.62,
+     "photo": 2.91
+    },
+    "relit": {
+     "torus": 367.41,
+     "sphere": 843.68,
+     "cube": 595.71,
+     "heart": 385.67,
+     "logo": 269.42,
+     "word": 270.73,
+     "photo": 251.06
+    }
+   }
+  },
+  "10-colour": {
+   "median": {
+    "grey": {
+     "torus": 4.66,
+     "sphere": 2.55,
+     "cube": 3.29,
+     "heart": 2.82,
+     "logo": 1.74,
+     "word": 1.29,
+     "photo": 1.64
+    },
+    "accent": {
+     "torus": 2.92,
+     "sphere": 2.09,
+     "cube": 2.72,
+     "heart": 2.5,
+     "logo": 1.67,
+     "word": 1.37,
+     "photo": 1.75
+    },
+    "alpha": {
+     "torus": 3.39,
+     "sphere": 2.35,
+     "cube": 2.85,
+     "heart": 2.63,
+     "logo": 1.74,
+     "word": 1.35,
+     "photo": 1.71
+    }
+   },
+   "min": {
+    "grey": {
+     "torus": 3.67,
+     "sphere": 2.52,
+     "cube": 3.24,
+     "heart": 2.79,
+     "logo": 1.72,
+     "word": 1.26,
+     "photo": 1.61
+    },
+    "accent": {
+     "torus": 2.84,
+     "sphere": 2.07,
+     "cube": 2.68,
+     "heart": 2.49,
+     "logo": 1.66,
+     "word": 1.36,
+     "photo": 1.73
+    },
+    "alpha": {
+     "torus": 3.38,
+     "sphere": 2.28,
+     "cube": 2.82,
+     "heart": 2.61,
+     "logo": 1.73,
+     "word": 1.34,
+     "photo": 1.69
+    }
+   },
+   "max": {
+    "grey": {
+     "torus": 7.52,
+     "sphere": 2.58,
+     "cube": 3.34,
+     "heart": 2.85,
+     "logo": 1.79,
+     "word": 1.32,
+     "photo": 1.66
+    },
+    "accent": {
+     "torus": 3.07,
+     "sphere": 2.12,
+     "cube": 2.86,
+     "heart": 2.53,
+     "logo": 1.73,
+     "word": 1.59,
+     "photo": 2.17
+    },
+    "alpha": {
+     "torus": 3.45,
+     "sphere": 2.38,
+     "cube": 2.88,
+     "heart": 2.66,
+     "logo": 1.77,
+     "word": 1.38,
+     "photo": 1.75
+    }
+   }
+  },
+  "11-animation": {
+   "median": {
+    "spin": {
+     "torus": 17.38,
+     "sphere": 8.47,
+     "cube": 9.6,
+     "heart": 10.48,
+     "logo": 6.55,
+     "word": 4.55,
+     "photo": 7.95
+    }
+   },
+   "min": {
+    "spin": {
+     "torus": 15.47,
+     "sphere": 8.28,
+     "cube": 9.43,
+     "heart": 10.42,
+     "logo": 6.27,
+     "word": 4.32,
+     "photo": 7.59
+    }
+   },
+   "max": {
+    "spin": {
+     "torus": 49.35,
+     "sphere": 9.16,
+     "cube": 9.74,
+     "heart": 10.78,
+     "logo": 7,
+     "word": 4.68,
+     "photo": 28.88
+    }
+   }
+  },
+  "12-handtyped": {
+   "median": {
+    "typed": {
+     "torus": 0.21,
+     "sphere": 0.16,
+     "cube": 0.15,
+     "heart": 0.16,
+     "logo": 0.15,
+     "word": 0.14,
+     "photo": 0.16
+    }
+   },
+   "min": {
+    "typed": {
+     "torus": 0.2,
+     "sphere": 0.16,
+     "cube": 0.15,
+     "heart": 0.16,
+     "logo": 0.15,
+     "word": 0.13,
+     "photo": 0.15
+    }
+   },
+   "max": {
+    "typed": {
+     "torus": 0.25,
+     "sphere": 0.19,
+     "cube": 0.16,
+     "heart": 0.16,
+     "logo": 0.16,
+     "word": 0.14,
+     "photo": 0.16
+    }
+   }
+  },
+  "13-hillclimb": {
+   "median": {
+    "tone": {
+     "torus": 400.37,
+     "sphere": 69.44,
+     "cube": 294.14,
+     "heart": 348.48,
+     "logo": 206.27,
+     "word": 255.84,
+     "photo": 1.92
+    },
+    "tuned": {
+     "torus": 217.68,
+     "sphere": 41.98,
+     "cube": 67.46,
+     "heart": 96.06,
+     "logo": 105.2,
+     "word": 86.5,
+     "photo": 1.69
+    },
+    "tuned-spaced": {
+     "torus": 302.61,
+     "sphere": 63.44,
+     "cube": 166.52,
+     "heart": 199.91,
+     "logo": 199.79,
+     "word": 186.62,
+     "photo": 3.54
+    }
+   },
+   "min": {
+    "tone": {
+     "torus": 398.39,
+     "sphere": 68.53,
+     "cube": 284.39,
+     "heart": 333.72,
+     "logo": 205.06,
+     "word": 254.65,
+     "photo": 1.67
+    },
+    "tuned": {
+     "torus": 204.71,
+     "sphere": 40.05,
+     "cube": 67.29,
+     "heart": 93.07,
+     "logo": 105.02,
+     "word": 84.8,
+     "photo": 1.64
+    },
+    "tuned-spaced": {
+     "torus": 295.7,
+     "sphere": 62.62,
+     "cube": 151.48,
+     "heart": 193.3,
+     "logo": 196.07,
+     "word": 177.06,
+     "photo": 3.39
+    }
+   },
+   "max": {
+    "tone": {
+     "torus": 423.57,
+     "sphere": 76.31,
+     "cube": 305.77,
+     "heart": 414.54,
+     "logo": 217.13,
+     "word": 257.48,
+     "photo": 3.03
+    },
+    "tuned": {
+     "torus": 258.87,
+     "sphere": 43.09,
+     "cube": 68.22,
+     "heart": 97.16,
+     "logo": 105.49,
+     "word": 86.89,
+     "photo": 1.9
+    },
+    "tuned-spaced": {
+     "torus": 307.41,
+     "sphere": 68.19,
+     "cube": 183.98,
+     "heart": 223.9,
+     "logo": 347.69,
+     "word": 204.37,
+     "photo": 3.98
+    }
+   }
+  }
+ }
+}

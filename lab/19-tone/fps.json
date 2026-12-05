@@ -1,0 +1,325 @@
+{
+ "machine": "Apple M4 (darwin arm64), Bun 1.4.4",
+ "browser": "Google Chrome driven by baton (real window, not headless)",
+ "viewport": {
+  "width": 1280,
+  "height": 860
+ },
+ "secondsPerRun": 4,
+ "loadavgBefore": [
+  4.26,
+  6.92,
+  7.31
+ ],
+ "loadavgAfter": [
+  4.39,
+  6.48,
+  7.12
+ ],
+ "runs": [
+  {
+   "anim": "orbit",
+   "scene": "torus",
+   "bg": "dark",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.699999999999818,
+    "maxMs": 17.700000000000045
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 4.799999952316284,
+    "minMs": 2.5999999046325684,
+    "maxMs": 8.900000095367432
+   }
+  },
+  {
+   "anim": "orbit",
+   "scene": "torus",
+   "bg": "light",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.600000000000364,
+    "maxMs": 17.700000000000273
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 5,
+    "minMs": 2.700000047683716,
+    "maxMs": 8.700000047683716
+   }
+  },
+  {
+   "anim": "breathe",
+   "scene": "heart",
+   "bg": "dark",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.600000000000136,
+    "maxMs": 17.700000000000273
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 4.5,
+    "minMs": 2.5,
+    "maxMs": 8.200000047683716
+   }
+  },
+  {
+   "anim": "breathe",
+   "scene": "heart",
+   "bg": "light",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.699999999999818,
+    "maxMs": 17.700000000000728
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 5.099999904632568,
+    "minMs": 2.700000047683716,
+    "maxMs": 8.799999952316284
+   }
+  },
+  {
+   "anim": "spot",
+   "scene": "logo",
+   "bg": "dark",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.600000000000364,
+    "maxMs": 17.700000000000273
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 4.5,
+    "minMs": 2.299999952316284,
+    "maxMs": 9.700000047683716
+   }
+  },
+  {
+   "anim": "spot",
+   "scene": "logo",
+   "bg": "light",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.600000000000136,
+    "maxMs": 17.700000000000273
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 4.099999904632568,
+    "minMs": 2.0999999046325684,
+    "maxMs": 7.599999904632568
+   }
+  },
+  {
+   "anim": "follow",
+   "scene": "cube",
+   "bg": "dark",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.600000000000364,
+    "maxMs": 17.700000000000273
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 4.1000001430511475,
+    "minMs": 2.5,
+    "maxMs": 9.899999856948853
+   }
+  },
+  {
+   "anim": "follow",
+   "scene": "cube",
+   "bg": "light",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+   "floatCells": true,
+   "grid": "120x68",
+   "canvas": [
+    1836,
+    1298
+   ],
+   "dpr": 2,
+   "raf": {
+    "frames": 239,
+    "medianMs": 16.699999999999818,
+    "p95Ms": 17.600000000000136,
+    "maxMs": 17.700000000000273
+   },
+   "forced": {
+    "frames": 60,
+    "medianMs": 7.800000190734863,
+    "minMs": 3.4000000953674316,
+    "maxMs": 11.200000047683716
+   }
+  }
+ ],
+ "parity": {
+  "torus": [
+   {
+    "mode": "dark",
+    "inked": "863 of 863",
+    "same": "99.9%",
+    "withinOneStep": "100.0%"
+   },
+   {
+    "mode": "light",
+    "inked": "863 of 863",
+    "same": "99.7%",
+    "withinOneStep": "99.9%"
+   }
+  ],
+  "sphere": [
+   {
+    "mode": "dark",
+    "inked": "584 of 584",
+    "same": "99.8%",
+    "withinOneStep": "100.0%"
+   },
+   {
+    "mode": "light",
+    "inked": "584 of 584",
+    "same": "99.8%",
+    "withinOneStep": "100.0%"
+   }
+  ],
+  "cube": [
+   {
+    "mode": "dark",
+    "inked": "782 of 782",
+    "same": "99.9%",
+    "withinOneStep": "100.0%"
+   },
+   {
+    "mode": "light",
+    "inked": "782 of 782",
+    "same": "100.0%",
+    "withinOneStep": "100.0%"
+   }
+  ],
+  "heart": [
+   {
+    "mode": "dark",
+    "inked": "750 of 750",
+    "same": "99.9%",
+    "withinOneStep": "100.0%"
+   },
+   {
+    "mode": "light",
+    "inked": "750 of 750",
+    "same": "100.0%",
+    "withinOneStep": "100.0%"
+   }
+  ],
+  "logo": [
+   {
+    "mode": "dark",
+    "inked": "450 of 450",
+    "same": "97.6%",
+    "withinOneStep": "100.0%"
+   },
+   {
+    "mode": "light",
+    "inked": "450 of 450",
+    "same": "98.0%",
+    "withinOneStep": "99.8%"
+   }
+  ],
+  "word": [
+   {
+    "mode": "dark",
+    "inked": "664 of 664",
+    "same": "93.8%",
+    "withinOneStep": "100.0%"
+   },
+   {
+    "mode": "light",
+    "inked": "664 of 664",
+    "same": "97.6%",
+    "withinOneStep": "100.0%"
+   }
+  ]
+ },
+ "metrics": {
+  "ttfb": 7,
+  "fcp": 68,
+  "lcp": 84,
+  "cls": 0,
+  "domContentLoaded": 25,
+  "load": 26,
+  "elements": 81,
+  "rendererNodes": 2011,
+  "rendererListeners": 356,
+  "jsHeapUsedMB": 16.1,
+  "jsHeapTotalMB": 18.4,
+  "layouts": 5,
+  "styleRecalcs": 26,
+  "layoutMs": 1,
+  "scriptMs": 32,
+  "taskMs": 128
+ }
+}
