@@ -2,28 +2,89 @@
 
 Shaded ASCII art from a few lines of code: 3D shapes lit by a point light and drawn with the ramp ` .:-=+*#` in graded grey on a dark field.
 
-This repository is the lab for a skill in progress. Phase 1 tries every way we could find to make the picture and picks one; the skill itself (`skill/`) and its showcase site (`site/`) come next. The plan and the current recommendation are in [`docs/plans/asciikit.md`](docs/plans/asciikit.md).
+The skill is `ascii`, in [`skill/`](skill/). You ask for a picture in Thai or English. The model writes a short scene from solids, and the kit lights it, draws it and exports it as text, ANSI, HTML, SVG or PNG. `lab/` holds the research that chose the method; the plan and its recommendation are in [`docs/plans/asciikit.md`](docs/plans/asciikit.md).
 
-## Look at the results
+## Install
+
+Claude Code reads skills from `~/.claude/skills`. Clone the repository and link its `skill` folder there:
+
+```sh
+git clone https://github.com/GA-MO/asciikit.git
+mkdir -p ~/.claude/skills
+ln -s "$PWD/asciikit/skill" ~/.claude/skills/ascii
+```
+
+On Windows (PowerShell, from the folder you cloned into):
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+New-Item -ItemType Junction -Path "$HOME\.claude\skills\ascii" -Target "$PWD\asciikit\skill"
+```
+
+The Windows commands follow PowerShell's documented `New-Item -ItemType Junction`; they have not been run on a Windows machine yet. If `~/.claude/skills/ascii` already exists, move it away first, or the link lands inside it. Type `/ascii` or ask for a picture. A `git pull` in the clone updates the linked skill. For one repository only, copy the folder to `.claude/skills/ascii` in that repository.
+
+The scripts need Node 22.18 or later (Node runs the `.ts` files as they are) or Bun. Nothing to install. A browser (Chrome, Edge or Chromium, found on its own) is needed only for screenshots and for reading JPEG or WebP photos; Windows always has Edge.
+
+## Use
+
+Ask in Claude Code: `วาดแมวนั่งหันข้างเป็น ASCII` or `draw a coffee cup as shaded ASCII art`. The skill writes the scene, renders it, checks it, screenshots it and pastes the art. By hand:
+
+```sh
+node ~/.claude/skills/ascii/scripts/render.ts ~/.claude/skills/ascii/examples/cube.ts --bg auto --out cube-out
+node ~/.claude/skills/ascii/scripts/check.ts my-scene.ts
+node ~/.claude/skills/ascii/scripts/screenshot.ts cube-out/cube.html
+```
+
+`skill/SKILL.md` is the full guide: the scene API, the lights, art direction per subject, what reads at 64 columns, what it cannot draw, and every option. `skill/examples/` has 16 scenes: the seven lab scenes (torus with line, sphere, cube, heart, a fictional letter mark, a word, a photo in half blocks), six from the prompt test (cat, cup, house, badge, person, spiral) and the mushroom, cherries and sign from its guide.
+
+## Numbers
+
+Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skill/` and three Thai prompts it had not seen (an elephant side-on with a long trunk, a wooden chair with a backrest, an open umbrella). It wrote one scene each by following `SKILL.md`. The first render of each ran without an error, and it took 6, 3 and 3 renders in all. A second fresh agent saw only the three dark screenshots, shuffled, with no prompts, and named them "an elephant seen from the side" (probably), "a wooden chair at a three-quarter angle" (sure) and "an open umbrella with a hooked handle" (probably): 3 of 3. Both agents ran on 2026-12-05; this is one run of three prompts, so it shows the skill works first time for a new writer, not a recognition rate.
+
+Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at 64 columns. Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 3.89 before and 4.55 after, so other work shared the machine.
+
+| example | still, Node (ms) | still, Bun (ms) | 24 motion frames, Node (ms) | 24 motion frames, Bun (ms) |
+|---|---:|---:|---:|---:|
+| badge | 1025 | 829 | 692 | 834 |
+| cat | 639 | 434 | 563 | 504 |
+| cherries | 460 | 467 | 521 | 489 |
+| cube | 160 | 232 | 634 | 703 |
+| cup | 741 | 527 | 1047 | 854 |
+| heart | 708 | 490 | 666 | 544 |
+| house | 695 | 451 | 929 | 821 |
+| logo | 234 | 331 | 556 | 523 |
+| mushroom | 538 | 365 | 947 | 671 |
+| person | 292 | 184 | 272 | 202 |
+| photo | 52 | 34 | n/a | n/a |
+| sign | 1747 | 1219 | 863 | 650 |
+| sphere | 76 | 103 | 961 | 1183 |
+| spiral | 1030 | 1034 | 795 | 1001 |
+| torus | 200 | 223 | 302 | 309 |
+| word | 950 | 1146 | 498 | 624 |
+
+The kit has no runtime dependencies: `skill/lib` imports only `node:zlib` (PNG) and its own files, and `skill/scripts` adds `node:fs`, `node:path`, `node:url`, `node:os` and `node:child_process`. `bun test lab/portability.test.ts` fails on any Bun-only API, `bun:` import, enum, namespace, parameter property or extensionless relative import in `skill/`, and on any import from `lab/`.
+
+## Look at the lab
 
 Open [`lab/gallery-lite.html`](lab/gallery-lite.html) in a browser: one card per experiment, with links to a page per experiment (`lab/gallery-<nn>.html`). [`lab/gallery.html`](lab/gallery.html) has every experiment on every scene on one page (about 3 MB).
 
 Each experiment lives in `lab/<nn>-<name>/` with a README that says what it tries, how to run it, what it is good and bad at, and the times measured, with how they were measured.
 
-## Run it
+## Develop
 
 Needs [Bun](https://bun.sh) and Chrome, Edge or Chromium (found automatically; set `ASCIIKIT_BROWSER` to point at another). Runs on Windows, macOS and Linux.
 
 ```sh
 bun install
+bun test skill lab                               # the skill's tests, then the lab's
+bunx tsc --noEmit -p . && bunx tsc --noEmit -p skill
+node skill/scripts/render.ts skill/examples --bg auto --out out   # every example, every format
 bun lab/02-shape/method.ts torus                 # any experiment: <scene|all> [variant], writes its out/
-bun lab/19-tone/render.ts heart --bg light       # the tone and background options
+bun lab/19-tone/render.ts heart --bg light       # the lab's tone and background options
 bun lab/gallery.ts && bun lab/readme-timings.ts  # rebuild the galleries and the README timing tables
-bun test lab
-bunx tsc --noEmit -p .
 ```
 
-The photo scene uses a picture that ships with macOS when it can (cut out with the macOS Vision framework); elsewhere it uses a generated stand-in, or any PNG or JPEG you name in `ASCIIKIT_PHOTO`. No test photos are committed, only our own renders.
+The lab's photo scene draws a generated pear. Set `ASCIIKIT_PHOTO` to a PNG or JPEG of your own to try another; no test photos are committed, only our own renders.
 
 ## License
 

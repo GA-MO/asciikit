@@ -40,3 +40,22 @@ describe("lab and skill run on Windows, macOS and Linux", () => {
       expect(hits).toEqual([]);
     });
 });
+
+const SKILL_RULES: { name: string; re: RegExp }[] = [
+  { name: "Bun API (the skill runs on Node too)", re: /\bBun\./ },
+  { name: "import.meta.dir or import.meta.path (Bun only)", re: /import\.meta\.(?:dir|path)\b/ },
+  { name: "bun: import", re: /from\s+["']bun:/ },
+  { name: "enum (Node's type stripping cannot run it)", re: /^\s*(?:export\s+)?(?:const\s+)?enum\s/m },
+  { name: "namespace (Node's type stripping cannot run it)", re: /^\s*(?:export\s+)?namespace\s/m },
+  { name: "parameter property (Node's type stripping cannot run it)", re: /constructor\s*\([^)]*\b(?:public|private|protected|readonly)\s/ },
+  { name: "relative import without the .ts extension", re: /from\s+["']\.{1,2}\/[^"']*(?<!\.ts)["']/ },
+];
+
+const skillRuntime = sources(join(ROOT, "skill")).filter((f) => !f.endsWith(".test.ts"));
+
+describe("skill runs on Node 22.18+ and Bun", () => {
+  test("there are skill files to check", () => expect(skillRuntime.length).toBeGreaterThan(10));
+  for (const rule of SKILL_RULES)
+    test(`no ${rule.name}`, () => expect(skillRuntime.filter((f) => rule.re.test(readFileSync(f, "utf8"))).map((f) => relative(ROOT, f))).toEqual([]));
+  test("the skill imports nothing from lab/", () => expect(sources(join(ROOT, "skill")).filter((f) => /from\s+["'][^"']*\/lab\//.test(readFileSync(f, "utf8"))).map((f) => relative(ROOT, f))).toEqual([]));
+});
