@@ -11,7 +11,7 @@ const inner = subtract(cylinder(2.15, 0.03), cylinder(1.8, 0.2));
 export const scene: Scene = {
   parts: [union(globe, bands, outer, inner).rotate(28, 0, -20)],
   light: "side",
-  tone: { ambient: 0.18, exposure: -0.1, contrast: 0.9, floor: 0.06 },
+  tone: { ambient: 0.12, floor: 0.05 },
   cols: 140,
   aspect: 1.7,
 };

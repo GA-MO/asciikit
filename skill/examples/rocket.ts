@@ -20,7 +20,7 @@ const flame = union(
 export const scene: Scene = {
   parts: [union(hull, nose, seams, rim, glass, glint, union(fin, strut).mirrorX(), nozzle, flame).rotate(8, 0, -6)],
   light: "side",
-  tone: { ambient: 0.06, exposure: -0.45, contrast: 0.8, floor: 0.06 },
+  tone: { floor: 0.05 },
   cols: 90,
   aspect: 0.62,
 };

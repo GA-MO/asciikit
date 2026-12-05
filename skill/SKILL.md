@@ -185,7 +185,7 @@ The five tone flags override the scene's own `tone`.
 - `png`: drawn with the kit's own bitmap font, no browser needed. Pixel-font look.
 - With `--bg auto`, txt, ansi and png come in pairs: `<name>-dark.*` and `<name>-light.*`.
 
-A still takes 0.04 to 1.8 s at 64 columns, longest for text; the examples at 90 to 150 columns take 2 to 6 s, and 24 motion frames take 0.4 to 2.4 s more (measured on an Apple M4, Node and Bun; the README has the table). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
+A still takes 0.04 to 1.8 s at 64 columns, longest for text; the examples at 90 to 150 columns take 2 to 8 s, and 24 motion frames take 0.6 to 3 s more (measured on an Apple M4, Node and Bun; the README has the table). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows; stills do.
 
 ## Examples
 

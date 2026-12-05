@@ -52,28 +52,28 @@ Twelve pictures from four writers (11 named) is a small sample: it shows a new w
 
 Against the versions it replaces, judged blind. `lab/20-bench` renders the v0 prototype's ring, saturn and heart and the lab's seven recommended scenes (dark and light) next to the skill's own drawing of the same scene at the same size, shuffles each pair, and asks a fresh judge which is the better shaded ASCII picture. Two judges on 2026-12-05: the skill won 12 of 17 pairs and tied 5 with each, no loss; the ties were pictures the judges called practically identical. `bun test lab/20-bench` fails if a recorded verdict is a loss, and checks the measured causes of the earlier losses (glyph greys, the ramp, framing). Details and the before/after numbers are in [`lab/20-bench/README.md`](lab/20-bench/README.md).
 
-Looks, judged blind. A fresh agent playing an art director scored each example's dark screenshot 1 to 10 for "would I put this on the landing page" (8: yes, it goes on the page), after scoring the reference picture the project's look comes from on the same scale. Five rounds ran on 2026-12-05, each with a new judge, the examples reworked between rounds. Round 5:
+Looks, judged blind. A fresh agent playing an art director scored each example's dark screenshot 1 to 10 for "would I put this on the landing page" (8: yes, it goes on the page), after scoring the reference picture the project's look comes from on the same scale. Six rounds ran on 2026-12-05, each with a new judge; round 6 followed the base fixes above:
 
 | picture | score | the judge's main note |
 |---|---:|---|
-| the reference | 8 | soft ramp from a bright rim to dots, lots of dark space |
-| rocket | 6 | clear silhouette and flame; shadow-side fins too faint, highlights stop at grey `*` |
-| neon | 6 | most legible and highest contrast; flat lettering |
-| whale | 5 | reads as a long body with a raised tail; head and belly too faint |
-| die | 5 | three face tones read; outline reads as a shield, pips not countable |
-| planet | 4 | the globe is too dim against the ring |
+| the reference | 8 | contrast on the lit rim, the shadow side nearly empty |
+| rocket | 6 | the closest to a hero; the flame reads as more hull, the shadow side is an even dot grid |
+| planet | 5 | the ring reads as a filled disc, the globe too small |
+| whale | 5 | a straight, plank-like body; the belly a mid-grey dot field |
+| neon | 4 | legible but flat lettering, no sense of tubes |
+| die | 4 | pips read as rings and cut-outs |
 
-None of the examples reached the reference's 8. Across rounds the judges asked for fewer, larger characters (the reference is about 45 columns wide), highlights that reach `#` only on one rim, and shadows that fall to dots.
+None of the examples reaches the reference's 8 yet. Every round's judge named the same gap: the skill fills shadows with an even texture of dots where the reference leaves them nearly empty.
 
-Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at each example's own columns (90 to 150). Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 5.21 before and 5.96 after, so other work shared the machine.
+Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at each example's own columns (90 to 150). Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 5.41 before and 5.11 after, so other work shared the machine.
 
 | example | still, Node (ms) | still, Bun (ms) | 24 motion frames, Node (ms) | 24 motion frames, Bun (ms) |
 |---|---:|---:|---:|---:|
-| die | 2055 | 1889 | 1643 | 1616 |
-| neon | 6243 | 4334 | 611 | 354 |
-| planet | 4631 | 3371 | 1884 | 2391 |
-| rocket | 5319 | 5338 | 1944 | 1790 |
-| whale | 3653 | 3138 | 1043 | 649 |
+| die | 4352 | 3325 | 1743 | 1409 |
+| neon | 7914 | 5601 | 660 | 790 |
+| planet | 4585 | 2883 | 1637 | 1416 |
+| rocket | 6089 | 3752 | 2962 | 1246 |
+| whale | 3295 | 2239 | 1057 | 654 |
 
 The kit has no runtime dependencies: `skill/lib` imports only `node:zlib` (PNG) and its own files, and `skill/scripts` adds `node:fs`, `node:path`, `node:url`, `node:os` and `node:child_process`. `bun test lab/portability.test.ts` fails on any Bun-only API, `bun:` import, enum, namespace, parameter property or extensionless relative import in `skill/`, and on any import from `lab/`.
 

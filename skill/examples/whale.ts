@@ -20,7 +20,7 @@ const mouth = capsule([-1.88, -0.12, 0.3], [-0.95, -0.2, 0.5], 0.04).tone(0);
 export const scene: Scene = {
   parts: [union(body, hump, tail, fin, jaw, pleats, eye, mouth).rotate(0, -12, 7)],
   light: "top",
-  tone: { ambient: 0.1, exposure: -0.35, contrast: 0.85, floor: 0.06 },
+  tone: { ambient: 0.1, floor: 0.05 },
   cols: 150,
   aspect: 1.9,
 };
