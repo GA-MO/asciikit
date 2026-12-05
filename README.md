@@ -39,14 +39,15 @@ node ~/.claude/skills/ascii/scripts/screenshot.ts rocket-out/rocket.html
 
 ## Numbers
 
-Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skill/` and three Thai prompts it had not seen (an elephant side-on with a long trunk, a wooden chair with a backrest, an open umbrella). It wrote one scene each by following `SKILL.md`. Another fresh agent saw only the three dark screenshots, shuffled, with no prompts, and named each. We ran this twice on 2026-12-05, the second time with a new writer after `SKILL.md` took the first writer's notes.
+Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skill/` and three Thai prompts it had not seen (an elephant side-on with a long trunk, a wooden chair with a backrest, an open umbrella). It wrote one scene each by following `SKILL.md`. Another fresh agent saw only the three dark screenshots, shuffled, with no prompts, and named each. We ran this three times on 2026-12-05, each time with a new writer and a new judge, after `SKILL.md` took the previous writer's notes; the third run used the current examples.
 
 | run | renders per scene (elephant, chair, umbrella) | errors on a first render | judge's answers | named |
 |---|---|---:|---|---:|
 | 1 | 6, 3, 3 | 0 | an elephant seen from the side (probably), a wooden chair at a three-quarter angle (sure), an open umbrella with a hooked handle (probably) | 3 of 3 |
 | 2 | 6, 2, 2 | 0 | an elephant seen from the side (probably), a wooden chair from a three-quarter angle (probably), an open umbrella with a J-hook handle (sure) | 3 of 3 |
+| 3 | 3, 2, 2 | 0 | an elephant seen side-on (sure), a dining chair with a slatted ladder back (probably), an open umbrella with a J-shaped crook handle (sure) | 3 of 3 |
 
-Six pictures from two writers is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
+Nine pictures from three writers is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
 
 Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at 64 columns. Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 4.06 before and 4.88 after, so other work shared the machine.
 

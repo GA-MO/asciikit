@@ -44,6 +44,7 @@ export const scene: Scene = {
 
 - Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/ascii/lib/scene.ts"`). When no relative path exists (on Windows, a project on another drive than the skill), use a file URL: `"file:///C:/Users/me/.claude/skills/ascii/lib/scene.ts"`. Import from the same skill folder whose `render.ts` you run; a second copy of the kit gives "must be a shape made with this API".
 - A scene file may end in `.mts` instead of `.ts`, which Node always reads as a module.
+- A helper function that builds a part returns `Shape` (`import { type Shape } from ".../lib/scene.ts"`); 2D outlines for `extrude` are `Vec2[]`, points are `Vec3`.
 - `parts` is a list of shapes drawn together. `light`, `edges` and `tone` are optional. `tone` keeps the picture's settings with the scene: any of `exposure`, `contrast`, `gamma`, `ambient`, `key` (ranges under Output). A flag given to `render.ts` overrides it.
 - A mistake (a negative size, a lowercase letter in `text3d`, a misspelt key) stops the render with a message that names the function, the argument and the value. Fix it and render again.
 - A photo is a different scene: `export const scene: Scene = { photo: "pear.png" }` (path relative to the scene file). See Photos.
@@ -113,7 +114,7 @@ Transforms apply in the order written, each about the world origin: build a part
 | People, faces, robots | front | upper-left | arms and legs apart from the body; a raised arm reads as waving |
 | Buildings | front-on, turned at most 15° (`rotate(6, -12, 0)`) | faces | dark door and windows (`tone(0)`) on the front face; a house seen at an angle turned into a dome in the lab |
 | Boxes, cubes | isometric (`rotate(0, 45, 0).rotate(35.26, 0, 0)`) | faces, `edges: true` | |
-| Furniture, appliances | three-quarter: turn 30 to 45°, tip only 10 to 15° (`rotate(0, 40, 0).rotate(12, 0, 0)`) so tall parts are not squashed | faces, `edges: true` | |
+| Furniture, appliances | three-quarter with the front turned toward the left, where `"faces"` lights it: turn 30 to 45°, tip only 10 to 15° (`rotate(0, -40, 0).rotate(12, 0, 0)`) so tall parts are not squashed | faces, `edges: true` | a front turned right lands on the darkest face |
 | Round things (fruit, cups, balls) | front, tipped 10 to 15° to show the top | upper-left | |
 | Hearts, cushions | face-on | close | |
 | Words, logos, signs | facing you, turned at most 15° | front-flat | letters stand alone, or raise them in front of a dark backing (`tone(0)`) |
