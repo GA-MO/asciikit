@@ -98,3 +98,29 @@ describe("parseScene", () => {
   test("a module without a prompt", () => expect(() => parseSceneModule({ scene: { parts: [sphere(1)] } }, "x.ts")).toThrow(/x.ts: must export prompt/));
   test("a module without a scene", () => expect(() => parseSceneModule({ prompt: "a ball" }, "x.ts")).toThrow(/must export scene/));
 });
+
+describe("look, lens and letter weight", () => {
+  test("look is glyphs or blocks", () => {
+    expect(parseScene({ parts: [sphere(1)] })).toMatchObject({ look: "glyphs" });
+    expect(parseScene({ parts: [sphere(1)], look: "blocks" })).toMatchObject({ look: "blocks" });
+    expect(() => parseScene({ parts: [sphere(1)], look: "braille" })).toThrow(/look must be "glyphs".*or "blocks"/);
+  });
+  test("fov is a lens angle from 15 to 75 degrees", () => {
+    expect(parseScene({ parts: [sphere(1)], fov: 45 })).toMatchObject({ fov: 45 });
+    for (const bad of [10, 80, "45", Number.NaN]) expect(() => parseScene({ parts: [sphere(1)], fov: bad })).toThrow(/fov \(the lens angle in degrees/);
+  });
+  test("text3d weight is checked and stored", () => {
+    expect(text3d("A", { weight: 0.08 }).node).toMatchObject({ weight: 0.08 });
+    expect(() => text3d("A", { weight: 0.3 })).toThrow(/text3d: weight .* from 0.05 to 0.16/);
+  });
+  test("stroke ends are square: the corner beside the top of an I is inside the letter", () => {
+    const i = lettering("I");
+    expect(i.distance(0.09, 0.5)).toBeLessThan(0);
+    expect(i.distance(-0.1, -0.5)).toBeLessThan(0);
+  });
+  test("C stays open on the right where G closes", () => {
+    const at = (ch: string) => lettering(ch).distance(0.23, 0);
+    expect(at("C")).toBeGreaterThan(at("G") + 0.05);
+  });
+  test("a lighter weight thins the stroke", () => expect(lettering("I", 0.06).distance(0.1, 0)).toBeGreaterThan(lettering("I", 0.12).distance(0.1, 0)));
+});

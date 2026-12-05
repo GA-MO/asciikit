@@ -11,7 +11,7 @@ const dot = (x: number, y: number): Stroke => [x, y, x, y];
 const GLYPHS: Record<string, Glyph> = {
   A: { width: 0.8, strokes: [[0.1, 0.1, 0.4, 0.9], [0.4, 0.9, 0.7, 0.1], [0.24, 0.36, 0.56, 0.36]] },
   B: { width: 0.7, strokes: [[0.1, 0.1, 0.1, 0.9], [0.1, 0.9, 0.38, 0.9], [0.38, 0.7, 0.2, -90, 90], [0.1, 0.5, 0.4, 0.5], [0.4, 0.3, 0.2, -90, 90], [0.1, 0.1, 0.4, 0.1]] },
-  C: { width: 0.7, strokes: [[0.35, 0.65, 0.25, 25, 180], [0.1, 0.35, 0.1, 0.65], [0.35, 0.35, 0.25, 180, 335]] },
+  C: { width: 0.7, strokes: [[0.35, 0.65, 0.25, 40, 180], [0.1, 0.35, 0.1, 0.65], [0.35, 0.35, 0.25, 180, 320]] },
   D: { width: 0.7, strokes: [[0.1, 0.1, 0.1, 0.9], [0.1, 0.9, 0.35, 0.9], [0.35, 0.65, 0.25, 0, 90], [0.6, 0.35, 0.6, 0.65], [0.35, 0.35, 0.25, 270, 360], [0.1, 0.1, 0.35, 0.1]] },
   E: { width: 0.6, strokes: [[0.1, 0.1, 0.1, 0.9], [0.1, 0.9, 0.5, 0.9], [0.1, 0.5, 0.45, 0.5], [0.1, 0.1, 0.5, 0.1]] },
   F: { width: 0.6, strokes: [[0.1, 0.1, 0.1, 0.9], [0.1, 0.9, 0.5, 0.9], [0.1, 0.5, 0.45, 0.5]] },
@@ -92,23 +92,32 @@ export const hasGlyph = (ch: string) => Object.hasOwn(GLYPHS, ch);
 
 const RAD = Math.PI / 180;
 
-function strokeDist(s: Stroke, x: number, y: number): number {
+export const WEIGHT = { min: 0.05, max: 0.16, initial: STROKE };
+
+const slab = (along: number, across: number, halfLength: number, w: number) => {
+  const qa = Math.abs(along) - halfLength, qc = Math.abs(across) - w;
+  return Math.hypot(Math.max(qa, 0), Math.max(qc, 0)) + Math.min(Math.max(qa, qc), 0);
+};
+
+function strokeDist(s: Stroke, x: number, y: number, w: number): number {
   if (s.length === 4) {
-    const [ax, ay, bx, by] = s, dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
-    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
-    return Math.hypot(x - ax - dx * t, y - ay - dy * t);
+    const [ax, ay, bx, by] = s, l = Math.hypot(bx - ax, by - ay), ux = l === 0 ? 1 : (bx - ax) / l, uy = l === 0 ? 0 : (by - ay) / l;
+    const px = x - (ax + bx) / 2, py = y - (ay + by) / 2;
+    return slab(px * ux + py * uy, px * uy - py * ux, l / 2 + w, w);
   }
   const [cx, cy, r, from, to] = s;
   let a = Math.atan2(y - cy, x - cx) / RAD;
   while (a < from) a += 360;
-  if (a <= to) return Math.abs(Math.hypot(x - cx, y - cy) - r);
-  const ends = [from, to].map((d) => Math.hypot(x - cx - r * Math.cos(d * RAD), y - cy - r * Math.sin(d * RAD)));
-  return Math.min(ends[0]!, ends[1]!);
+  if (a <= to) return Math.abs(Math.hypot(x - cx, y - cy) - r) - w;
+  const end = a - to < from + 360 - a ? to : from, sign = end === to ? 1 : -1;
+  const ex = cx + r * Math.cos(end * RAD), ey = cy + r * Math.sin(end * RAD), tx = -Math.sin(end * RAD) * sign, ty = Math.cos(end * RAD) * sign;
+  const along = (x - ex) * tx + (y - ey) * ty, across = (x - ex) * ty - (y - ey) * tx;
+  return along <= 0 ? Math.abs(across) - w : slab(along, across, 0, w);
 }
 
 export type Lettering = { width: number; distance: (x: number, y: number) => number };
 
-export function lettering(text: string): Lettering {
+export function lettering(text: string, weight: number = WEIGHT.initial): Lettering {
   const placed: { x0: number; glyph: Glyph }[] = [];
   let x = 0;
   for (const ch of text) {
@@ -127,7 +136,7 @@ export function lettering(text: string): Lettering {
       for (const { x0, glyph } of inked) {
         const lx = gx - x0, outside = Math.max(-lx, lx - glyph.width, -0.4 - gy, gy - 1, 0);
         if (outside >= best) continue;
-        for (const s of glyph.strokes) best = Math.min(best, strokeDist(s, lx, gy) - STROKE);
+        for (const s of glyph.strokes) best = Math.min(best, strokeDist(s, lx, gy, weight));
       }
       return best;
     },

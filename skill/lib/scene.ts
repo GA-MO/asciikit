@@ -1,5 +1,6 @@
-import { TEXT_CHARS, hasGlyph } from "./font3d.ts";
+import { TEXT_CHARS, WEIGHT, hasGlyph } from "./font3d.ts";
 import { LIGHT_NAMES, isLightName, type LightName } from "./lights.ts";
+import { FOV } from "./raymarch.ts";
 import { TONE_KEYS, TONE_SPEC, type Tone } from "./tone.ts";
 
 export type Vec3 = readonly [number, number, number];
@@ -23,7 +24,7 @@ export type Node =
   | { kind: "wedge"; size: Vec3 }
   | { kind: "pyramid"; base: number; h: number }
   | { kind: "extrude"; points: Vec2[]; depth: number }
-  | { kind: "text"; text: string; size: number; depth: number }
+  | { kind: "text"; text: string; size: number; depth: number; weight: number }
   | { kind: "ground"; r: number }
   | { kind: "union"; kids: Node[] }
   | { kind: "smooth"; kids: Node[]; k: number }
@@ -35,6 +36,7 @@ export type Node =
   | { kind: "tone"; t: number; kid: Node }
   | { kind: "glow"; t: number; kid: Node }
   | { kind: "glass"; kid: Node }
+  | { kind: "gloss"; kid: Node }
   | { kind: "mirror"; kid: Node };
 
 export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "extrude" | "text" }>;
@@ -104,6 +106,10 @@ export class Shape {
 
   glass(): Shape {
     return new Shape({ kind: "glass", kid: this.node });
+  }
+
+  gloss(): Shape {
+    return new Shape({ kind: "gloss", kid: this.node });
   }
 
   mirrorX(): Shape {
@@ -182,7 +188,7 @@ export function extrude(points: readonly Vec2[], depth: number): Shape {
   return new Shape({ kind: "extrude", points: pts, depth: size("extrude", "depth", depth) });
 }
 
-export function text3d(text: string, options: { size?: number; depth?: number } = {}): Shape {
+export function text3d(text: string, options: { size?: number; depth?: number; weight?: number } = {}): Shape {
   if (typeof text !== "string" || text.trim() === "") fail("text3d", `text must be a non-empty string, got ${show(text)}`);
   const chars = [...text];
   if (chars.length > MAX_TEXT) fail("text3d", `at most ${MAX_TEXT} characters read at 64 columns, got ${chars.length} in ${show(text)}`);
@@ -190,9 +196,10 @@ export function text3d(text: string, options: { size?: number; depth?: number } 
     if (hasGlyph(ch)) return;
     fail("text3d", `character ${show(ch)} (U+${(ch.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}) at index ${i} is not supported. Use ${TEXT_CHARS.replace(" ", "")} and space`);
   });
-  if (typeof options !== "object" || options === null) fail("text3d", `options must be { size?, depth? }, got ${show(options)}`);
-  const s = size("text3d", "size", options.size ?? 1);
-  return new Shape({ kind: "text", text, size: s, depth: size("text3d", "depth", options.depth ?? 0.3 * s) });
+  if (typeof options !== "object" || options === null) fail("text3d", `options must be { size?, depth?, weight? }, got ${show(options)}`);
+  const s = size("text3d", "size", options.size ?? 1), weight = options.weight ?? WEIGHT.initial;
+  if (typeof weight !== "number" || !Number.isFinite(weight) || weight < WEIGHT.min || weight > WEIGHT.max) fail("text3d", `weight (half the stroke width, as a share of the letter height) must be a number from ${WEIGHT.min} to ${WEIGHT.max}, got ${show(weight)}`);
+  return new Shape({ kind: "text", text, size: s, depth: size("text3d", "depth", options.depth ?? 0.3 * s), weight });
 }
 
 export const union = (...parts: Shape[]) => new Shape({ kind: "union", kids: shapes("union", parts, 1) });
@@ -213,11 +220,13 @@ export const intersect = (...parts: Shape[]) => new Shape({ kind: "intersect", k
 
 export type Image = { width: number; height: number; data: Uint8Array };
 
-export type SolidScene = { parts: Shape[]; bleed?: Shape[]; light?: LightName; edges?: boolean; tone?: Partial<Tone>; cols?: number; aspect?: number };
+export type Look = "glyphs" | "blocks";
+
+export type SolidScene = { parts: Shape[]; bleed?: Shape[]; light?: LightName; edges?: boolean; look?: Look; fov?: number; tone?: Partial<Tone>; cols?: number; aspect?: number };
 export type PhotoScene = { photo: string | Image; tone?: Partial<Tone>; cols?: number; aspect?: number };
 export type Scene = SolidScene | PhotoScene;
 
-export type Parsed = ({ kind: "solid"; parts: Shape[]; bleed: Shape[]; light: LightName; edges: boolean } & Framed) | ({ kind: "photo"; photo: string | Image } & Framed);
+export type Parsed = ({ kind: "solid"; parts: Shape[]; bleed: Shape[]; light: LightName; edges: boolean; look: Look; fov: number } & Framed) | ({ kind: "photo"; photo: string | Image } & Framed);
 
 export type Framed = { tone: Partial<Tone>; cols: number | null; aspect: number };
 
@@ -261,7 +270,7 @@ export function parseImage(x: unknown, where: string): Image {
 export function parseScene(x: unknown, where = "scene"): Parsed {
   if (x instanceof Shape) fail(where, "must be an object { parts: Shape[] }, got a single shape (wrap it: { parts: [shape] })");
   if (!isRecord(x)) fail(where, `must be an object { parts: Shape[], light?, edges? } or { photo }, got ${show(x)}`);
-  const known = "photo" in x ? ["photo", "tone", "cols", "aspect"] : ["parts", "bleed", "light", "edges", "tone", "cols", "aspect"];
+  const known = "photo" in x ? ["photo", "tone", "cols", "aspect"] : ["parts", "bleed", "light", "edges", "look", "fov", "tone", "cols", "aspect"];
   const extra = Object.keys(x).filter((k) => !known.includes(k));
   if (extra.length) fail(where, `unknown key${extra.length > 1 ? "s" : ""} ${extra.map(show).join(", ")}; a scene has ${known.join(", ")}`);
   const tone = parseTone(x["tone"], where), cols = parseCols(x["cols"], where), aspect = parseAspect(x["aspect"], where);
@@ -290,7 +299,11 @@ export function parseScene(x: unknown, where = "scene"): Parsed {
   if (!isLightName(light)) fail(where, `light must be one of ${LIGHT_NAMES.map((l) => `"${l}"`).join(", ")}, got ${show(light)}`);
   const edges = x["edges"] ?? false;
   if (typeof edges !== "boolean") fail(where, `edges must be true or false, got ${show(edges)}`);
-  return { kind: "solid", parts: kids, bleed, light, edges, tone, cols, aspect };
+  const look = x["look"] ?? "glyphs";
+  if (look !== "glyphs" && look !== "blocks") fail(where, `look must be "glyphs" (ramp characters) or "blocks" (half blocks, two grey pixels per cell), got ${show(look)}`);
+  const fov = x["fov"] ?? FOV.initial;
+  if (typeof fov !== "number" || !Number.isFinite(fov) || fov < FOV.min || fov > FOV.max) fail(where, `fov (the lens angle in degrees: wider draws near things bigger) must be a number from ${FOV.min} to ${FOV.max}, got ${show(fov)}`);
+  return { kind: "solid", parts: kids, bleed, light, edges, look, fov, tone, cols, aspect };
 }
 
 export function parseSceneModule(mod: unknown, file: string): { prompt: string; scene: Parsed } {

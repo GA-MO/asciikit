@@ -1,7 +1,7 @@
 {
   "date": "2026-12-05",
   "seed": 1729,
-  "judges": "two fresh agents (Opus), each saw only the 34 PNGs p01-A..p17-B and was asked which picture is the better shaded ASCII art, A, B or tie",
+  "judges": "fresh agents (Opus), each saw only the shuffled PNGs of one round and was asked which picture is the better shaded ASCII art, A, B or tie. Round 1 (seed 1729, judges C and D): the 17 v0 and lab pairs. Round 2 (2026-12-05, seed 2412, judges E and F): the 14 gallery pairs. Round 3: the word pairs again after the square-cut letters (seed 3313, judges G and H), and the heart and half-block ring after the fixes for their round-2 losses (seeds 5101 and 5102, judges I and J). An entry with earlier holds the verdicts it replaced.",
   "pairs": [
     {
       "pair": "p01",
@@ -76,13 +76,21 @@
       }
     },
     {
-      "pair": "p09",
+      "pair": "p01",
       "id": "lab-word-dark",
       "skillWas": "A",
       "judges": {
-        "C": "win",
-        "D": "win"
-      }
+        "G": "win",
+        "H": "win"
+      },
+      "earlier": {
+        "seed": 1729,
+        "judges": {
+          "C": "win",
+          "D": "win"
+        }
+      },
+      "seed": 3313
     },
     {
       "pair": "p10",
@@ -139,13 +147,21 @@
       }
     },
     {
-      "pair": "p16",
+      "pair": "p02",
       "id": "lab-word-light",
-      "skillWas": "B",
+      "skillWas": "A",
       "judges": {
-        "C": "win",
-        "D": "win"
-      }
+        "G": "win",
+        "H": "win"
+      },
+      "earlier": {
+        "seed": 1729,
+        "judges": {
+          "C": "win",
+          "D": "win"
+        }
+      },
+      "seed": 3313
     },
     {
       "pair": "p17",
@@ -154,6 +170,160 @@
       "judges": {
         "C": "tie",
         "D": "tie"
+      }
+    },
+    {
+      "pair": "p01",
+      "id": "gal-torus-line",
+      "seed": 2412,
+      "skillWas": "A",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p02",
+      "id": "gal-iso-cube",
+      "seed": 2412,
+      "skillWas": "A",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p03",
+      "id": "gal-word-ascii",
+      "seed": 2412,
+      "skillWas": "B",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p01",
+      "id": "gal-heart",
+      "seed": 5101,
+      "skillWas": "A",
+      "judges": {
+        "I": "win",
+        "J": "win"
+      },
+      "earlier": {
+        "seed": 2412,
+        "judges": {
+          "E": "loss",
+          "F": "loss"
+        }
+      }
+    },
+    {
+      "pair": "p05",
+      "id": "gal-pear-blocks",
+      "seed": 2412,
+      "skillWas": "B",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p06",
+      "id": "gal-torus-light",
+      "seed": 2412,
+      "skillWas": "A",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p07",
+      "id": "gal-still-life",
+      "seed": 2412,
+      "skillWas": "B",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p08",
+      "id": "gal-solids-12",
+      "seed": 2412,
+      "skillWas": "B",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p09",
+      "id": "gal-arc",
+      "seed": 2412,
+      "skillWas": "B",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p10",
+      "id": "gal-edge-a",
+      "seed": 2412,
+      "skillWas": "B",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p11",
+      "id": "gal-cup",
+      "seed": 2412,
+      "skillWas": "A",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p12",
+      "id": "gal-cat",
+      "seed": 2412,
+      "skillWas": "A",
+      "judges": {
+        "E": "win",
+        "F": "win"
+      }
+    },
+    {
+      "pair": "p01",
+      "id": "gal-torus-blocks",
+      "seed": 5102,
+      "skillWas": "B",
+      "judges": {
+        "I": "win",
+        "J": "win"
+      },
+      "earlier": {
+        "seed": 2412,
+        "judges": {
+          "E": "loss",
+          "F": "win"
+        }
+      }
+    },
+    {
+      "pair": "p14",
+      "id": "gal-materials",
+      "seed": 2412,
+      "skillWas": "A",
+      "judges": {
+        "E": "win",
+        "F": "win"
       }
     }
   ]

@@ -47,12 +47,14 @@ export const scene: Scene = {
 - Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/ascii/lib/scene.ts"`). When no relative path exists (on Windows, a project on another drive than the skill), use a file URL: `"file:///C:/Users/me/.claude/skills/ascii/lib/scene.ts"`. Import from the same skill folder whose `render.ts` you run; a second copy of the kit gives "must be a shape made with this API".
 - A scene file may end in `.mts` instead of `.ts`, which Node always reads as a module.
 - A helper function that builds a part returns `Shape` (`import { type Shape } from ".../lib/scene.ts"`); 2D outlines for `extrude` are `Vec2[]`, points are `Vec3`.
-- `parts` is a list of shapes drawn together; the picture is framed so they fill it. `bleed`, `light`, `edges`, `tone`, `cols` and `aspect` are optional; each keeps a choice with the scene, and a flag given to `render.ts` overrides it.
+- `parts` is a list of shapes drawn together; the picture is framed so they fill it. `bleed`, `light`, `edges`, `look`, `fov`, `tone`, `cols` and `aspect` are optional; each keeps a choice with the scene, and a flag given to `render.ts` overrides it.
   - `bleed`: shapes drawn but left out of the framing, so they may run off the edge: a line crossing the frame, a beam. For a floor use `ground()` instead.
+  - `look`: `"glyphs"` (the default, ramp characters) or `"blocks"`: half blocks `▀ ▄`, two grey pixels per cell, the smoothest shading the kit draws. Blocks suit one smooth subject that should look like a print (a ring, a planet, a product); they lose the character texture, so keep glyphs for edges, text and anything meant to look typed. Motion stays in glyphs.
+  - `fov`: the lens angle in degrees, 15 to 75 (default 33.4). Wider draws near things bigger than far ones: 40 to 50 for a table of objects seen from above, so the front row is larger than the back. Leave it for a single object.
   - `tone`: any of `exposure`, `contrast`, `gamma`, `ambient`, `key`, `floor` (ranges under Output).
   - `cols`: the width the picture is made for, 16 to 320 (default 64). More columns show more detail but draw each character smaller; a hero picture with parts like windows and seams wants 90 to 150.
   - `aspect`: the frame's width over its height, 0.5 to 3 (default 1.425, landscape). Pick it from the subject: about 0.6 to 0.8 for a standing rocket or a figure, 1 to 1.2 for a cube, 1.7 to 2.2 for a whale or a ringed planet, so the subject fills 70 to 85% of the frame.
-- A mistake (a negative size, a lowercase letter in `text3d`, a misspelt key) stops the render with a message that names the function, the argument and the value. Fix it and render again.
+- A mistake (a negative size, a character `text3d` does not have, a misspelt key) stops the render with a message that names the function, the argument and the value. Fix it and render again.
 - A photo is a different scene: `export const scene: Scene = { photo: "pear.png" }`, or no scene at all: pass the picture to `render.ts`. See Photos.
 
 ## Coordinates and units
@@ -78,7 +80,7 @@ export const scene: Scene = {
 | `pyramid(base, height)` | square pyramid |
 | `extrude(points, depth)` | any flat outline `[[x, y], ...]` (3 to 64 corners, in order, not crossing itself) pushed out along z. Logos, arrows, stars, signs. Cut holes with `subtract` |
 | `ground(radius)` | a floor: a flat disc at y = 0 that fades out toward its edge and catches the subject's shadow. Stand the subject on it (its bottom at y = 0) inside the same `union`, then tip the group 12 to 18° toward you so the floor shows. The frame fits the subject alone; the floor runs off the edges. On the dark field it is a dim field of dots, on paper it stays blank with the shadow in thin `. : -` |
-| `text3d(text, { size = 1, depth = 0.3 * size })` | heavy rounded letters facing you, `size` = capital height. At most 12 characters from A to Z, a to z, 0 to 9, space and `. , ! ? - + : ' / ( ) #` |
+| `text3d(text, { size = 1, depth = 0.3 * size, weight = 0.12 })` | heavy square-cut letters facing you, `size` = capital height, `weight` = half the stroke width as a share of it (0.05 to 0.16). Keep 0.12 for lowercase and at 64 columns; for capitals at 96 columns or more use 0.08, so the counters of A, R and O stay open. At most 12 characters from A to Z, a to z, 0 to 9, space and `. , ! ? - + : ' / ( ) #` |
 
 `text3d` has no Thai and no accents: if the user asks for Thai lettering, say the 3D letters are Latin only and offer the word in Latin letters or a picture of what it means. Bold lowercase reads well; light the word with `"front-flat"`.
 
@@ -95,7 +97,8 @@ export const scene: Scene = {
 | `.scale(f)` | grow or shrink evenly |
 | `.mirrorX()` | add the mirror image across x = 0. Make one ear, eye, leg or wing at x > 0 and mirror it |
 | `.tone(t)` | surface brightness, 0 (near black) to 1 (white, the default). An inner tone wins over an outer one |
-| `.glass()` | clear glass: a bright rim and highlight round a dim inside on the dark field, a fine outline on paper, and a lighter shadow. Put it on the finished shape (`intersect(a, b).glass()`), not on one piece inside a combiner. Not see-through: nothing behind it shows bent |
+| `.glass()` | clear glass: a bright rim and highlight round a dim inside on the dark field, with what stands behind it seen through, bent; a fine outline on paper, and a lighter shadow. Put it on the finished shape (`intersect(a, b).glass()`), not on one piece inside a combiner |
+| `.gloss()` | polished: a sharp highlight and a mirror of the light from above and of the parts beside it. A glossy ball next to a matte one reads as a different material. Combine with `.tone()` for black lacquer or chrome |
 | `.glow(t)` | the part shines on its own, 0 to 1, whatever the light, and haloes the empty field around it with faint `. : -`. Thin lines, neon, exhaust, screens, a lit window. On `--bg light` a glowing part is inked densely, so it still reads |
 
 Transforms apply in the order written, each about the world origin: build a part at the origin, rotate it, then move it. `.rotate(0, 30, 0)` turns the front toward the right of the picture, `.rotate(15, 0, 0)` tips the top toward you, `.rotate(0, 0, 30)` leans it counterclockwise. To turn the whole subject, join it and rotate the group: `union(body, head, legs).rotate(10, -25, 0)`. For an isometric box: `.rotate(0, 45, 0).rotate(35.26, 0, 0)`.
@@ -149,11 +152,11 @@ These come from renders at 64 columns.
 Found by test renders and blind tests in the lab:
 
 - One subject or a small group: up to about 12 objects at 64 columns, or 48 at 120 (`--cols 120`), each object at least about 30 cells.
-- Matte and glossy surfaces, and glass (`.glass()`) as a rim and a highlight, never see-through.
+- Matte, glossy (`.gloss()`) and glass (`.glass()`) surfaces. Glass shows what is behind it, bent, but faintly: it reads as a rim and a highlight first.
 - Text: up to about 12 capitals across at 64 columns.
 - Buildings front-on, and arrangements joined into one form.
 - Photos only in half blocks (below). A photo as ASCII characters was unreadable at 64 columns in every mapper the lab tried.
-- Not: crowds or scenes past the limits above, landscapes and rooms, Thai lettering in 3D, see-through glass, a particular real person's likeness. Offer the nearest thing it can draw.
+- Not: crowds or scenes past the limits above, landscapes and rooms, Thai lettering in 3D, a particular real person's likeness. Offer the nearest thing it can draw.
 
 ## Photos
 
@@ -220,5 +223,5 @@ Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <some
 | `planet.ts` | cloud bands made with `intersect` (a slab cut from a slightly larger sphere), a thin ring split by a gap, cut from `cylinder`s with `subtract`, a wide frame |
 | `whale.ts` | an animal head-left in side view: an organic body from `smoothUnion`, a `wedge` hump, flukes from `extrude`, a knobbed fin, throat pleats and a mouth line by tone, `light: "top"` |
 | `neon.ts` | `text3d` lettering that glows inside a rounded border built from capsules, with its halo; on the light field the tubes ink dark. `light: "front-flat"` |
-| `still-life.ts` | `ground()` under a cube, a `glass()` ball, a dark egg and a column, tipped to look down on the floor; on paper the floor stays blank and the glass prints as an outline |
+| `still-life.ts` | `ground()` under a cube, a `glass()` ball, a dark `gloss()` egg and a column, tipped to look down on the floor; on paper the floor stays blank and the glass prints as an outline |
 | `die.ts` | `light: "faces"` and `edges: true` on a cube, pips cut with `subtract` and darkened by the cutter's `tone`, `scale`, `floor` so the holes open to black |

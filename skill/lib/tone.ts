@@ -1,4 +1,5 @@
 import type { Lighting } from "./lights.ts";
+import type { Blocks, Half } from "./photo.ts";
 import { SURFACE, type Field } from "./raymarch.ts";
 
 export const TONE_KEYS = ["exposure", "contrast", "gamma", "ambient", "key", "floor"] as const;
@@ -81,10 +82,10 @@ function cellsOf(f: Field, edges: boolean, mode: Mode): Cells {
             sh += f.shade[j]!;
             continue;
           }
-          const v = f.lum[j]!;
-          cv += f.cover[j]!;
-          l += print && surface === SURFACE.glass && v < PRINT.glassBelow ? 1 - v : v;
-          g += f.glow[j]!;
+          const v = f.lum[j]!, k = f.cover[j]!;
+          cv += k;
+          l += k * (print && surface === SURFACE.glass && v < PRINT.glassBelow ? 1 - v : v);
+          g += k * f.glow[j]!;
         }
       const i = r * f.cols + c;
       cover[i] = cv / n;
@@ -165,6 +166,32 @@ function mapCells(cells: Cells, mode: Mode, tone: Tone, ramps: Lighting["ramp"])
 
 export function glyphsOf(f: Field, tone: Tone, edges: boolean, ramps: Lighting["ramp"] = "full"): Record<Mode, Glyphs> {
   return { dark: mapCells(cellsOf(f, edges, "dark"), "dark", tone, ramps), light: mapCells(cellsOf(f, edges, "light"), "light", tone, ramps) };
+}
+
+const SOLID_HALF = { on: 0.3, gamma: 0.8, lift: 0.3 };
+
+export function blocksOf(f: Field, tone: Tone): Blocks {
+  const half = (c: number, r: number, from: number, to: number): Half => {
+    let lum = 0, cover = 0, n = 0;
+    for (let y = r * f.sy + from; y < r * f.sy + to; y++)
+      for (let x = c * f.sx; x < (c + 1) * f.sx; x++) {
+        const j = y * f.w + x;
+        cover += f.cover[j]!;
+        lum += f.cover[j]! * Math.max(f.lum[j]!, f.glow[j]!);
+        n++;
+      }
+    const frac = cover / n;
+    if (frac <= SOLID_HALF.on) return null;
+    const v = shadeHalf(Math.pow(lum / cover, SOLID_HALF.gamma) * (SOLID_HALF.lift + (1 - SOLID_HALF.lift) * frac), tone);
+    return v < tone.floor ? null : v;
+  };
+  const top: Half[] = [], bottom: Half[] = [], mid = Math.floor(f.sy / 2);
+  for (let r = 0; r < f.rows; r++)
+    for (let c = 0; c < f.cols; c++) {
+      top.push(half(c, r, 0, mid));
+      bottom.push(half(c, r, mid, f.sy));
+    }
+  return { cols: f.cols, rows: f.rows, top, bottom };
 }
 
 export const shadeHalf = (t: number, tone: Tone) => sCurve(Math.min(1, Math.pow(t, 1 / tone.gamma) * Math.pow(2, tone.exposure)), tone.contrast);

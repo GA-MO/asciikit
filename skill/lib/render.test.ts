@@ -274,3 +274,44 @@ describe("readability rules, measured", () => {
     expect(thinParts([text3d("HI", { size: 0.2 }).node], 3)[0]).toMatch(/letters blur/);
   });
 });
+
+describe("blocks, lens, gloss and see-through glass", () => {
+  const dark = (x: unknown) => {
+    const p = draw(solid(x));
+    if (p.kind !== "glyphs") throw new Error("expected glyphs");
+    return p.modes.dark;
+  };
+  const level = (c: { ch: string } | null | undefined) => RAMP.indexOf(c?.ch ?? " ");
+  test("look blocks draws a 3D scene in half blocks, lit at the upper left, in many greys", () => {
+    const p = draw(solid({ parts: [sphere(1)], look: "blocks" }));
+    if (p.kind !== "blocks") throw new Error("expected blocks");
+    const { cols, rows, top, bottom } = p.blocks, at = (c: number, r: number) => top[r * cols + c] ?? 0;
+    expect(at(Math.round(cols * 0.42), Math.round(rows * 0.33))).toBeGreaterThan(at(Math.round(cols * 0.6), Math.round(rows * 0.7)));
+    expect(new Set([...top, ...bottom].filter((v) => v !== null).map((v) => Math.round((v ?? 0) * 15))).size).toBeGreaterThan(10);
+  });
+  test("a wider lens draws the near ball bigger against the far one", () => {
+    const ratio = (fov?: number) => {
+      const m = dark({ parts: [union(sphere(0.5).at(-1, 0, -1.5), sphere(0.5).at(1, 0, 1.5))], ...(fov ? { fov } : {}) });
+      let far = 0, near = 0;
+      m.cells.forEach((c, i) => {
+        if (c) i % m.cols < m.cols / 2 ? far++ : near++;
+      });
+      return near / far;
+    };
+    expect(ratio(60)).toBeGreaterThan(ratio() * 1.4);
+  });
+  test("a glossy ball draws unlike a matte one and keeps a highlight that reaches the top of the ramp", () => {
+    const matte = dark({ parts: [sphere(1)] }), gloss = dark({ parts: [sphere(1).gloss()] });
+    expect(toText({ kind: "glyphs", modes: { dark: gloss, light: gloss } }, "dark")).not.toBe(toText({ kind: "glyphs", modes: { dark: matte, light: matte } }, "dark"));
+    expect(gloss.cells.some((c) => c?.ch === "@")).toBe(true);
+  });
+  test("glass shows what stands behind it: a bar behind the ball brightens its inside", () => {
+    const inside = (m: ReturnType<typeof dark>) => {
+      let sum = 0;
+      for (let r = 12; r < 24; r++) for (let c = 28; c < 36; c++) sum += level(m.cells[r * m.cols + c]);
+      return sum;
+    };
+    const behind = box([0.5, 3, 0.5]).at(0, 0, 2.2);
+    expect(inside(dark({ parts: [sphere(1).glass()], bleed: [behind] }))).toBeGreaterThan(inside(dark({ parts: [sphere(1).glass()] })) * 1.3);
+  });
+});

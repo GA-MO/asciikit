@@ -3,11 +3,11 @@ import type { Node, Primitive, Vec2, Vec3 } from "./scene.ts";
 import { add, clamp, dot, len, mul, sub, type V } from "./vec.ts";
 
 export type Box = { lo: V; hi: V };
-export type Surface = "solid" | "glass" | "ground";
+export type Surface = "solid" | "glass" | "gloss" | "ground";
 export type Leaf = { id: number; tone: number | null; glow: number; surface: Surface; fade: number };
 export type Solid = { d: (p: V) => number; leaf: (p: V) => Leaf; box: Box };
 
-type Ctx = { tone: number | null; glow: number; glass: boolean; id: number | null; next: { id: number } };
+type Ctx = { tone: number | null; glow: number; surface: "solid" | "glass" | "gloss"; id: number | null; next: { id: number } };
 
 const GROUND = { thickness: 0.01, fade: 0.45 };
 
@@ -174,7 +174,7 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
       return { d: (p) => extruded(shape(p[0], p[1]), p[2], n.depth / 2), box: boxOf([Math.min(...xs), Math.min(...ys), -n.depth / 2], [Math.max(...xs), Math.max(...ys), n.depth / 2]) };
     }
     case "text": {
-      const word = lettering(n.text), s = n.size, bevel = Math.min(0.04 * s, n.depth / 4);
+      const word = lettering(n.text, n.weight), s = n.size, bevel = Math.min(0.04 * s, n.depth / 4);
       return { d: (p) => extruded(word.distance(p[0] / s, p[1] / s) * s, p[2], n.depth / 2, bevel), box: sym((word.width / 2 + 0.05) * s, 0.9 * s, n.depth / 2) };
     }
   }
@@ -271,7 +271,9 @@ function compile(n: Node, ctx: Ctx): Solid {
     case "glow":
       return compile(n.kid, { ...ctx, glow: Math.max(ctx.glow, n.t) });
     case "glass":
-      return compile(n.kid, { ...ctx, glass: true });
+      return compile(n.kid, { ...ctx, surface: "glass" });
+    case "gloss":
+      return compile(n.kid, { ...ctx, surface: ctx.surface === "glass" ? "glass" : "gloss" });
     case "ground": {
       const r = n.r, half = r * GROUND.thickness, id = ++ctx.next.id;
       return {
@@ -293,13 +295,13 @@ function compile(n: Node, ctx: Ctx): Solid {
     }
     default: {
       const { d, box } = primitive(n);
-      const leaf: Leaf = { id: ctx.id ?? ++ctx.next.id, tone: ctx.tone, glow: ctx.glow, surface: ctx.glass ? "glass" : "solid", fade: 1 };
+      const leaf: Leaf = { id: ctx.id ?? ++ctx.next.id, tone: ctx.tone, glow: ctx.glow, surface: ctx.surface, fade: 1 };
       return { d, leaf: () => leaf, box };
     }
   }
 }
 
-export const solidOf = (nodes: Node[]): Solid => compile({ kind: "union", kids: nodes }, { tone: null, glow: 0, glass: false, id: null, next: { id: 0 } });
+export const solidOf = (nodes: Node[]): Solid => compile({ kind: "union", kids: nodes }, { tone: null, glow: 0, surface: "solid", id: null, next: { id: 0 } });
 
 export const withoutGround = (n: Node): Node | null => strip(n, (k) => k.kind === "ground");
 export const withoutGlass = (n: Node): Node | null => strip(n, (k) => k.kind === "glass");
@@ -326,6 +328,7 @@ function strip(n: Node, drop: (n: Node) => boolean): Node | null {
     case "tone":
     case "glow":
     case "glass":
+    case "gloss":
     case "mirror": {
       const kid = again(n.kid);
       return kid === n.kid ? n : kid && { ...n, kid };

@@ -1,6 +1,6 @@
 import { colsOf, toneOf, type Picture, type Ready } from "./draw.ts";
 import { lighting, type Lighting } from "./lights.ts";
-import { CAMERA_Z, FOCAL, SURFACE, emission, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
+import { CAMERA_Z, SURFACE, emission, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
 import { corners, solidOf, withoutGround, type Leaf, type Solid } from "./solid.ts";
 import { glyphsOf, toned, type Tone } from "./tone.ts";
 import { dot, norm, rotY, sub, type V } from "./vec.ts";
@@ -72,7 +72,7 @@ export function rasterize(mesh: Mesh, fr: Framing, grid: Grid, light: Lighting, 
     const q = rotY(sub(v.p, c), angle), n = rotY(v.n, angle);
     const p: V = [q[0] * s, q[1] * s, -q[2] * s];
     const z = p[2] - CAMERA_Z;
-    return { p, n: [n[0], n[1], -n[2]] satisfies V, x: ((p[0] / z / FOCAL / aspect + 1) / 2) * f.w, y: ((1 - p[1] / z / FOCAL) / 2) * f.h, z };
+    return { p, n: [n[0], n[1], -n[2]] satisfies V, x: ((p[0] / z / fr.focal / aspect + 1) / 2) * f.w, y: ((1 - p[1] / z / fr.focal) / 2) * f.h, z };
   });
   const ro: V = [0, 0, CAMERA_Z];
   for (let t = 0; t < mesh.tris.length; t += 3) {
@@ -125,6 +125,6 @@ export function spin(scene: Ready, frames = FRAMES.initial, givenCols: number | 
     const q = rotY(sub(p, mid), a);
     return [q[0] + mid[0], q[1] + mid[1], q[2] + mid[2]] satisfies V;
   }));
-  const fr = frameAround(extent, grid, swept), mesh = meshOf(solid, extent.lo, extent.hi), light = toned(lighting(scene.light), tone);
+  const fr = frameAround(extent, grid, swept, extent, scene.fov), mesh = meshOf(solid, extent.lo, extent.hi), light = toned(lighting(scene.light), tone);
   return angles.map((a) => ({ kind: "glyphs", modes: glyphsOf(rasterize(mesh, fr, grid, light, a), tone, scene.edges, light.ramp) }));
 }

@@ -3,7 +3,8 @@
 A standing check that the skill (`skill/`) draws at least as well as the two earlier versions the owner likes: the v0 prototype (`lab/v0-prototype`, ring, saturn and heart at 64×36) and the lab's recommended row (`13-hillclimb` variant `tone` on the dark field, `19-tone` on the light field, the seven lab scenes at 64 columns). The skill side renders the matching scenes in `skill/tests/scenes/` at the same size.
 
 ```sh
-bun lab/20-bench/bench.ts 1729      # 17 pairs into out/shots/pNN-A.png and -B.png, shuffled with the seed; the key in out/key.json
+bun lab/20-bench/bench.ts 1729      # all 31 pairs into out/shots/pNN-A.png and -B.png, shuffled with the seed; the key in out/key.json
+bun lab/20-bench/bench.ts 2412 gal  # only the pairs whose id starts with gal
 bun test lab/20-bench               # results.json has no loss, and the measured guards below hold
 ```
 
@@ -52,6 +53,40 @@ Measured on the ring at 64×36 with `draw()` and v0's own output (mean glyph gre
 4. Letters. `text3d` gained lowercase and a heavier stroke (0.12 of the capital height) after the judges preferred the lab's bold lowercase "ascii".
 
 `bench.test.ts` keeps 1 to 3 measured: the ring's mean grey within 3 points of v0's and reaching `@`, the torus covering at least 90% of the lab card's cells, and the cube free of `%@`.
+
+## The gallery pairs
+
+Fourteen more pairs put the skill against the cards of `lab/gallery.html` that the site picked as the lab's best: the cards of 13 (torus with its line, cube, word), the hand-typed heart of 12, the photo and the ring in half blocks of 05, the light print of 19, the still life, the 12 solids, the extruded ARC and the matte, glossy and glass balls of 16, the letter with edge strokes of 03, and the cup and cat of 17. The lab side is the card cut out of the gallery page as it is; the skill side renders `scenes/<name>.ts` with `draw()`. Both are shot at 1000×702.
+
+In an earlier blind round on the same day (from the website work, judges not recorded here) the lab won the half-block ring and the materials with both judges, and the still life, the 12 solids, ARC and the light ring were split. The skill lacked what those cards show. Added to the skill:
+
+| lab card | what the skill lacked | added |
+|---|---|---|
+| ring in half blocks (05) | half blocks for a 3D scene | `look: "blocks"`: the same raymarch on a 6×10 sample grid, each half cell averaged and shaded; a half is on at 30% coverage, as in 05 |
+| matte, glossy, glass (16) | a glossy material, see-through glass | `.gloss()`: a mirror bounce (0.35 plus Fresnel) of the parts and of a light sky above, and a tight highlight; glass now refracts once through the part and adds what it sees, dimmed by the path |
+| still life, 12 solids (16) | a floor that fades, a lens | `ground()` drops floor samples darker than 0.03 so the floor fades into the field, as 16 does; `fov` (15 to 75°, default 33.4) |
+| ARC (16) | letters that read: the C closed up like a G | stroke ends are cut square, the C opens wider, and `text3d` takes a `weight`; ARC uses 0.08 |
+
+Round 2 with those (seed 2412, judges E and F): the skill won 12 pairs with both judges. Both judges preferred the lab's heart; the skill's heart, seen at 1000 px, showed a ledge where the tip met the lobes (blend radius 0.12, now 0.45 in `scenes/heart.ts`). One judge preferred the lab's half-block ring for a less ragged edge: the skill turned a half on at 40% coverage, now 30%. Round 3 on just those two (seeds 5101 and 5102, judges I and J): wins with both. The word pairs of the first table were judged again after the letters changed (seed 3313, judges G and H): wins with both.
+
+| pair | judge E | judge F | round 3 |
+|---|---|---|---|
+| ring and line | win | win | |
+| cube | win | win | |
+| word ascii | win | win | |
+| heart | loss | loss | win, win (I, J) |
+| photo in half blocks | win | win | |
+| ring on paper | win | win | |
+| still life | win | win | |
+| 12 solids | win | win | |
+| ARC | win | win | |
+| letter with edges | win | win | |
+| cup | win | win | |
+| cat | win | win | |
+| ring in half blocks | loss | win | win, win (I, J) |
+| matte, glossy, glass | win | win | |
+
+`results.json` holds every verdict; an entry with `earlier` keeps the verdicts it replaced.
 
 ## Runs on Windows
 

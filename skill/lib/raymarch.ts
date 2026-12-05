@@ -17,10 +17,11 @@ export type Field = Grid & {
   shade: Float32Array;
 };
 
-export const SURFACE: Record<Surface, number> = { solid: 1, glass: 2, ground: 3 };
+export const SURFACE: Record<Surface, number> = { solid: 1, glass: 2, ground: 3, gloss: 4 };
 
 export const CAMERA_Z = -5;
-export const FOCAL = 0.3;
+export const FOV = { min: 15, max: 75, initial: (360 / Math.PI) * Math.atan(0.3) };
+export const focalOf = (fovDeg: number) => Math.tan((fovDeg * Math.PI) / 360);
 export const FRAME_ASPECT = 1.425;
 
 export const LOOKS = {
@@ -45,7 +46,7 @@ export function emptyField(grid: Grid): Field {
 const screenU = (f: { w: number; h: number }, x: number) => ((x + 0.5) / f.w * 2 - 1) * (f.w / f.h);
 const screenV = (f: { h: number }, y: number) => -((y + 0.5) / f.h * 2 - 1);
 
-export type Framing = { center: V; scale: number; extent: Box };
+export type Framing = { center: V; scale: number; extent: Box; focal: number };
 
 const SAMPLES = 40, FILL = 0.88;
 
@@ -67,13 +68,13 @@ export function solidPoints(solid: Solid): V[] {
 
 export const solidExtent = (solid: Solid): Box => boxAround(solidPoints(solid));
 
-export function frameAround(extent: Box, grid: Grid, around: V[] = corners(extent), bounds: Box = extent): Framing {
+export function frameAround(extent: Box, grid: Grid, around: V[] = corners(extent), bounds: Box = extent, fov: number = FOV.initial): Framing {
   const center: V = [(extent.lo[0] + extent.hi[0]) / 2, (extent.lo[1] + extent.hi[1]) / 2, (extent.lo[2] + extent.hi[2]) / 2];
-  const aspect = (grid.cols * grid.sx) / (grid.rows * grid.sy);
+  const aspect = (grid.cols * grid.sx) / (grid.rows * grid.sy), focal = focalOf(fov);
   const fits = (s: number) =>
     around.every((c) => {
       const x = (c[0] - center[0]) * s, y = (c[1] - center[1]) * s, depth = -(c[2] - center[2]) * s - CAMERA_Z;
-      return depth > 1.5 && Math.abs(x / (depth * FOCAL)) <= aspect * FILL && Math.abs(y / (depth * FOCAL)) <= FILL;
+      return depth > 1.5 && Math.abs(x / (depth * focal)) <= aspect * FILL && Math.abs(y / (depth * focal)) <= FILL;
     });
   let a = -30, b = 30;
   for (let i = 0; i < 80; i++) {
@@ -81,7 +82,7 @@ export function frameAround(extent: Box, grid: Grid, around: V[] = corners(exten
     if (fits(Math.exp(m))) a = m;
     else b = m;
   }
-  return { center, scale: Math.exp(a), extent: bounds };
+  return { center, scale: Math.exp(a), extent: bounds, focal };
 }
 
 const EPS = 1e-3, STEP = 0.8;
@@ -99,7 +100,15 @@ export function shadePoint(n: V, p: V, rd: V, light: Lighting, shadow: number, a
 export const emission = (glow: number, facing: number) => glow * (0.35 + 0.65 * facing);
 
 const GLASS = { base: 0.04, edge: 0.9, edgePow: 2, spec: 1.5, shadow: 0.5 };
-const GROUND = { albedo: 0.1 };
+const GROUND = { albedo: 0.1, cut: 0.03 };
+const BOUNCE = { depth: 2, reach: 14, mirror: 0.35, spec: 1.5, specPow: 60, ior: 1.5, absorb: 0.35, through: 0.8 };
+
+const reflectOf = (d: V, n: V): V => sub(d, mul(n, 2 * dot(d, n)));
+function refractOf(d: V, n: V, eta: number): V | null {
+  const c = -dot(n, d), k = 1 - eta * eta * (1 - c * c);
+  return k < 0 ? null : add(mul(d, eta), mul(n, eta * c - Math.sqrt(k)));
+}
+const skyOf = (d: V) => 0.7 * clamp((d[1] - 0.35) / 0.4);
 
 export function surfaceLum(light: Lighting, s: { diff: number; spec: number; rim: number }, leaf: Pick<Leaf, "tone" | "glow" | "surface" | "fade">, facing: number): number {
   if (leaf.surface === "glass") return Math.max(clamp(GLASS.base + GLASS.edge * Math.pow(1 - facing, GLASS.edgePow) + GLASS.spec * light.spec * s.spec), emission(leaf.glow, facing));
@@ -124,13 +133,66 @@ export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid, op
     }
     return sh;
   };
+  const normalAt = (p: V): V => {
+    const e = 1e-3;
+    return norm([
+      sdfAt([p[0] + e, p[1], p[2]]) - sdfAt([p[0] - e, p[1], p[2]]),
+      sdfAt([p[0], p[1] + e, p[2]]) - sdfAt([p[0], p[1] - e, p[2]]),
+      sdfAt([p[0], p[1], p[2] + e]) - sdfAt([p[0], p[1], p[2] - e]),
+    ]);
+  };
+  const traceFrom = (o: V, d: V): number | null => {
+    let t = 0.02;
+    for (let i = 0; i < 160 && t < BOUNCE.reach; i++) {
+      const h = sdfAt(add(o, mul(d, t)));
+      if (h < EPS) return t;
+      t += h * STEP;
+    }
+    return null;
+  };
+  const exitFrom = (o: V, d: V): { q: V; path: number } => {
+    let t = 0.01;
+    for (let i = 0; i < 80; i++) {
+      const h = -sdfAt(add(o, mul(d, t)));
+      if (h < EPS) break;
+      t += Math.max(h, 0.005);
+    }
+    return { q: add(o, mul(d, t)), path: t };
+  };
+  const shade = (p: V, rd: V, bounce: number) => {
+    const n = normalAt(p);
+    const l = light.kind === "directional" ? norm(light.at) : norm(sub(light.at, p));
+    const so = add(p, mul(n, 0.01));
+    const sh = opaque === solid ? softShadow(so, l, sdfAt) : Math.min(softShadow(so, l, blockerAt), softShadow(so, l, sdfAt) > 0 ? 1 : GLASS.shadow);
+    let occ = 0;
+    for (let k = 1; k <= 5; k++) occ += (0.06 * k - sdfAt(add(p, mul(n, 0.06 * k)))) / k;
+    const leaf = solid.leaf(toScene(p));
+    const facing = Math.max(0, -dot(n, rd)), lit = shadePoint(n, p, rd, light, sh, clamp(1 - 2.5 * occ));
+    let lum = surfaceLum(light, lit, leaf, facing);
+    if (bounce > 0 && (leaf.surface === "gloss" || leaf.surface === "glass")) {
+      const fres = 0.04 + 0.96 * Math.pow(1 - facing, 5), r = reflectOf(rd, n), sharp = Math.pow(Math.max(0, dot(n, norm(sub(l, rd)))), BOUNCE.specPow) * clamp(sh);
+      const seen = (o: V, d: V) => {
+        const t = traceFrom(o, d);
+        return t === null ? skyOf(d) : shade(add(o, mul(d, t)), d, bounce - 1).lum;
+      };
+      if (leaf.surface === "gloss") {
+        const k = BOUNCE.mirror + (1 - BOUNCE.mirror) * fres;
+        lum = Math.max(clamp(lum * (1 - k) + k * seen(so, r) + BOUNCE.spec * light.spec * sharp), emission(leaf.glow, facing));
+      } else {
+        const into = refractOf(rd, n, 1 / BOUNCE.ior) ?? r, { q, path } = exitFrom(add(p, mul(n, -0.01)), into), nq = mul(normalAt(q), -1);
+        const out = refractOf(into, nq, BOUNCE.ior) ?? reflectOf(into, nq);
+        lum = clamp(lum + (1 - fres) * BOUNCE.through * seen(add(q, mul(out, 0.02)), out) * Math.exp(-BOUNCE.absorb * path));
+      }
+    }
+    return { n, l, sh, leaf, facing, lum };
+  };
   const blo: V = [(fr.extent.lo[0] - c[0]) * s - 0.05, (fr.extent.lo[1] - c[1]) * s - 0.05, -(fr.extent.hi[2] - c[2]) * s - 0.05];
   const bhi: V = [(fr.extent.hi[0] - c[0]) * s + 0.05, (fr.extent.hi[1] - c[1]) * s + 0.05, -(fr.extent.lo[2] - c[2]) * s + 0.05];
   const f = emptyField(grid);
   const ro: V = [0, 0, CAMERA_Z];
   for (let y = 0; y < f.h; y++)
     for (let x = 0; x < f.w; x++) {
-      const rd = norm([screenU(f, x) * FOCAL, screenV(f, y) * FOCAL, 1]);
+      const rd = norm([screenU(f, x) * fr.focal, screenV(f, y) * fr.focal, 1]);
       let t0 = 0, t1 = Infinity;
       for (let a = 0; a < 3; a++) {
         const inv = 1 / rd[a]!, ta = (blo[a]! - ro[a]!) * inv, tb = (bhi[a]! - ro[a]!) * inv;
@@ -148,24 +210,12 @@ export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid, op
         t += d * STEP;
       }
       if (!hit) continue;
-      const i = y * f.w + x, p = add(ro, mul(rd, t)), e = 1e-3;
-      const n = norm([
-        sdfAt([p[0] + e, p[1], p[2]]) - sdfAt([p[0] - e, p[1], p[2]]),
-        sdfAt([p[0], p[1] + e, p[2]]) - sdfAt([p[0], p[1] - e, p[2]]),
-        sdfAt([p[0], p[1], p[2] + e]) - sdfAt([p[0], p[1], p[2] - e]),
-      ]);
-      const l = light.kind === "directional" ? norm(light.at) : norm(sub(light.at, p));
-      const so = add(p, mul(n, 0.01));
-      const sh = opaque === solid ? softShadow(so, l, sdfAt) : Math.min(softShadow(so, l, blockerAt), softShadow(so, l, sdfAt) > 0 ? 1 : GLASS.shadow);
-      let occ = 0;
-      for (let k = 1; k <= 5; k++) occ += (0.06 * k - sdfAt(add(p, mul(n, 0.06 * k)))) / k;
-      const leaf = solid.leaf(toScene(p));
-      const facing = Math.max(0, -dot(n, rd));
-      f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, sh, clamp(1 - 2.5 * occ)), leaf, facing);
+      const i = y * f.w + x, { n, l, sh, leaf, facing, lum } = shade(add(ro, mul(rd, t)), rd, BOUNCE.depth);
+      f.lum[i] = lum;
       f.surface[i] = SURFACE[leaf.surface];
       if (leaf.surface === "ground" && dot(n, l) > 0.05) f.shade[i] = (1 - clamp(sh)) * leaf.fade;
       f.glow[i] = emission(leaf.glow, facing);
-      f.cover[i] = 1;
+      f.cover[i] = leaf.surface === "ground" && lum < GROUND.cut ? 0 : 1;
       f.depth[i] = t;
       f.normal[i * 3] = n[0];
       f.normal[i * 3 + 1] = n[1];
