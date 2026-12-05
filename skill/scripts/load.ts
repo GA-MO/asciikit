@@ -1,11 +1,11 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { COLS, type Ready } from "../lib/draw.ts";
+import type { Ready } from "../lib/draw.ts";
 import { BGS, isBg, type Bg } from "../lib/export.ts";
 import { FRAMES } from "../lib/motion.ts";
 import { decodePng, isPng } from "../lib/png.ts";
-import { parseSceneModule, type Image } from "../lib/scene.ts";
+import { COLS, parseSceneModule, type Image } from "../lib/scene.ts";
 import { TONE_KEYS, TONE_SPEC, type Tone, type ToneKey } from "../lib/tone.ts";
 import { decodeWithBrowser } from "./browser.ts";
 
@@ -14,7 +14,7 @@ export class UsageError extends Error {}
 export const FORMATS = ["txt", "ansi", "html", "svg", "png"] as const;
 export type Format = (typeof FORMATS)[number];
 
-export type Options = { files: string[]; out: string | null; bg: Bg; cols: number; tone: Partial<Tone>; formats: Format[]; motion: boolean; frames: number; play: boolean };
+export type Options = { files: string[]; out: string | null; bg: Bg; cols: number | null; tone: Partial<Tone>; formats: Format[]; motion: boolean; frames: number; play: boolean };
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 const isToneKey = (s: string): s is ToneKey => TONE_KEYS.some((k) => k === s);
@@ -24,7 +24,7 @@ const SWITCHES = ["motion", "play"] as const;
 
 export const OPTION_HELP = `  --out <dir>      where files go (default: an out/ folder next to each scene file)
   --bg <mode>      ${BGS.join(", ")} (auto: HTML and SVG follow the viewer's light or dark setting), default dark
-  --cols <n>       whole number from ${COLS.min} to ${COLS.max}, default ${COLS.initial}
+  --cols <n>       whole number from ${COLS.min} to ${COLS.max}; default the scene's own cols, else ${COLS.initial}
   --formats <list> any of ${FORMATS.join(",")}, default all
   --motion         also write <name>-motion.html: the subject turning once, played as text
   --frames <n>     frames per turn for --motion and --play, ${FRAMES.min} to ${FRAMES.max}, default ${FRAMES.initial}
@@ -44,7 +44,7 @@ function whole(flag: string, raw: string, min: number, max: number): number {
 
 export function parseOptions(argv: string[]): Options {
   const seen = new Set<string>();
-  const o: Options = { files: [], out: null, bg: "dark", cols: COLS.initial, tone: {}, formats: [...FORMATS], motion: false, frames: FRAMES.initial, play: false };
+  const o: Options = { files: [], out: null, bg: "dark", cols: null, tone: {}, formats: [...FORMATS], motion: false, frames: FRAMES.initial, play: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (!arg.startsWith("--")) {
@@ -109,5 +109,5 @@ export async function loadScene(file: string): Promise<{ name: string; prompt: s
   const { prompt, scene } = parseSceneModule(mod, basename(file));
   const name = basename(file, extname(file));
   if (scene.kind !== "photo") return { name, prompt, scene };
-  return { name, prompt, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), scene.photo)) : scene.photo, tone: scene.tone } };
+  return { name, prompt, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), scene.photo)) : scene.photo, tone: scene.tone, cols: scene.cols, aspect: scene.aspect } };
 }

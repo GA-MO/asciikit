@@ -79,10 +79,17 @@ describe("parseScene", () => {
   test("an unknown light", () => expect(() => parseScene({ parts: [sphere(1)], light: "sun" })).toThrow(/light must be one of "upper-left"/));
   test("a misspelt key", () => expect(() => parseScene({ parts: [sphere(1)], ligth: "top" })).toThrow(/unknown key "ligth"/));
   test("edges as a string", () => expect(() => parseScene({ parts: [sphere(1)], edges: "yes" })).toThrow(/edges must be true or false/));
-  test("a photo path", () => expect(parseScene({ photo: "pear.png" })).toEqual({ kind: "photo", photo: "pear.png", tone: {} }));
+  test("a photo path", () => expect(parseScene({ photo: "pear.png" })).toEqual({ kind: "photo", photo: "pear.png", tone: {}, cols: null, aspect: 1.425 }));
   test("a photo with the wrong byte count", () => expect(() => parseScene({ photo: { width: 2, height: 2, data: new Uint8Array(3) } })).toThrow(/2 × 2 × 4|width × height × 4/));
   test("a photo of zero width", () => expect(() => parseScene({ photo: { width: 0, height: 2, data: new Uint8Array(0) } })).toThrow(/width must be a whole number/));
   test("a photo with parts too", () => expect(() => parseScene({ photo: "a.png", parts: [] })).toThrow(/unknown key "parts"/));
+  test("aspect rides with the scene and defaults to 1.425", () => {
+    expect(parseScene({ parts: [sphere(1)], aspect: 0.8 })).toMatchObject({ aspect: 0.8 });
+    expect(parseScene({ parts: [sphere(1)] })).toMatchObject({ aspect: 1.425 });
+  });
+  for (const bad of [0.4, 3.5, Number.NaN, "1"]) test(`aspect ${String(bad)} is refused`, () => expect(() => parseScene({ parts: [sphere(1)], aspect: bad })).toThrow(/aspect \(frame width over height\) must be a number from 0.5 to 3/));
+  test("cols rides with the scene", () => expect(parseScene({ parts: [sphere(1)], cols: 120 })).toMatchObject({ cols: 120 }));
+  for (const bad of [15, 321, 96.5, "96", Number.NaN]) test(`cols ${String(bad)} is refused`, () => expect(() => parseScene({ parts: [sphere(1)], cols: bad })).toThrow(/cols must be a whole number from 16 to 320/));
   test("tone settings ride with the scene", () => expect(parseScene({ parts: [sphere(1)], tone: { ambient: 0.2 } })).toMatchObject({ tone: { ambient: 0.2 } }));
   test("a tone setting out of range", () => expect(() => parseScene({ parts: [sphere(1)], tone: { exposure: 9 } })).toThrow(/tone.exposure must be a number from -3 to 3, got 9/));
   test("an unknown tone setting", () => expect(() => parseScene({ parts: [sphere(1)], tone: { brightness: 1 } })).toThrow(/unknown key "brightness"/));

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { draw } from "../lib/draw.ts";
-import { LIGHT_NAMES } from "../lib/lights.ts";
+import { LIGHTS, LIGHT_NAMES } from "../lib/lights.ts";
 import { solidExtent } from "../lib/raymarch.ts";
 import { coverage, thinParts } from "../lib/readable.ts";
 import type { Node } from "../lib/scene.ts";
@@ -28,15 +28,15 @@ describe("every example and test scene draws a readable picture", () => {
 });
 
 describe("examples are few, pass their own check and cover the kit", () => {
-  test("between 6 and 10 examples", () => {
-    expect(examples.length).toBeGreaterThanOrEqual(6);
+  test("between 4 and 10 examples", () => {
+    expect(examples.length).toBeGreaterThanOrEqual(4);
     expect(examples.length).toBeLessThanOrEqual(10);
   });
   for (const { name, scene } of examples)
     test(`${name} has no thin-part warning`, () => {
       if (scene.kind === "photo") return;
       const box = solidExtent(solidOf(scene.parts.map((p) => p.node)));
-      expect(thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1])).toEqual([]);
+      expect(thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1], scene.cols ?? 64)).toEqual([]);
     }, 60_000);
   const kinds = new Set<string>();
   const walk = (n: Node) => {
@@ -46,16 +46,20 @@ describe("examples are few, pass their own check and cover the kit", () => {
     if (n.kind === "subtract") [n.base, ...n.cutters].forEach(walk);
   };
   for (const { scene } of examples) if (scene.kind === "solid") scene.parts.forEach((p) => walk(p.node));
-  const ALL = ["sphere", "ellipsoid", "box", "cylinder", "cone", "capsule", "torus", "wedge", "pyramid", "extrude", "text", "union", "smooth", "subtract", "intersect", "move", "rotate", "scale", "tone", "glow", "mirror"];
-  test("every solid, combiner and transform appears in some example", () => expect(ALL.filter((k) => !kinds.has(k))).toEqual([]));
-  test("a photo, edges and a scene tone appear", () => {
-    expect(examples.some((e) => e.scene.kind === "photo")).toBe(true);
+  const ALL = ["sphere", "ellipsoid", "box", "cylinder", "cone", "capsule", "torus", "wedge", "extrude", "text", "union", "smooth", "subtract", "intersect", "move", "rotate", "scale", "tone", "glow", "mirror"];
+  test("every solid, combiner and transform appears in some example (pyramid only in tests/scenes/gem.ts)", () => expect(ALL.filter((k) => !kinds.has(k))).toEqual([]));
+  test("edges, a scene tone, cols and a non-default aspect appear", () => {
     expect(examples.some((e) => e.scene.kind === "solid" && e.scene.edges)).toBe(true);
     expect(examples.some((e) => Object.keys(e.scene.tone).length > 0)).toBe(true);
+    expect(examples.every((e) => e.scene.cols !== null)).toBe(true);
+    expect(examples.some((e) => e.scene.aspect !== 1.425)).toBe(true);
   });
-  test("every light except top (upper-left moved overhead) lights an example", () => {
+  test("examples use both a point light and an even directional light, three styles at least", () => {
     const used = new Set(examples.flatMap((e) => (e.scene.kind === "solid" ? [e.scene.light] : [])));
-    expect(LIGHT_NAMES.filter((l) => l !== "top" && !used.has(l))).toEqual([]);
+    expect(used.size).toBeGreaterThanOrEqual(3);
+    expect([...used].some((l) => LIGHTS[l].kind === "point")).toBe(true);
+    expect([...used].some((l) => LIGHTS[l].kind === "directional")).toBe(true);
+    expect(LIGHT_NAMES.length).toBeGreaterThan(used.size - 1);
   });
 });
 

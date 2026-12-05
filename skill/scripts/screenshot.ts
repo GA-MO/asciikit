@@ -45,7 +45,8 @@ function heightFor(file: string, width: number): number {
     const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(readFileSync(file, "utf8"));
     if (m) return Math.round((width * Number(m[2])) / Number(m[1]));
   }
-  return Math.round(width / 1.425);
+  const ratio = /min\(100vw, ([\d.]+) \* 100vh\)/.exec(readFileSync(file, "utf8"));
+  return Math.round(width / (ratio ? Number(ratio[1]) : 1.425));
 }
 
 try {

@@ -9,6 +9,8 @@ export const MIN_SIZE = 0.001;
 export const MAX_SIZE = 1000;
 export const MAX_TEXT = 12;
 export const MAX_POINTS = 64;
+export const COLS = { min: 16, max: 320, initial: 64 };
+export const ASPECT = { min: 0.5, max: 3, initial: 1.425 };
 
 export type Node =
   | { kind: "sphere"; r: number }
@@ -205,11 +207,25 @@ export const intersect = (...parts: Shape[]) => new Shape({ kind: "intersect", k
 
 export type Image = { width: number; height: number; data: Uint8Array };
 
-export type SolidScene = { parts: Shape[]; light?: LightName; edges?: boolean; tone?: Partial<Tone> };
-export type PhotoScene = { photo: string | Image; tone?: Partial<Tone> };
+export type SolidScene = { parts: Shape[]; light?: LightName; edges?: boolean; tone?: Partial<Tone>; cols?: number; aspect?: number };
+export type PhotoScene = { photo: string | Image; tone?: Partial<Tone>; cols?: number; aspect?: number };
 export type Scene = SolidScene | PhotoScene;
 
-export type Parsed = { kind: "solid"; parts: Shape[]; light: LightName; edges: boolean; tone: Partial<Tone> } | { kind: "photo"; photo: string | Image; tone: Partial<Tone> };
+export type Parsed = ({ kind: "solid"; parts: Shape[]; light: LightName; edges: boolean } & Framed) | ({ kind: "photo"; photo: string | Image } & Framed);
+
+export type Framed = { tone: Partial<Tone>; cols: number | null; aspect: number };
+
+function parseAspect(x: unknown, where: string): number {
+  if (x === undefined) return ASPECT.initial;
+  if (typeof x !== "number" || !Number.isFinite(x) || x < ASPECT.min || x > ASPECT.max) fail(where, `aspect (frame width over height) must be a number from ${ASPECT.min} to ${ASPECT.max}, got ${show(x)}`);
+  return x;
+}
+
+function parseCols(x: unknown, where: string): number | null {
+  if (x === undefined) return null;
+  if (typeof x !== "number" || !Number.isInteger(x) || x < COLS.min || x > COLS.max) fail(where, `cols must be a whole number from ${COLS.min} to ${COLS.max}, got ${show(x)}`);
+  return x;
+}
 
 function parseTone(x: unknown, where: string): Partial<Tone> {
   if (x === undefined) return {};
@@ -239,17 +255,17 @@ export function parseImage(x: unknown, where: string): Image {
 export function parseScene(x: unknown, where = "scene"): Parsed {
   if (x instanceof Shape) fail(where, "must be an object { parts: Shape[] }, got a single shape (wrap it: { parts: [shape] })");
   if (!isRecord(x)) fail(where, `must be an object { parts: Shape[], light?, edges? } or { photo }, got ${show(x)}`);
-  const known = "photo" in x ? ["photo", "tone"] : ["parts", "light", "edges", "tone"];
+  const known = "photo" in x ? ["photo", "tone", "cols", "aspect"] : ["parts", "light", "edges", "tone", "cols", "aspect"];
   const extra = Object.keys(x).filter((k) => !known.includes(k));
   if (extra.length) fail(where, `unknown key${extra.length > 1 ? "s" : ""} ${extra.map(show).join(", ")}; a scene has ${known.join(", ")}`);
-  const tone = parseTone(x["tone"], where);
+  const tone = parseTone(x["tone"], where), cols = parseCols(x["cols"], where), aspect = parseAspect(x["aspect"], where);
   if ("photo" in x) {
     const photo = x["photo"];
     if (typeof photo === "string") {
       if (photo.trim() === "") fail(where, "photo must be a path to an image file, got an empty string");
-      return { kind: "photo", photo, tone };
+      return { kind: "photo", photo, tone, cols, aspect };
     }
-    return { kind: "photo", photo: parseImage(photo, where), tone };
+    return { kind: "photo", photo: parseImage(photo, where), tone, cols, aspect };
   }
   const parts = x["parts"];
   if (!Array.isArray(parts)) fail(where, `parts must be a list of shapes, got ${show(parts)}`);
@@ -262,7 +278,7 @@ export function parseScene(x: unknown, where = "scene"): Parsed {
   if (!isLightName(light)) fail(where, `light must be one of ${LIGHT_NAMES.map((l) => `"${l}"`).join(", ")}, got ${show(light)}`);
   const edges = x["edges"] ?? false;
   if (typeof edges !== "boolean") fail(where, `edges must be true or false, got ${show(edges)}`);
-  return { kind: "solid", parts: kids, light, edges, tone };
+  return { kind: "solid", parts: kids, light, edges, tone, cols, aspect };
 }
 
 export function parseSceneModule(mod: unknown, file: string): { prompt: string; scene: Parsed } {

@@ -1,4 +1,4 @@
-import { draw } from "../lib/draw.ts";
+import { colsOf, draw } from "../lib/draw.ts";
 import { toText } from "../lib/export.ts";
 import { solidExtent } from "../lib/raymarch.ts";
 import { RULES, coverage, thinParts, untoned } from "../lib/readable.ts";
@@ -7,7 +7,7 @@ import { solidOf } from "../lib/solid.ts";
 import { UsageError, loadScene, sceneFiles } from "./load.ts";
 
 const USAGE = `usage: node scripts/check.ts <scene.ts | folder> [more ...]
-Draws each scene at 64 columns and reports what will not read: parts too thin to show,
+Draws each scene at its own columns (64 when it names none) and reports what will not read: parts too thin to show,
 letters too small, a subject mostly in shadow, an empty picture. Exit 0: fine or warnings only, 1: an error.`;
 
 async function main(argv: string[]): Promise<number> {
@@ -26,7 +26,7 @@ async function main(argv: string[]): Promise<number> {
       if (cov.cells === 0) throw new Error("the picture is empty: nothing landed in any cell");
       if (scene.kind === "solid") {
         const solid = solidOf(scene.parts.map((p) => p.node)), box = solidExtent(solid);
-        notes.push(...thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1]));
+        notes.push(...thinParts(scene.parts.map((p) => p.node), box.hi[1] - box.lo[1], colsOf(scene)));
         if (cov.shadow > RULES.shadow) {
           const lit = coverage(draw({ ...scene, parts: scene.parts.map((p) => new Shape(untoned(p.node))) }));
           if (lit.shadow > RULES.shadow) notes.push(`${Math.round(lit.shadow * 100)}% of the subject is in shadow (the darkest mark, ., even with every part at full tone). Turn the subject toward the light, pick another light, or raise ambient in the scene's tone.`);

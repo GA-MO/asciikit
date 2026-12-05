@@ -10,7 +10,7 @@ const api = (dir: string) => JSON.stringify(relative(dir, join(SKILL, "lib", "sc
 const node = (args: string[]) => spawnSync("node", args, { cwd: SKILL, encoding: "utf8", timeout: 120_000 });
 
 describe("render options", () => {
-  test("defaults", () => expect(parseOptions(["a.ts"])).toMatchObject({ files: ["a.ts"], bg: "dark", cols: 64, formats: ["txt", "ansi", "html", "svg", "png"], motion: false }));
+  test("defaults", () => expect(parseOptions(["a.ts"])).toMatchObject({ files: ["a.ts"], bg: "dark", cols: null, formats: ["txt", "ansi", "html", "svg", "png"], motion: false }));
   test("both flag forms", () => expect(parseOptions(["a.ts", "--cols=80", "--bg", "light"])).toMatchObject({ cols: 80, bg: "light" }));
   const bad: [string[], RegExp][] = [
     [[], /at least one scene file/],
@@ -74,7 +74,7 @@ describe("the scripts run under Node's type stripping", () => {
     try {
       const file = join(dir, "ball.mts");
       writeFileSync(file, `import { sphere } from ${api(dir)};\nexport const prompt = "a ball";\nexport const scene = { parts: [sphere(1)] };\n`);
-      const res = node(["scripts/render.ts", file, "examples/pear.ts", "--motion", "--formats", "txt", "--out", dir]);
+      const res = node(["scripts/render.ts", file, "tests/scenes/pear.ts", "--motion", "--formats", "txt", "--out", dir]);
       expect(res.status).toBe(0);
       expect(res.stderr).toContain("pear is a photo, which cannot turn");
       expect(readdirSync(dir).sort()).toEqual(["ball-motion.html", "ball.mts", "ball.txt", "pear.txt"]);

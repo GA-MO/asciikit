@@ -69,9 +69,10 @@ export function untoned(n: Node): Node {
   }
 }
 
-export function thinParts(nodes: Node[], height: number): string[] {
+export function thinParts(nodes: Node[], height: number, cols = 64): string[] {
   const all = nodes.flatMap((n) => sizes(n, 1, []));
-  const limit = { rod: RULES.rod, ball: RULES.ball, letters: RULES.letters };
+  const k = Math.min(1, 64 / cols);
+  const limit = { rod: RULES.rod * k, ball: RULES.ball * k, letters: RULES.letters };
   const why = { rod: "breaks into faint dots instead of a line", ball: "shows as one faint cell, not a dot", letters: "letters blur into noise" };
   const seen = new Set<string>();
   return all.flatMap((s) => {

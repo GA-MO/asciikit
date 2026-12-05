@@ -35,32 +35,43 @@ node ~/.claude/skills/ascii/scripts/check.ts my-scene.ts
 node ~/.claude/skills/ascii/scripts/screenshot.ts rocket-out/rocket.html
 ```
 
-`skill/SKILL.md` is the full guide: the scene API, the lights, art direction per subject, what reads at 64 columns, what it cannot draw, and every option. `skill/examples/` has eight scenes, each briefed like an art direction (subject, view, light, mood), that between them use everything the kit can do: a retro rocket lifting off (the main one), an espresso with steam, a ringed planet, a cut gem, a humpback whale, an arcade cabinet, a neon sign and a pear photographed in half blocks. `bun test skill` fails if an example stops covering a solid, combiner, transform or light style, or if a published file holds anything but English. The plain test scenes (the lab's torus, sphere, cube, heart, letter mark and word, and the prompt test's cat, cup, house and others) live in `skill/tests/scenes/`.
+`skill/SKILL.md` is the full guide: the scene API, the lights, art direction per subject, what reads at 64 columns, what it cannot draw, and every option. `skill/examples/` has five scenes, each briefed like an art direction (subject, view, light, mood) and drawn at its own columns and frame shape: a retro rocket lifting off in a portrait frame (the main one), a ringed planet, a humpback whale, a neon OPEN sign that glows and haloes, and a die. Between them they use every solid but the pyramid, every combiner and transform, point and even light, edges, glow, scene tone, `cols` and `aspect`. `bun test skill` fails if they stop covering that, or if a published file holds anything but English. The plain test scenes (the lab's torus, sphere, cube, heart, letter mark and word, the prompt test's cat, cup, house and others, the gem with the pyramid and the pear photo in half blocks) live in `skill/tests/scenes/`.
 
 ## Numbers
 
-Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skill/` and three Thai prompts it had not seen (an elephant side-on with a long trunk, a wooden chair with a backrest, an open umbrella). It wrote one scene each by following `SKILL.md`. Another fresh agent saw only the three dark screenshots, shuffled, with no prompts, and named each. We ran this three times on 2026-12-05, each time with a new writer and a new judge, after `SKILL.md` took the previous writer's notes; the third run used the current examples.
+Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skill/` and three Thai prompts it had not seen (an elephant side-on with a long trunk, a wooden chair with a backrest, an open umbrella). It wrote one scene each by following `SKILL.md`. Another fresh agent saw only the three dark screenshots, shuffled, with no prompts, and named each. We ran this four times on 2026-12-05, each time with a new writer and a new judge, after `SKILL.md` took the previous writer's notes; the fourth run used the current examples and keys.
 
 | run | renders per scene (elephant, chair, umbrella) | errors on a first render | judge's answers | named |
 |---|---|---:|---|---:|
 | 1 | 6, 3, 3 | 0 | an elephant seen from the side (probably), a wooden chair at a three-quarter angle (sure), an open umbrella with a hooked handle (probably) | 3 of 3 |
 | 2 | 6, 2, 2 | 0 | an elephant seen from the side (probably), a wooden chair from a three-quarter angle (probably), an open umbrella with a J-hook handle (sure) | 3 of 3 |
 | 3 | 3, 2, 2 | 0 | an elephant seen side-on (sure), a dining chair with a slatted ladder back (probably), an open umbrella with a J-shaped crook handle (sure) | 3 of 3 |
+| 4 | 4, 1, 3 | 0 | an elephant seen from the side (probably), a ladder-back dining chair (sure), a mushroom with a domed cap, "could also be an umbrella" (probably) | 2 of 3 |
 
-Nine pictures from three writers is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
+Twelve pictures from four writers (11 named) is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
 
-Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at 64 columns. Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 4.06 before and 4.88 after, so other work shared the machine.
+Looks, judged blind. A fresh agent playing an art director scored each example's dark screenshot 1 to 10 for "would I put this on the landing page" (8: yes, it goes on the page), after scoring the reference picture the project's look comes from on the same scale. Five rounds ran on 2026-12-05, each with a new judge, the examples reworked between rounds. Round 5:
+
+| picture | score | the judge's main note |
+|---|---:|---|
+| the reference | 8 | soft ramp from a bright rim to dots, lots of dark space |
+| rocket | 6 | clear silhouette and flame; shadow-side fins too faint, highlights stop at grey `*` |
+| neon | 6 | most legible and highest contrast; flat lettering |
+| whale | 5 | reads as a long body with a raised tail; head and belly too faint |
+| die | 5 | three face tones read; outline reads as a shield, pips not countable |
+| planet | 4 | the globe is too dim against the ring |
+
+None of the examples reached the reference's 8. Across rounds the judges asked for fewer, larger characters (the reference is about 45 columns wide), highlights that reach `#` only on one rim, and shadows that fall to dots.
+
+Render time, measured with `bun lab/skill-timings.ts`. Each example is drawn once to warm up, then 5 times; the table gives the best, timed with `performance.now()` around `draw()` in one process per runtime, at each example's own columns (90 to 150). Motion is one run of `spin()` for 24 frames, which includes building the mesh. Apple M4 (darwin arm64), Node 22.23.4, Bun 1.4.4. The load average was 5.21 before and 5.96 after, so other work shared the machine.
 
 | example | still, Node (ms) | still, Bun (ms) | 24 motion frames, Node (ms) | 24 motion frames, Bun (ms) |
 |---|---:|---:|---:|---:|
-| arcade | 435 | 365 | 567 | 536 |
-| espresso | 1183 | 947 | 1297 | 1419 |
-| gem | 668 | 776 | 886 | 1083 |
-| neon | 1745 | 1335 | 443 | 350 |
-| pear | 41 | 77 | n/a | n/a |
-| planet | 674 | 653 | 810 | 857 |
-| rocket | 794 | 655 | 1039 | 607 |
-| whale | 662 | 595 | 390 | 302 |
+| die | 2055 | 1889 | 1643 | 1616 |
+| neon | 6243 | 4334 | 611 | 354 |
+| planet | 4631 | 3371 | 1884 | 2391 |
+| rocket | 5319 | 5338 | 1944 | 1790 |
+| whale | 3653 | 3138 | 1043 | 649 |
 
 The kit has no runtime dependencies: `skill/lib` imports only `node:zlib` (PNG) and its own files, and `skill/scripts` adds `node:fs`, `node:path`, `node:url`, `node:os` and `node:child_process`. `bun test lab/portability.test.ts` fails on any Bun-only API, `bun:` import, enum, namespace, parameter property or extensionless relative import in `skill/`, and on any import from `lab/`.
 

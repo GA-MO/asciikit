@@ -53,6 +53,29 @@ describe("draw", () => {
   });
 });
 
+describe("light styles, glow and floor", () => {
+  const tube = (glow: boolean) => solid({ parts: [glow ? capsule([-2, 0, 0], [2, 0, 0], 0.3).glow(1) : capsule([-2, 0, 0], [2, 0, 0], 0.3)], cols: 64 });
+  const glyphs = (p: Picture) => (p.kind === "glyphs" ? p.modes : null);
+  test("on the light field a glowing tube is inked densely, a lit one stays sparse", () => {
+    const ink = (p: Picture) => (glyphs(p)?.light.cells.filter((c) => c !== null && RAMP.indexOf(c.ch) >= 6).length ?? 0);
+    expect(ink(draw(tube(true)))).toBeGreaterThan(ink(draw(tube(false))) * 2);
+  });
+  test("a glowing part haloes the empty cells next to it, and only them", () => {
+    const dark = glyphs(draw(tube(true)))?.dark, plain = glyphs(draw(tube(false)))?.dark;
+    const marks = (g: typeof dark) => g?.cells.filter((c) => c !== null).length ?? 0;
+    expect(marks(dark)).toBeGreaterThan(marks(plain));
+    expect(dark?.cells[0]).toBeNull();
+  });
+  test("floor leaves the darkest surface cells blank on the dark field", () => {
+    const marks = (floor: number) => glyphs(draw(solid({ parts: [sphere(1)], light: "side", tone: { floor } })))?.dark.cells.filter((c) => c !== null).length ?? 0;
+    expect(marks(0.3)).toBeLessThan(marks(0));
+  });
+  test("aspect shapes the grid: a portrait frame has more rows than columns allow in landscape", () => {
+    const tall = draw(solid({ parts: [sphere(1)], cols: 40, aspect: 0.6 })), wide = draw(solid({ parts: [sphere(1)], cols: 40 }));
+    expect(coverage(tall).rows).toBeGreaterThan(coverage(wide).rows * 2);
+  });
+});
+
 describe("exports", () => {
   test("txt has no trailing spaces and only ramp characters", () => {
     const txt = toText(ball, "dark");
@@ -94,7 +117,7 @@ describe("exports", () => {
   test("PNG scale is checked", () => {
     for (const bad of [0, 1.5, 17, Number.NaN]) expect(() => toPng(ball, "dark", bad)).toThrow(/scale must be a whole number from 1 to 16/);
   });
-  test("PNG that would pass 8192 pixels", () => expect(() => toPng(draw({ kind: "photo", photo: disc, tone: {} }, 320), "dark", 5)).toThrow(/8192/));
+  test("PNG that would pass 8192 pixels", () => expect(() => toPng(draw({ kind: "photo", photo: disc, tone: {}, cols: null, aspect: 1.425 }, 320), "dark", 5)).toThrow(/8192/));
 });
 
 describe("png", () => {
@@ -124,7 +147,7 @@ describe("png", () => {
 
 describe("photo in half blocks", () => {
   test("a plain background is cut away around the subject", () => {
-    const p = draw({ kind: "photo", photo: disc, tone: {} });
+    const p = draw({ kind: "photo", photo: disc, tone: {}, cols: null, aspect: 1.425 });
     expect(p.kind).toBe("blocks");
     const cov = coverage(p);
     expect(cov.cells).toBeGreaterThan(100);
@@ -134,15 +157,15 @@ describe("photo in half blocks", () => {
   });
   test("transparency is used as the cutout", () => {
     const cut = image(60, 60, (x, y) => (Math.hypot(x - 30, y - 30) < 20 ? [90, 90, 90, 255] : [255, 0, 0, 0]));
-    expect(coverage(draw({ kind: "photo", photo: cut, tone: {} })).cells).toBeGreaterThan(50);
+    expect(coverage(draw({ kind: "photo", photo: cut, tone: {}, cols: null, aspect: 1.425 })).cells).toBeGreaterThan(50);
   });
   test("a picture of one flat colour has no subject", () => {
-    expect(() => draw({ kind: "photo", photo: image(40, 40, () => [128, 128, 128, 255]), tone: {} })).toThrow(/no subject found/);
+    expect(() => draw({ kind: "photo", photo: image(40, 40, () => [128, 128, 128, 255]), tone: {}, cols: null, aspect: 1.425 })).toThrow(/no subject found/);
   });
   test("a fully transparent picture has no subject", () => {
-    expect(() => draw({ kind: "photo", photo: image(40, 40, () => [0, 0, 0, 0]), tone: {} })).toThrow(/no subject found/);
+    expect(() => draw({ kind: "photo", photo: image(40, 40, () => [0, 0, 0, 0]), tone: {}, cols: null, aspect: 1.425 })).toThrow(/no subject found/);
   });
-  test("a one-pixel picture", () => expect(() => draw({ kind: "photo", photo: image(1, 1, () => [10, 10, 10, 255]), tone: {} })).toThrow(/no subject found/));
+  test("a one-pixel picture", () => expect(() => draw({ kind: "photo", photo: image(1, 1, () => [10, 10, 10, 255]), tone: {}, cols: null, aspect: 1.425 })).toThrow(/no subject found/));
 });
 
 describe("motion", () => {
@@ -160,7 +183,7 @@ describe("motion", () => {
   test("frame counts outside 4 to 120", () => {
     for (const bad of [0, 3, 121, 2.5]) expect(() => spin(cube, bad)).toThrow(/frames must be a whole number from 4 to 120/);
   });
-  test("a photo cannot turn", () => expect(() => spin({ kind: "photo", photo: disc, tone: {} })).toThrow(/a photo cannot turn/));
+  test("a photo cannot turn", () => expect(() => spin({ kind: "photo", photo: disc, tone: {}, cols: null, aspect: 1.425 })).toThrow(/a photo cannot turn/));
 });
 
 describe("readability rules, measured", () => {

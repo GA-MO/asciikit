@@ -1,6 +1,6 @@
-import { checkCols, toneOf, type Picture, type Ready } from "./draw.ts";
+import { colsOf, toneOf, type Picture, type Ready } from "./draw.ts";
 import { lighting, type Lighting } from "./lights.ts";
-import { CAMERA_Z, FOCAL, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
+import { CAMERA_Z, FOCAL, emission, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
 import { corners, solidOf, type Solid } from "./solid.ts";
 import { glyphsOf, toned, type Tone } from "./tone.ts";
 import { dot, norm, rotY, sub, type V } from "./vec.ts";
@@ -100,7 +100,9 @@ export function rasterize(mesh: Mesh, fr: Framing, grid: Grid, light: Lighting, 
         if (dot(n, rd) > 0) n = [-n[0], -n[1], -n[2]];
         const lead = mesh.verts[k[0] >= k[1] && k[0] >= k[2] ? ia : k[1] >= k[2] ? ib : ic]!;
         f.depth[i] = z;
-        f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, 1, 1), lead.tone, lead.glow, Math.max(0, -dot(n, rd)));
+        const facing = Math.max(0, -dot(n, rd));
+        f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, 1, 1), lead.tone, lead.glow, facing);
+        f.glow[i] = emission(lead.glow, facing);
         f.cover[i] = 1;
         f.normal[i * 3] = n[0];
         f.normal[i * 3 + 1] = n[1];
@@ -111,12 +113,12 @@ export function rasterize(mesh: Mesh, fr: Framing, grid: Grid, light: Lighting, 
   return f;
 }
 
-export function spin(scene: Ready, frames = FRAMES.initial, cols = 64, given: Partial<Tone> = {}): Picture[] {
+export function spin(scene: Ready, frames = FRAMES.initial, givenCols: number | null = null, given: Partial<Tone> = {}): Picture[] {
   if (scene.kind === "photo") throw new Error("motion: a photo cannot turn; motion works for scenes built from shapes");
   if (!Number.isInteger(frames) || frames < FRAMES.min || frames > FRAMES.max) throw new Error(`frames must be a whole number from ${FRAMES.min} to ${FRAMES.max}, got ${frames}`);
-  checkCols(cols);
+  const cols = colsOf(scene, givenCols);
   const tone = toneOf(scene, given);
-  const grid = gridFor("glyphs", cols), solid = solidOf(scene.parts.map((p) => p.node)), extent = solidExtent(solid);
+  const grid = gridFor("glyphs", cols, scene.aspect), solid = solidOf(scene.parts.map((p) => p.node)), extent = solidExtent(solid);
   const angles = Array.from({ length: frames }, (_, i) => (i / frames) * 2 * Math.PI);
   const mid: V = [(extent.lo[0] + extent.hi[0]) / 2, (extent.lo[1] + extent.hi[1]) / 2, (extent.lo[2] + extent.hi[2]) / 2];
   const swept = angles.flatMap((a) => corners(extent).map((p) => {

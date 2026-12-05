@@ -11,6 +11,7 @@ export type Field = Grid & {
   cover: Float32Array;
   depth: Float32Array;
   normal: Float32Array;
+  glow: Float32Array;
   id: Uint8Array;
 };
 
@@ -27,14 +28,14 @@ export type LookId = keyof typeof LOOKS;
 
 export const cellWidth = (look: LookId) => LOOKS[look].advance + LOOKS[look].spacing;
 
-export function gridFor(look: LookId, cols: number): Grid {
+export function gridFor(look: LookId, cols: number, aspect = FRAME_ASPECT): Grid {
   const l = LOOKS[look];
-  return { cols, rows: Math.max(4, Math.round((cols * cellWidth(look)) / (l.line * FRAME_ASPECT))), sx: l.sx, sy: l.sy };
+  return { cols, rows: Math.max(4, Math.round((cols * cellWidth(look)) / (l.line * aspect))), sx: l.sx, sy: l.sy };
 }
 
 export function emptyField(grid: Grid): Field {
   const w = grid.cols * grid.sx, h = grid.rows * grid.sy, n = w * h;
-  return { ...grid, w, h, lum: new Float32Array(n), cover: new Float32Array(n), depth: new Float32Array(n).fill(Infinity), normal: new Float32Array(n * 3), id: new Uint8Array(n) };
+  return { ...grid, w, h, lum: new Float32Array(n), cover: new Float32Array(n), depth: new Float32Array(n).fill(Infinity), normal: new Float32Array(n * 3), glow: new Float32Array(n), id: new Uint8Array(n) };
 }
 
 const screenU = (f: { w: number; h: number }, x: number) => ((x + 0.5) / f.w * 2 - 1) * (f.w / f.h);
@@ -89,10 +90,12 @@ export function shadePoint(n: V, p: V, rd: V, light: Lighting, shadow: number, a
   return { diff: diff * ao, spec, rim };
 }
 
+export const emission = (glow: number, facing: number) => glow * (0.35 + 0.65 * facing);
+
 export function surfaceLum(light: Lighting, s: { diff: number; spec: number; rim: number }, tone: number | null, glow: number, facing: number): number {
   const albedo = 0.2 + 0.8 * (tone ?? 1);
   const lit = clamp((light.ambient + light.diffuse * s.diff + light.spec * s.spec * albedo + light.rim * s.rim) * albedo);
-  return Math.max(lit, glow * (0.35 + 0.65 * facing));
+  return Math.max(lit, emission(glow, facing));
 }
 
 export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid): Field {
@@ -144,7 +147,9 @@ export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid): F
       let occ = 0;
       for (let k = 1; k <= 5; k++) occ += (0.06 * k - sdfAt(add(p, mul(n, 0.06 * k)))) / k;
       const leaf = solid.leaf(toScene(p));
-      f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, sh, clamp(1 - 2.5 * occ)), leaf.tone, leaf.glow, Math.max(0, -dot(n, rd)));
+      const facing = Math.max(0, -dot(n, rd));
+      f.lum[i] = surfaceLum(light, shadePoint(n, p, rd, light, sh, clamp(1 - 2.5 * occ)), leaf.tone, leaf.glow, facing);
+      f.glow[i] = emission(leaf.glow, facing);
       f.cover[i] = 1;
       f.depth[i] = t;
       f.normal[i * 3] = n[0];

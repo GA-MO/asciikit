@@ -1,4 +1,4 @@
-import { capsule, cone, cylinder, subtract, torus, union, type Scene, type Vec3 } from "../lib/scene.ts";
+import { capsule, cone, cylinder, subtract, torus, union, type Scene, type Vec3 } from "../../lib/scene.ts";
 
 export const prompt = "A double espresso in a tulip cup on its saucer, three-quarter view tipped to show the dark crema, two ribbons of steam curling up. Soft frontal light; quiet early-morning mood.";
 

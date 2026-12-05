@@ -22,6 +22,7 @@ export const LIGHTS = {
   faces: { ...FLAT, at: [-0.215, 0.512, -0.832], diffuse: 0.978 },
   "front-flat": { ...FLAT, at: [-0.35, 0.45, -0.82], diffuse: 0.95 },
   close: { ...POINT, at: [-0.45, 2.6, -2.4], falloff: 3.2, spec: 0.8, specPow: 20 },
+  side: { ...POINT, at: [-5, 1.2, -1.2], rim: 0.05 },
 } satisfies Record<string, Lighting>;
 
 export type LightName = keyof typeof LIGHTS;

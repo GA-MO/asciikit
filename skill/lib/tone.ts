@@ -1,7 +1,7 @@
 import type { Lighting } from "./lights.ts";
 import type { Field } from "./raymarch.ts";
 
-export const TONE_KEYS = ["exposure", "contrast", "gamma", "ambient", "key"] as const;
+export const TONE_KEYS = ["exposure", "contrast", "gamma", "ambient", "key", "floor"] as const;
 export type ToneKey = (typeof TONE_KEYS)[number];
 export type Tone = Record<ToneKey, number>;
 
@@ -11,9 +11,10 @@ export const TONE_SPEC: Record<ToneKey, { min: number; max: number; initial: num
   gamma: { min: 0.25, max: 4, initial: 1, means: "midtones: above 1 lifts them, below 1 sinks them" },
   ambient: { min: 0, max: 1, initial: 0.06, means: "light on every surface, shadows included" },
   key: { min: 0, max: 4, initial: 1, means: "strength of the main light: 0 off, 2 twice as strong" },
+  floor: { min: 0, max: 0.6, initial: 0, means: "on the dark field, surface cells darker than this stay blank, so shadows open into the field" },
 };
 
-export const DEFAULT_TONE: Tone = { exposure: 0, contrast: 1, gamma: 1, ambient: 0.06, key: 1 };
+export const DEFAULT_TONE: Tone = { exposure: 0, contrast: 1, gamma: 1, ambient: 0.06, key: 1, floor: 0 };
 
 export const MODES = ["dark", "light"] as const;
 export type Mode = (typeof MODES)[number];
@@ -50,7 +51,7 @@ export function sCurve(x: number, c: number): number {
 export type Cell = { ch: string; level: number };
 export type Glyphs = { cols: number; rows: number; cells: (Cell | null)[] };
 
-type Cells = { cols: number; rows: number; lum: Float64Array; cover: Float64Array; scale: Float64Array };
+type Cells = { cols: number; rows: number; lum: Float64Array; cover: Float64Array; scale: Float64Array; glow: Float64Array };
 
 function spread(f: Field, c: number, r: number): number {
   let x = 0, y = 0, z = 0;
@@ -66,21 +67,23 @@ function spread(f: Field, c: number, r: number): number {
 
 function cellsOf(f: Field, edges: boolean): Cells {
   const n = f.sx * f.sy, size = f.cols * f.rows;
-  const lum = new Float64Array(size), cover = new Float64Array(size), scale = new Float64Array(size).fill(1);
+  const lum = new Float64Array(size), cover = new Float64Array(size), scale = new Float64Array(size).fill(1), glow = new Float64Array(size);
   for (let r = 0; r < f.rows; r++)
     for (let c = 0; c < f.cols; c++) {
-      let cv = 0, l = 0;
+      let cv = 0, l = 0, g = 0;
       for (let y = r * f.sy; y < (r + 1) * f.sy; y++)
         for (let x = c * f.sx; x < (c + 1) * f.sx; x++) {
           cv += f.cover[y * f.w + x]!;
           l += f.lum[y * f.w + x]!;
+          g += f.glow[y * f.w + x]!;
         }
       const i = r * f.cols + c;
       cover[i] = cv / n;
       lum[i] = cv > 0 ? l / cv : 0;
+      glow[i] = cv > 0 ? g / cv : 0;
       if (edges && cv === n && spread(f, c, r) < CREASE.below) scale[i] = CREASE.tone;
     }
-  return { cols: f.cols, rows: f.rows, lum, cover, scale };
+  return { cols: f.cols, rows: f.rows, lum, cover, scale, glow };
 }
 
 function onEdge(cells: Cells, c: number, r: number): boolean {
@@ -95,18 +98,45 @@ function onEdge(cells: Cells, c: number, r: number): boolean {
 
 const litOf = (lum: number, tone: Tone, mode: Mode) => sCurve(clamp01(Math.pow(Math.max(0, lum), GAMMA[mode] / tone.gamma) * Math.pow(2, tone.exposure)), tone.contrast);
 
+const HALO = { reach: 4, falloff: 1.3, strength: 0.75, floor: 0.08 };
+
+function haloOf(cells: Cells): Float64Array {
+  const { cols, rows } = cells, out = new Float64Array(cols * rows);
+  const lit: number[] = [];
+  for (let i = 0; i < cols * rows; i++) if (cells.glow[i]! > 0) lit.push(i);
+  if (lit.length === 0) return out;
+  const R = HALO.reach, aspect = 0.902 / 1.125;
+  for (const j of lit) {
+    const g = cells.glow[j]! * cells.cover[j]!, cj = j % cols, rj = (j - cj) / cols;
+    for (let dr = -R; dr <= R; dr++)
+      for (let dc = -R; dc <= R; dc++) {
+        const c = cj + dc, r = rj + dr;
+        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+        const i = r * cols + c, v = g * Math.exp(-Math.hypot(dc * aspect, dr) / HALO.falloff);
+        if (v > out[i]!) out[i] = v;
+      }
+  }
+  return out;
+}
+
 function mapCells(cells: Cells, mode: Mode, tone: Tone): Glyphs {
   const ramp = [...RAMP], top = ramp.length - 1;
   const out: (Cell | null)[] = [];
+  const halo = haloOf(cells);
   for (let r = 0; r < cells.rows; r++)
     for (let c = 0; c < cells.cols; c++) {
       const i = r * cells.cols + c, cover = cells.cover[i]!;
       if (cover === 0) {
-        out.push(null);
+        const amount = halo[i]! * HALO.strength * Math.pow(2, tone.exposure);
+        out.push(amount < HALO.floor ? null : { ch: ramp[Math.max(1, Math.min(3, Math.round(amount * top)))]!, level: Math.min(1, Math.pow(amount, mode === "dark" ? INK_POW : 1)) });
         continue;
       }
       const lit = litOf(cells.lum[i]!, tone, mode) * cells.scale[i]!, spreadBy = LIFT + (1 - LIFT) * cover;
-      const amount = mode === "dark" ? lit * spreadBy : Math.max((1 - lit) * spreadBy, onEdge(cells, c, r) ? CONTOUR : 0);
+      const amount = mode === "dark" ? lit * spreadBy : Math.max((1 - lit) * spreadBy, onEdge(cells, c, r) ? CONTOUR : 0, sCurve(clamp01(cells.glow[i]! * Math.pow(2, tone.exposure)), tone.contrast) * spreadBy);
+      if (mode === "dark" && amount < tone.floor) {
+        out.push(null);
+        continue;
+      }
       const slot = Math.max(1, Math.min(top, Math.round(amount * top)));
       out.push({ ch: ramp[slot]!, level: Math.min(1, Math.pow(amount, mode === "dark" ? INK_POW : 1)) });
     }

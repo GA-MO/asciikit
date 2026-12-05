@@ -1,4 +1,4 @@
-import { box, capsule, extrude, sphere, union, type Scene, type Vec2 } from "../lib/scene.ts";
+import { box, capsule, extrude, sphere, union, type Scene, type Vec2 } from "../../lib/scene.ts";
 
 export const prompt = "A retro arcade cabinet in three-quarter view: overhanging lit marquee, glowing screen set back on a slope, a ball-top joystick on a control deck that juts forward. Even light from the upper left so every flat panel holds its own tone, edges inked. Mood: late-night arcade nostalgia.";
 

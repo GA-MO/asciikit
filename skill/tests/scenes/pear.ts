@@ -1,4 +1,4 @@
-import type { Image, Scene } from "../lib/scene.ts";
+import type { Image, Scene } from "../../lib/scene.ts";
 
 export const prompt = "A studio photo of a single pear on a seamless grey sweep, cut out onto the field and drawn in half blocks. Window light from the upper left; still-life calm.";
 

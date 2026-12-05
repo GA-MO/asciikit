@@ -74,7 +74,7 @@ function bilinear(p: Plane, data: Float32Array, x: number, y: number): number {
   return (data[y0 * p.w + x0]! * (1 - fx) + data[y0 * p.w + x1]! * fx) * (1 - fy) + (data[y1 * p.w + x0]! * (1 - fx) + data[y1 * p.w + x1]! * fx) * fy;
 }
 
-export function photoBlocks(img: Image, tone: Tone, cols: number): Blocks {
+export function photoBlocks(img: Image, tone: Tone, cols: number, aspect?: number): Blocks {
   const p = shrink(img);
   let x0 = p.w, y0 = p.h, x1 = -1, y1 = -1;
   for (let y = 0; y < p.h; y++)
@@ -90,7 +90,7 @@ export function photoBlocks(img: Image, tone: Tone, cols: number): Blocks {
   for (let i = 0; i < p.w * p.h; i++) if (p.alpha[i]! > 0.5) inside.push(p.lum[i]!);
   inside.sort((a, b) => a - b);
   const lo = inside[Math.floor(inside.length * 0.02)] ?? 0, hi = inside[Math.floor(inside.length * 0.98)] ?? 1;
-  const grid = gridFor("blocks", cols), W = grid.cols * grid.sx, H = grid.rows * grid.sy;
+  const grid = gridFor("blocks", cols, aspect), W = grid.cols * grid.sx, H = grid.rows * grid.sy;
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1, s = Math.min((W * (1 - 2 * MARGIN)) / bw, (H * (1 - 2 * MARGIN)) / bh);
   const ox = (W - bw * s) / 2, oy = (H - bh * s) / 2;
   const at = (fx: number, fy: number) => {
