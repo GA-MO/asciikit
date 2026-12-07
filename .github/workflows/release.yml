@@ -1,4 +1,4 @@
-name: Release ascii.zip
+name: Release asciikit.zip
 
 on:
   push:
@@ -13,13 +13,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun scripts/zip.ts ascii.zip
-      - name: Attach ascii.zip to the release
+      - run: bun scripts/zip.ts asciikit.zip
+      - name: Attach asciikit.zip to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" ascii.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" asciikit.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" ascii.zip --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" asciikit.zip --title "$GITHUB_REF_NAME" --generate-notes
           fi

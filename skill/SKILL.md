@@ -1,9 +1,9 @@
 ---
-name: ascii
+name: asciikit
 description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#%@` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally turning. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat" art for a README, a terminal banner or a hero, in whatever language the request is written.
 ---
 
-# ascii: shaded ASCII art from a scene
+# asciikit: shaded ASCII art from a scene
 
 You write one small TypeScript file that builds the subject from simple solids. The kit frames it, lights it with a point light, raymarches it and maps each cell to a character from ` .:-=+*#%@` (` .:-=+*#` under the even lights and on a light field) with a grey for its brightness. You never place a camera, choose characters or draw text by hand: a renderer is exact and repeatable, typed art is neither.
 
@@ -44,7 +44,7 @@ export const scene: Scene = {
 };
 ```
 
-- Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/ascii/lib/scene.ts"`). When no relative path exists (on Windows, a project on another drive than the skill), use a file URL: `"file:///C:/Users/me/.claude/skills/ascii/lib/scene.ts"`. Import from the same skill folder whose `render.ts` you run; a second copy of the kit gives "must be a shape made with this API".
+- Import with a relative path that ends in `.ts`, with forward slashes, from the scene file to `<skill>/lib/scene.ts` (for example `"../../.claude/skills/asciikit/lib/scene.ts"`). When no relative path exists (on Windows, a project on another drive than the skill), use a file URL: `"file:///C:/Users/me/.claude/skills/asciikit/lib/scene.ts"`. Import from the same skill folder whose `render.ts` you run; a second copy of the kit gives "must be a shape made with this API".
 - A scene file may end in `.mts` instead of `.ts`, which Node always reads as a module.
 - A helper function that builds a part returns `Shape` (`import { type Shape } from ".../lib/scene.ts"`); 2D outlines for `extrude` are `Vec2[]`, points are `Vec3`.
 - `parts` is a list of shapes drawn together; the picture is framed so they fill it. `bleed`, `light`, `edges`, `look`, `fov`, `tone`, `cols` and `aspect` are optional; each keeps a choice with the scene, and a flag given to `render.ts` overrides it.

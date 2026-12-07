@@ -10,7 +10,7 @@
 A skill for any coding agent. It turns one sentence into a 3D scene, lights it, and draws it with <code> .:-=+*#%@</code> in graded grey. Text, ANSI, HTML, SVG or PNG, no dependencies.<br>
 <a href="#gallery">Gallery</a> · <a href="#install">Install</a> · <a href="#use">Use</a> · <a href="#the-kit">The kit</a> · <a href="#numbers">Numbers</a></p>
 
-It is not an image generator and not a hosted service. You describe the subject, the view, the light and the mood. The `ascii` skill writes a short scene from simple solids, and the kit frames it, lights it with a point light and draws every cell. The same scene draws again, exactly, on Windows, macOS and Linux. The pictures above are three scenes from this repo, drawn by the kit into `docs/img/`.
+It is not an image generator and not a hosted service. You describe the subject, the view, the light and the mood. The `asciikit` skill writes a short scene from simple solids, and the kit frames it, lights it with a point light and draws every cell. The same scene draws again, exactly, on Windows, macOS and Linux. The pictures above are three scenes from this repo, drawn by the kit into `docs/img/`.
 
 Two things people miss. The light is part of the sentence: ask for a hard side light or a soft even one and the picture changes, it does not come out evenly lit. And the skill is a folder with a `SKILL.md`, so any agent that reads skills can run it, not only Claude Code.
 
@@ -67,30 +67,30 @@ The scenes are `site/light/scenes/`. The prompts, shortened from the files:
 npx skills add GA-MO/asciikit
 ```
 
-That is the whole install for most agents. The [skills CLI](https://github.com/vercel-labs/skills) finds the `ascii` skill, asks which agents should get it, and asks whether to install it for you (`-g`) or for the current project. It needs Node 22.20 or later. To skip the questions: `npx skills add GA-MO/asciikit -g -a claude-code codex cursor -y`. The CLI sends anonymous usage data unless you set `DISABLE_TELEMETRY=1`.
+That is the whole install for most agents. The [skills CLI](https://github.com/vercel-labs/skills) finds the `asciikit` skill, asks which agents should get it, and asks whether to install it for you (`-g`) or for the current project. It needs Node 22.20 or later. To skip the questions: `npx skills add GA-MO/asciikit -g -a claude-code codex cursor -y`. The CLI sends anonymous usage data unless you set `DISABLE_TELEMETRY=1`.
 
-*Measured* on 2026-12-05, in an empty home folder: `npx skills add GA-MO/asciikit --list` finds one skill, `ascii`. Adding it with `-g -a claude-code codex cursor gemini-cli github-copilot opencode -y` wrote `~/.agents/skills/ascii` and linked `~/.claude/skills/ascii` to it. `node ~/.agents/skills/ascii/scripts/render.ts ~/.agents/skills/ascii/examples/die.ts` then drew the die and wrote its five files, on Node 22.23, with nothing else installed.
+*Measured* on 2026-12-05, in an empty home folder: `npx skills add GA-MO/asciikit --list` finds one skill, `asciikit`. Adding it with `-g -a claude-code codex cursor gemini-cli github-copilot opencode -y` wrote `~/.agents/skills/asciikit` and linked `~/.claude/skills/asciikit` to it. `node ~/.agents/skills/asciikit/scripts/render.ts ~/.agents/skills/asciikit/examples/die.ts` then drew the die and wrote its five files, on Node 22.23, with nothing else installed.
 
 | Agent | `-a` | With `-g`, lands in |
 |---|---|---|
-| Claude Code | `claude-code` | `~/.claude/skills/ascii`, linked to the folder below |
-| Codex, Cursor, Gemini CLI, GitHub Copilot, opencode | `codex`, `cursor`, `gemini-cli`, `github-copilot`, `opencode` | `~/.agents/skills/ascii` |
+| Claude Code | `claude-code` | `~/.claude/skills/asciikit`, linked to the folder below |
+| Codex, Cursor, Gemini CLI, GitHub Copilot, opencode | `codex`, `cursor`, `gemini-cli`, `github-copilot`, `opencode` | `~/.agents/skills/asciikit` |
 
 Antigravity reads `.agents/skills` only inside a project, so install it there or copy the folder. Update with `npx skills update`.
 
 ### Claude Code plugin, if you want updates delivered
 
 ```sh
-claude plugin install ascii --marketplace GA-MO/asciikit
+claude plugin install asciikit --marketplace GA-MO/asciikit
 ```
 
-*Measured*: `claude plugin validate .` passes on this repo's `.claude-plugin/marketplace.json`. This adds the `asciikit` marketplace and installs `ascii` from it (Claude Code 2.1.275 or later; inside a session, `/plugin marketplace add GA-MO/asciikit`, then `/plugin install ascii@asciikit`). Use either this or `npx skills add` in Claude Code, not both, or you end up with two copies. Auto-update is off for a marketplace you add yourself: turn it on in `/plugin`, or run `claude plugin update ascii@asciikit`.
+*Measured*: `claude plugin validate .` passes on this repo's `.claude-plugin/marketplace.json`. This adds the `asciikit` marketplace and installs `asciikit` from it (Claude Code 2.1.275 or later; inside a session, `/plugin marketplace add GA-MO/asciikit`, then `/plugin install asciikit@asciikit`). Use either this or `npx skills add` in Claude Code, not both, or you end up with two copies. Auto-update is off for a marketplace you add yourself: turn it on in `/plugin`, or run `claude plugin update asciikit@asciikit`.
 
 ### Claude app (claude.ai and the desktop app)
 
 1. Turn on code execution: Settings > Capabilities > Code execution and file creation. On Team and Enterprise plans, an owner turns on Skills under Organization settings.
-2. Download `ascii.zip` from the latest release. `bun scripts/zip.ts` builds the same file from a clone.
-3. Open Customize > Skills, click `+`, then upload `ascii.zip`, and turn `ascii` on.
+2. Download `asciikit.zip` from the latest release. `bun scripts/zip.ts` builds the same file from a clone.
+3. Open Customize > Skills, click `+`, then upload `asciikit.zip`, and turn `asciikit` on.
 
 ### By hand
 
@@ -227,7 +227,7 @@ bun scripts/readme-img.ts                        # rewrite docs/img/
 
 The lab's photo scene draws a generated pear. Set `ASCIIKIT_PHOTO` to a PNG or JPEG of your own to try another; no test photos are committed.
 
-Pushing a tag that starts with `v` (for example `git tag v1.0.0 && git push origin v1.0.0`) runs `.github/workflows/release.yml`, which builds `ascii.zip` and attaches it to that tag's release.
+Pushing a tag that starts with `v` (for example `git tag v1.0.0 && git push origin v1.0.0`) runs `.github/workflows/release.yml`, which builds `asciikit.zip` and attaches it to that tag's release.
 
 ## License
 
