@@ -20,6 +20,12 @@ function sizes(n: Node, scale: number, out: Sized[]): Sized[] {
     case "torus":
       out.push({ kind: "rod", size: n.r * scale, what: `torus tube ${n.r}` });
       break;
+    case "hull": {
+      const c = [0, 1, 2].map((a) => n.points.reduce((s, p) => s + (p[a] ?? 0), 0) / n.points.length);
+      const half = Math.min(...n.planes.map((q) => q[3] - (q[0] * (c[0] ?? 0) + q[1] * (c[1] ?? 0) + q[2] * (c[2] ?? 0))));
+      out.push({ kind: "rod", size: half * scale, what: `hull with ${n.points.length} corners` });
+      break;
+    }
     case "text":
       out.push({ kind: "letters", size: n.size * scale, what: `text3d(${JSON.stringify(n.text)})` });
       break;

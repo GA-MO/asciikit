@@ -108,12 +108,12 @@ function refractOf(d: V, n: V, eta: number): V | null {
   const c = -dot(n, d), k = 1 - eta * eta * (1 - c * c);
   return k < 0 ? null : add(mul(d, eta), mul(n, eta * c - Math.sqrt(k)));
 }
-const skyOf = (d: V) => 0.7 * clamp((d[1] - 0.35) / 0.4);
+const skyOf = (d: V, back: number) => Math.max(0.7 * clamp((d[1] - 0.35) / 0.4), back * clamp((Math.hypot(d[0], d[1]) - 0.62) / 0.25) * clamp((d[2] + 0.3) / 0.4));
 
 export function surfaceLum(light: Lighting, s: { diff: number; spec: number; rim: number }, leaf: Pick<Leaf, "tone" | "glow" | "surface" | "fade">, facing: number): number {
   if (leaf.surface === "glass") return Math.max(clamp(GLASS.base + GLASS.edge * Math.pow(1 - facing, GLASS.edgePow) + GLASS.spec * light.spec * s.spec), emission(leaf.glow, facing));
   const albedo = 0.2 + 0.8 * (leaf.tone ?? 1);
-  const lit = clamp((light.ambient + light.diffuse * s.diff + light.spec * s.spec * albedo + light.rim * s.rim) * albedo);
+  const lit = clamp((light.ambient + light.diffuse * s.diff + light.spec * s.spec * albedo + (light.rim + 0.9 * light.back) * s.rim) * albedo);
   if (leaf.surface === "ground") return lit * GROUND.albedo * leaf.fade;
   return Math.max(lit, emission(leaf.glow, facing));
 }
@@ -173,7 +173,7 @@ export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid, op
       const fres = 0.04 + 0.96 * Math.pow(1 - facing, 5), r = reflectOf(rd, n), sharp = Math.pow(Math.max(0, dot(n, norm(sub(l, rd)))), BOUNCE.specPow) * clamp(sh);
       const seen = (o: V, d: V) => {
         const t = traceFrom(o, d);
-        return t === null ? skyOf(d) : shade(add(o, mul(d, t)), d, bounce - 1).lum;
+        return t === null ? skyOf(d, light.back) : shade(add(o, mul(d, t)), d, bounce - 1).lum;
       };
       if (leaf.surface === "gloss") {
         const k = BOUNCE.mirror + (1 - BOUNCE.mirror) * fres;

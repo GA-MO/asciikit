@@ -2,7 +2,7 @@ import type { Lighting } from "./lights.ts";
 import type { Blocks, Half } from "./photo.ts";
 import { SURFACE, type Field } from "./raymarch.ts";
 
-export const TONE_KEYS = ["exposure", "contrast", "gamma", "ambient", "key", "floor"] as const;
+export const TONE_KEYS = ["exposure", "contrast", "gamma", "ambient", "key", "floor", "rim"] as const;
 export type ToneKey = (typeof TONE_KEYS)[number];
 export type Tone = Record<ToneKey, number>;
 
@@ -13,9 +13,10 @@ export const TONE_SPEC: Record<ToneKey, { min: number; max: number; initial: num
   ambient: { min: 0, max: 1, initial: 0.06, means: "light on every surface, shadows included" },
   key: { min: 0, max: 4, initial: 1, means: "strength of the main light: 0 off, 2 twice as strong" },
   floor: { min: 0, max: 0.6, initial: 0, means: "on the dark field, surface cells darker than this stay blank, so shadows open into the field" },
+  rim: { min: 0, max: 2, initial: 0, means: "a rim light from behind: a bright edge round the silhouette, so glossy and dark surfaces do not sink into the dark field" },
 };
 
-export const DEFAULT_TONE: Tone = { exposure: 0, contrast: 1, gamma: 1, ambient: 0.06, key: 1, floor: 0 };
+export const DEFAULT_TONE: Tone = { exposure: 0, contrast: 1, gamma: 1, ambient: 0.06, key: 1, floor: 0, rim: 0 };
 
 export const MODES = ["dark", "light"] as const;
 export type Mode = (typeof MODES)[number];
@@ -42,6 +43,7 @@ export const toned = (light: Lighting, tone: Tone): Lighting => ({
   ambient: Math.max(0, light.ambient + tone.ambient - DEFAULT_TONE.ambient),
   diffuse: light.diffuse * tone.key,
   spec: light.spec * tone.key,
+  back: tone.rim,
 });
 
 export function sCurve(x: number, c: number): number {

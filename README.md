@@ -137,7 +137,7 @@ export const scene: Scene = {
 
 ## What is in `skill/examples/`
 
-Ten scenes. Each `prompt` reads like an art direction: subject, view, light, mood. Between them they use every solid but the pyramid, every combiner including `blend()`, gloss, glass, glow, the ground, edges, and both point and even light. `bun test skill` fails if they stop covering that.
+Eleven scenes. Each `prompt` reads like an art direction: subject, view, light, mood. Between them they use every solid but the pyramid, every combiner including `blend()`, gloss, glass, glow, the ground, edges, and both point and even light. `bun test skill` fails if they stop covering that.
 
 | Scene | What it is |
 |---|---|
@@ -145,6 +145,7 @@ Ten scenes. Each `prompt` reads like an art direction: subject, view, light, moo
 | `steel-ship.ts` | A polished steel ship lifting off, a bright edge and a dark side |
 | `planet.ts` | A ringed planet, cloud bands, a wide frame |
 | `whale.ts` | A whale, side view |
+| `stag.ts` | A stag carved as a faceted sculpture from `hull()` pieces, its antlers growing and shrinking |
 | `fox.ts` | A fox sitting, three-quarter view |
 | `dagger.ts` | An ornate dagger, wide frame, a highlight down the blade |
 | `neon.ts` | An OPEN sign in glowing letters |

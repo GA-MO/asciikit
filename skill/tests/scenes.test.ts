@@ -28,9 +28,9 @@ describe("every example and test scene draws a readable picture", () => {
 });
 
 describe("examples are few, pass their own check and cover the kit", () => {
-  test("between 4 and 10 examples", () => {
+  test("between 4 and 11 examples", () => {
     expect(examples.length).toBeGreaterThanOrEqual(4);
-    expect(examples.length).toBeLessThanOrEqual(10);
+    expect(examples.length).toBeLessThanOrEqual(11);
   });
   for (const { name, scene } of examples)
     test(`${name} has no thin-part warning`, () => {
@@ -47,7 +47,7 @@ describe("examples are few, pass their own check and cover the kit", () => {
     if (n.kind === "blend") [n.a, n.b].forEach(walk);
   };
   for (const { scene } of examples) if (scene.kind === "solid") scene.parts.forEach((p) => walk(p.node));
-  const ALL = ["sphere", "ellipsoid", "box", "cylinder", "cone", "capsule", "torus", "wedge", "extrude", "text", "union", "smooth", "subtract", "intersect", "blend", "move", "rotate", "scale", "tone", "glow", "mirror", "ground", "glass", "gloss"];
+  const ALL = ["sphere", "ellipsoid", "box", "cylinder", "cone", "capsule", "torus", "wedge", "extrude", "hull", "text", "union", "smooth", "subtract", "intersect", "blend", "move", "rotate", "scale", "tone", "glow", "mirror", "ground", "glass", "gloss"];
   test("every solid, combiner and transform appears in some example (pyramid only in tests/scenes/gem.ts)", () => expect(ALL.filter((k) => !kinds.has(k))).toEqual([]));
   test("edges, a scene tone, cols and a non-default aspect appear", () => {
     expect(examples.some((e) => e.scene.kind === "solid" && e.scene.edges)).toBe(true);

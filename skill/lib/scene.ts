@@ -5,6 +5,7 @@ import { TONE_KEYS, TONE_SPEC, type Tone } from "./tone.ts";
 
 export type Vec3 = readonly [number, number, number];
 export type Vec2 = readonly [number, number];
+export type Plane = readonly [number, number, number, number];
 
 export const MIN_SIZE = 0.001;
 export const MAX_SIZE = 1000;
@@ -24,6 +25,7 @@ export type Node =
   | { kind: "wedge"; size: Vec3 }
   | { kind: "pyramid"; base: number; h: number }
   | { kind: "extrude"; points: Vec2[]; depth: number }
+  | { kind: "hull"; points: Vec3[]; planes: Plane[] }
   | { kind: "text"; text: string; size: number; depth: number; weight: number }
   | { kind: "ground"; r: number }
   | { kind: "union"; kids: Node[] }
@@ -40,7 +42,7 @@ export type Node =
   | { kind: "gloss"; kid: Node }
   | { kind: "mirror"; kid: Node };
 
-export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "extrude" | "text" }>;
+export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "extrude" | "hull" | "text" }>;
 
 const show = (x: unknown): string => (typeof x === "string" ? JSON.stringify(x) : Array.isArray(x) ? `[${x.map(show).join(", ")}]` : typeof x === "object" && x !== null ? "an object" : String(x));
 
@@ -187,6 +189,47 @@ export function extrude(points: readonly Vec2[], depth: number): Shape {
   if (selfCrossing(pts)) fail("extrude", "the outline crosses itself; list the corners in order around the shape");
   if (Math.abs(area / 2) < MIN_SIZE * MIN_SIZE) fail("extrude", "the points enclose no area (are they all on one line?)");
   return new Shape({ kind: "extrude", points: pts, depth: size("extrude", "depth", depth) });
+}
+
+function facesOf(pts: Vec3[], eps: number): Plane[] {
+  const planes: Plane[] = [];
+  const n = pts.length;
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++)
+      for (let k = j + 1; k < n; k++) {
+        const a = pts[i]!, b = pts[j]!, c = pts[k]!;
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const cx = u[1]! * v[2]! - u[2]! * v[1]!, cy = u[2]! * v[0]! - u[0]! * v[2]!, cz = u[0]! * v[1]! - u[1]! * v[0]!;
+        const l = Math.hypot(cx, cy, cz);
+        if (l < eps * eps) continue;
+        const nx = cx / l, ny = cy / l, nz = cz / l, d = nx * a[0] + ny * a[1] + nz * a[2];
+        let above = false, below = false;
+        for (const p of pts) {
+          const s = nx * p[0] + ny * p[1] + nz * p[2] - d;
+          if (s > eps) above = true;
+          else if (s < -eps) below = true;
+          if (above && below) break;
+        }
+        if (above && below) continue;
+        if (!above && !below) return [];
+        const plane: Plane = above ? [-nx, -ny, -nz, -d] : [nx, ny, nz, d];
+        if (!planes.some((q) => q[0] * plane[0] + q[1] * plane[1] + q[2] * plane[2] > 1 - 1e-9 && Math.abs(q[3] - plane[3]) < eps)) planes.push(plane);
+      }
+  return planes;
+}
+
+export function hull(points: readonly Vec3[]): Shape {
+  if (!Array.isArray(points) || points.length < 4 || points.length > MAX_POINTS) fail("hull", `points must be a list of 4 to ${MAX_POINTS} [x, y, z] corners, got ${Array.isArray(points) ? `${points.length} points` : show(points)}`);
+  const all = points.map((p, i) => vec("hull", `points[${i}]`, p, coord));
+  const pts = all.filter((p, i) => all.findIndex((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < MIN_SIZE) === i);
+  if (pts.length < 4) fail("hull", `needs at least 4 different corners, got ${pts.length} after dropping repeated points`);
+  const span = Math.max(...[0, 1, 2].map((a) => Math.max(...pts.map((p) => p[a]!)) - Math.min(...pts.map((p) => p[a]!))));
+  const planes = facesOf(pts, Math.max(1e-9, span * 1e-7));
+  if (planes.length < 4) fail("hull", "the corners all lie on one plane or one line, so they enclose no volume; move one off the plane, or use extrude for a flat outline");
+  const mean = (a: 0 | 1 | 2) => pts.reduce((s, p) => s + p[a], 0) / pts.length;
+  const c: Vec3 = [mean(0), mean(1), mean(2)];
+  if (Math.min(...planes.map((q) => q[3] - (q[0] * c[0] + q[1] * c[1] + q[2] * c[2]))) < MIN_SIZE / 2) fail("hull", `the corners make a sliver thinner than ${MIN_SIZE}; spread them out`);
+  return new Shape({ kind: "hull", points: pts.filter((p) => planes.some((q) => Math.abs(q[0] * p[0] + q[1] * p[1] + q[2] * p[2] - q[3]) <= span * 1e-6)), planes });
 }
 
 export function text3d(text: string, options: { size?: number; depth?: number; weight?: number } = {}): Shape {

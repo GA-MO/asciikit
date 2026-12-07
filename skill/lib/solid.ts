@@ -173,6 +173,17 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
       const shape = polygon(n.points), xs = n.points.map((p) => p[0]), ys = n.points.map((p) => p[1]);
       return { d: (p) => extruded(shape(p[0], p[1]), p[2], n.depth / 2), box: boxOf([Math.min(...xs), Math.min(...ys), -n.depth / 2], [Math.max(...xs), Math.max(...ys), n.depth / 2]) };
     }
+    case "hull": {
+      const planes = n.planes;
+      return {
+        d: (p) => {
+          let d = -Infinity;
+          for (const q of planes) d = Math.max(d, q[0] * p[0] + q[1] * p[1] + q[2] * p[2] - q[3]);
+          return d;
+        },
+        box: boxAround(n.points.map(toV)),
+      };
+    }
     case "text": {
       const word = lettering(n.text, n.weight), s = n.size, bevel = Math.min(0.04 * s, n.depth / 4);
       return { d: (p) => extruded(word.distance(p[0] / s, p[1] / s) * s, p[2], n.depth / 2, bevel), box: sym((word.width / 2 + 0.05) * s, 0.9 * s, n.depth / 2) };
