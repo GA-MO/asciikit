@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { animate, draw, type Picture } from "../lib/draw.ts";
-import { modesOf, toAnsi, toHtml, toMotionHtml, toPng, toSvg, toText } from "../lib/export.ts";
-import { spin } from "../lib/motion.ts";
+import { draw, type Picture } from "../lib/draw.ts";
+import { modesOf, toAnsi, toClip, toHtml, toMotionHtml, toPng, toSvg, toText } from "../lib/export.ts";
 import type { Mode } from "../lib/tone.ts";
-import { OPTION_HELP, UsageError, loadScene, parseOptions, sceneFiles, type Options } from "./load.ts";
+import { OPTION_HELP, UsageError, loadScene, motionOf, parseOptions, sceneFiles, type Options } from "./load.ts";
+
+const PLAYER = new URL("../web/ascii-art.js", import.meta.url);
 
 const USAGE = `usage: node scripts/render.ts <scene.ts | picture | folder of scenes> [more ...] [options]
 Draws each scene, prints it, and writes its files.
@@ -16,6 +17,7 @@ function outputs(p: Picture, o: Options, name: string, prompt: string): [string,
   for (const f of o.formats) {
     if (f === "html") files.push([`${name}.html`, toHtml(p, o.bg, prompt)]);
     else if (f === "svg") files.push([`${name}.svg`, toSvg(p, o.bg)]);
+    else if (f === "json") continue;
     else for (const m of modes) files.push([f === "txt" ? `${split(m)}.txt` : f === "ansi" ? `${split(m)}.ansi.txt` : `${split(m)}.png`, f === "txt" ? toText(p, m) : f === "ansi" ? toAnsi(p, m) : toPng(p, m)]);
   }
   return files;
@@ -50,11 +52,17 @@ async function main(argv: string[]): Promise<number> {
       const written = outputs(picture, o, name, prompt);
       if ((o.motion || o.play) && scene.kind === "photo") console.error(`note: ${name} is a photo, which cannot turn, so --motion and --play skip it`);
       else if (o.motion || o.play) {
-        const frames = timeline ? animate(Array.from({ length: o.frames }, (_, i) => timeline(i / o.frames)), o.cols, o.tone) : spin(scene, o.frames, o.cols, o.tone);
+        const frames = motionOf({ name, prompt, scene, timeline }, o.frames, o.cols, o.tone);
         if (o.motion) written.push([`${name}-motion.html`, toMotionHtml(frames, o.bg, prompt)]);
+        if (o.motion && o.formats.includes("json")) written.push([`${name}.json`, JSON.stringify(toClip(frames, o.bg, prompt))]);
         if (o.play) await play(frames, modesOf(o.bg)[0] ?? "dark");
       }
+      if (o.formats.includes("json") && !written.some(([f]) => f === `${name}.json`)) written.push([`${name}.json`, JSON.stringify(toClip([picture], o.bg, prompt))]);
       for (const [f, body] of written) writeFileSync(join(dir, f), body);
+      if (o.formats.includes("json")) {
+        copyFileSync(PLAYER, join(dir, "ascii-art.js"));
+        written.push(["ascii-art.js", ""]);
+      }
       const shownMode = o.bg === "light" ? "light" : "dark";
       console.log(`\n${toText(picture, shownMode)}\n${name}: ${prompt}\n${picture.kind === "blocks" ? picture.blocks.cols : picture.modes.dark.cols} columns, drawn in ${Math.round(ms)} ms. Wrote ${written.map(([f]) => join(dir, f)).join(", ")}`);
     } catch (e) {

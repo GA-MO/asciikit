@@ -1,4 +1,5 @@
 import { BITMAPS, GLYPH_H, GLYPH_W } from "./bitmap.ts";
+import { BLANK, CLIP_LEVELS, ansiGrey, type Clip, type ClipFrame, type ClipLayer } from "./clip.ts";
 import type { Picture } from "./draw.ts";
 import type { Blocks, Half } from "./photo.ts";
 import { encodePng } from "./png.ts";
@@ -44,7 +45,6 @@ export function toText(p: Picture, mode: Mode): string {
   return `${lines.map((l) => l.join("").trimEnd()).join("\n").replace(/^\n+/, "").trimEnd()}\n`;
 }
 
-const ansiGrey = (hex: string) => 232 + Math.max(0, Math.min(23, Math.round((parseInt(hex.slice(1, 3), 16) - 8) / 10)));
 
 export function toAnsi(p: Picture, mode: Mode): string {
   const lines: string[] = [];
@@ -194,4 +194,39 @@ export function toPng(p: Picture, mode: Mode, scale = 2): Uint8Array {
       for (let gy = 0; gy < GLYPH_H; gy++) for (let gx = 0; gx < GLYPH_W; gx++) if (bits[gy * GLYPH_W + gx]) fill(ox + gx * scale, y0 + gy * scale, scale, scale, ink);
     }
   return encodePng({ width: W, height: H, data });
+}
+
+const levelChar = (b: number | null | undefined) => (b === null || b === undefined ? BLANK : levelOf(b).toString(16));
+
+function clipFrame(p: Picture, mode: Mode): ClipFrame {
+  const { cols, rows } = sizeOf(p);
+  let text = "", fg = "", bg = "";
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (p.kind === "blocks") {
+        const top = p.blocks.top[i] ?? null, bottom = p.blocks.bottom[i] ?? null;
+        text += halfChar(top, bottom);
+        fg += levelChar(top ?? bottom);
+        bg += top !== null ? levelChar(bottom) : BLANK;
+      } else {
+        const cell = p.modes[mode].cells[i] ?? null;
+        text += cell ? cell.ch : " ";
+        fg += levelChar(cell?.level);
+      }
+    }
+    if (r < rows - 1) text += "\n";
+  }
+  return { text, fg, bg: p.kind === "blocks" ? bg : null };
+}
+
+export function toClip(frames: Picture[], bg: Bg, title: string, fps = 12): Clip {
+  const first = frames[0];
+  if (!first) throw new Error("a clip needs at least one frame");
+  const look = lookOf(first), { cols, rows } = sizeOf(first), l = LOOKS[look];
+  if (frames.some((f) => lookOf(f) !== look || sizeOf(f).cols !== cols || sizeOf(f).rows !== rows)) throw new Error("every frame of a clip must have the same look and size");
+  const modes: Partial<Record<Mode, ClipLayer>> = {};
+  for (const m of modesOf(bg))
+    modes[m] = { field: FIELD[m], ink: Array.from({ length: CLIP_LEVELS }, (_, i) => (look === "blocks" ? photoHex(m, i) : inkHex(m, i))), frames: frames.map((f) => clipFrame(f, m)) };
+  return { asciikit: 1, title, look, cols, rows, fps, cell: { advance: l.advance, spacing: l.spacing, line: l.line }, modes };
 }

@@ -2,9 +2,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Ready } from "../lib/draw.ts";
-import { BGS, isBg, type Bg } from "../lib/export.ts";
-import { FRAMES } from "../lib/motion.ts";
+import { animate, draw, type Picture, type Ready } from "../lib/draw.ts";
+import type { Clip } from "../lib/clip.ts";
+import { BGS, isBg, toClip, type Bg } from "../lib/export.ts";
+import { FRAMES, spin } from "../lib/motion.ts";
 import { PHOTO_WORK } from "../lib/photo.ts";
 import { decodePng, isPng } from "../lib/png.ts";
 import { ASPECT, COLS, parseSceneModule, type Image, type Timeline } from "../lib/scene.ts";
@@ -13,8 +14,9 @@ import { decodeWithBrowser } from "./browser.ts";
 
 export class UsageError extends Error {}
 
-export const FORMATS = ["txt", "ansi", "html", "svg", "png"] as const;
+export const FORMATS = ["txt", "ansi", "html", "svg", "png", "json"] as const;
 export type Format = (typeof FORMATS)[number];
+const DEFAULT_FORMATS: Format[] = ["txt", "ansi", "html", "svg", "png"];
 
 export type Options = { files: string[]; out: string | null; bg: Bg; cols: number | null; tone: Partial<Tone>; formats: Format[]; motion: boolean; frames: number; play: boolean };
 
@@ -27,7 +29,7 @@ const SWITCHES = ["motion", "play"] as const;
 export const OPTION_HELP = `  --out <dir>      where files go (default: an out/ folder next to each scene file)
   --bg <mode>      ${BGS.join(", ")} (auto: HTML and SVG follow the viewer's light or dark setting), default dark
   --cols <n>       whole number from ${COLS.min} to ${COLS.max}; default the scene's own cols, else ${COLS.initial}
-  --formats <list> any of ${FORMATS.join(",")}, default all
+  --formats <list> any of ${FORMATS.join(",")}, default ${DEFAULT_FORMATS.join(",")}; json is a clip for <ascii-art> and npx asciikit, written with ascii-art.js
   --motion         also write <name>-motion.html: the subject turning once, played as text
   --frames <n>     frames per turn for --motion and --play, ${FRAMES.min} to ${FRAMES.max}, default ${FRAMES.initial}
   --play           play the turn in this terminal (ANSI), twice
@@ -46,7 +48,7 @@ function whole(flag: string, raw: string, min: number, max: number): number {
 
 export function parseOptions(argv: string[]): Options {
   const seen = new Set<string>();
-  const o: Options = { files: [], out: null, bg: "dark", cols: null, tone: {}, formats: [...FORMATS], motion: false, frames: FRAMES.initial, play: false };
+  const o: Options = { files: [], out: null, bg: "dark", cols: null, tone: {}, formats: [...DEFAULT_FORMATS], motion: false, frames: FRAMES.initial, play: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (!arg.startsWith("--")) {
@@ -136,4 +138,21 @@ export async function loadScene(file: string): Promise<{ name: string; prompt: s
   const name = basename(file, extname(file));
   if (scene.kind !== "photo") return { name, prompt, scene, timeline };
   return { name, prompt, timeline: null, scene: { kind: "photo", photo: typeof scene.photo === "string" ? readImage(resolve(dirname(file), expandHome(scene.photo))) : scene.photo, tone: scene.tone, cols: scene.cols, aspect: scene.aspect } };
+}
+
+export type Loaded = Awaited<ReturnType<typeof loadScene>>;
+
+export function motionOf(loaded: Loaded, frames: number, cols: number | null, tone: Partial<Tone>): Picture[] {
+  const { scene, timeline } = loaded;
+  if (scene.kind === "photo") return [draw(scene, cols, tone)];
+  return timeline ? animate(Array.from({ length: frames }, (_, i) => timeline(i / frames)), cols, tone) : spin(scene, frames, cols, tone);
+}
+
+export type ClipOptions = { cols: number | null; fit: number | null; bg: Bg; frames: number; motion: boolean };
+
+export async function clipFromFile(file: string, o: ClipOptions): Promise<Clip> {
+  const loaded = await loadScene(file);
+  const cols = o.cols ?? (o.fit === null ? null : Math.max(COLS.min, Math.min(loaded.scene.cols ?? COLS.initial, o.fit)));
+  const pictures = o.motion ? motionOf(loaded, o.frames, cols, {}) : [draw(loaded.scene, cols)];
+  return toClip(pictures, o.bg, loaded.prompt);
 }

@@ -1,0 +1,72 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { readGlb } from "./gltf.ts";
+import { solidExtent } from "./raymarch.ts";
+import { bird, hand, human, mesh, quadruped } from "./scene.ts";
+import { solidOf } from "./solid.ts";
+
+const extent = (r: { body: { node: Parameters<typeof solidOf>[0][number] } }) => solidExtent(solidOf([r.body.node]));
+
+describe("mesh() draws the bundled person and hand", () => {
+  test("the person stands on y = 0 at the rig's height and runs", () => {
+    const b = extent(mesh("human", { pose: "run", phase: 0.25 }));
+    expect(b.lo[1]).toBeGreaterThan(-0.1);
+    expect(b.hi[1]).toBeGreaterThan(1.4);
+    expect(b.hi[1]).toBeLessThan(2);
+  });
+  test("phase moves the run, and 1.25 is the same as 0.25", () => {
+    const a = extent(mesh("human", { pose: "run", phase: 0.25 })), b = extent(mesh("human", { pose: "run", phase: 0.75 })), c = extent(mesh("human", { pose: "run", phase: 1.25 }));
+    expect(a).toEqual(c);
+    expect(a).not.toEqual(b);
+  });
+  test("a fist is shorter than an open hand, and point is in between", () => {
+    const h = (pose: "open" | "fist" | "point") => { const b = extent(mesh("hand", { pose })); return b.hi[1] - b.lo[1]; };
+    expect(h("fist")).toBeLessThan(h("point"));
+    expect(h("point")).toBeLessThanOrEqual(h("open") + 0.05);
+  });
+  test("joints can carry props", () => {
+    const r = mesh("human", { pose: "walk" });
+    expect(r.joints).toContain("RightHand");
+    expect(r.at("Head")[1]).toBeGreaterThan(1.3);
+  });
+  test("the bundled files are trimmed to the clips the kit uses", () => {
+    const clips = (f: string) => readGlb(new Uint8Array(readFileSync(new URL(`./meshes/${f}`, import.meta.url))), f).animations.map((a) => a.name).sort();
+    expect(clips("human.glb")).toEqual(["run", "walk"]);
+    expect(clips("hand.glb")).toEqual(["close"]);
+  });
+});
+
+describe("mesh() refuses what it cannot draw, with a way out", () => {
+  const cases: [string, () => unknown, RegExp][] = [
+    ["an unknown mesh", () => Reflect.apply(mesh, undefined, ["horse"]), /unknown mesh "horse".*quadruped\("horse"\)/],
+    ["a misspelt mesh", () => Reflect.apply(mesh, undefined, ["hnad"]), /did you mean "hand"/],
+    ["an unknown human pose", () => Reflect.apply(mesh, undefined, ["human", { pose: "dance" }]), /unknown pose "dance".*human\(\{ pose \}\) from the rig/],
+    ["an unknown hand pose", () => Reflect.apply(mesh, undefined, ["hand", { pose: "wave" }]), /unknown pose "wave".*hand\(\{ pose \}\) from the rig/],
+    ["NaN phase", () => mesh("human", { phase: Number.NaN }), /phase must be a number/],
+    ["t outside 0 to 1", () => mesh("hand", { pose: "open", to: "fist", t: 1.5 }), /t must be a number from 0/],
+    ["t without to", () => mesh("hand", { pose: "open", t: 0.5 }), /give to as well/],
+    ["an unknown option", () => Reflect.apply(mesh, undefined, ["hand", { size: 2 }]), /unknown option "size"/],
+    ["a runner seen head-on", () => mesh("human", { view: { yaw: 10 } }), /view.yaw 10° does not read.*hides the stride/],
+    ["a hand turned edge-on", () => mesh("hand", { view: { yaw: 80 } }), /view.yaw 80° does not read/],
+    ["a yaw past a full turn", () => mesh("hand", { view: { yaw: 400 } }), /view.yaw must be a number of degrees from -180 to 180/],
+    ["a NaN pitch", () => mesh("hand", { view: { pitch: Number.NaN } }), /view.pitch must be a number/],
+    ["an unknown view key", () => Reflect.apply(mesh, undefined, ["hand", { view: { roll: 5 } }]), /unknown key "roll"/],
+  ];
+  for (const [what, call, why] of cases) test(what, () => expect(call).toThrow(why));
+});
+
+describe("rig views keep silhouettes readable", () => {
+  test("a horse turned past 45° from side-on is refused", () => expect(() => quadruped("horse", { view: { yaw: -60 } })).toThrow(/legs behind each other/));
+  test("a horse seen from far below is refused", () => expect(() => quadruped("horse", { view: { pitch: -30 } })).toThrow(/view.pitch -30° does not read/));
+  test("a bird turned past 60° is refused", () => expect(() => bird("eagle", { pose: "fly", view: { yaw: 90 } })).toThrow(/view.yaw 90° does not read/));
+  test("antlers only on deer, from 0 to 1", () => {
+    expect(() => quadruped("horse", { antlers: 1 })).toThrow(/antlers grow only on "deer"/);
+    expect(() => quadruped("deer", { antlers: 2 })).toThrow(/antlers must be a number from 0/);
+  });
+  test("view turns the body and the joints together", () => {
+    const flat = quadruped("horse"), turned = quadruped("horse", { view: { yaw: -30 } });
+    expect(turned.at("nose")[2]).not.toBeCloseTo(flat.at("nose")[2], 3);
+    expect(human({ view: { yaw: 90 } }).at("head")[1]).toBeCloseTo(human().at("head")[1], 6);
+    expect(() => hand({ pose: "fist" })).not.toThrow();
+  });
+});

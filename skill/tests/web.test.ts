@@ -1,0 +1,83 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { toClip } from "../lib/export.ts";
+import { spin } from "../lib/motion.ts";
+import { parseScene, sphere, torus } from "../lib/scene.ts";
+import { findBrowser } from "../scripts/browser.ts";
+
+const PLAYER = readFileSync(join(import.meta.dir, "..", "web", "ascii-art.js"), "utf8");
+const scene = parseScene({ parts: [torus(1, 0.35).rotate(60, 0, 0), sphere(0.4)], cols: 24 });
+const motion = JSON.stringify(toClip(spin(scene, 4, 24), "auto", "a ring"));
+const darkOnly = JSON.stringify(toClip(spin(scene, 4, 24), "dark", "a ring"));
+
+const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
+<ascii-art id="play" src="motion.json" style="width:300px"></ascii-art>
+<ascii-art id="dark" src="dark.json" theme="dark" style="width:300px"></ascii-art>
+<ascii-art id="broken" src="broken.json"></ascii-art>
+<ascii-art id="foreign" src="foreign.json"></ascii-art>
+<ascii-art id="missing" src="missing.json"></ascii-art>
+<ascii-art id="nosrc"></ascii-art>
+<div style="height:6000px"></div>
+<ascii-art id="below" src="motion.json" style="width:300px"></ascii-art>
+<script>const ticks = {}; new MutationObserver((ms) => { for (const m of ms) (ticks[m.target.id] ??= new Set()).add(m.target.getAttribute("data-frame")) }).observe(document.body, { subtree: true, attributeFilter: ["data-frame"] })</script>
+<script type="module" src="ascii-art.js"></script>
+<script>setTimeout(() => { for (const el of document.querySelectorAll("ascii-art")) { el.setAttribute("data-ticks", String(ticks[el.id]?.size ?? 0)); el.setAttribute("data-message", el.shadowRoot?.querySelector("p")?.textContent?.slice(0, 200) ?? "") } }, 2500)</script>`;
+
+const FILES: Record<string, string> = { "/": PAGE, "/ascii-art.js": PLAYER, "/motion.json": motion, "/dark.json": darkOnly, "/broken.json": '{"asciikit": 1, "cols": ', "/foreign.json": JSON.stringify({ name: "not a clip" }) };
+let server: ReturnType<typeof Bun.serve>;
+
+beforeAll(() => {
+  server = Bun.serve({ port: 0, fetch: (req) => {
+    const path = new URL(req.url).pathname, body = FILES[path];
+    if (body === undefined) return new Response("not found", { status: 404 });
+    return new Response(body, { headers: { "content-type": path.endsWith(".js") ? "text/javascript" : path === "/" ? "text/html" : "application/json" } });
+  } });
+});
+afterAll(() => server.stop(true));
+
+type Seen = Record<string, Record<string, string>>;
+
+async function visit(flags: string[]): Promise<Seen> {
+  const profile = mkdtempSync(join(tmpdir(), "asciikit-web-"));
+  const proc = Bun.spawn([findBrowser(), "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, ...flags, "--window-size=800,600", "--virtual-time-budget=4000", "--dump-dom", `http://127.0.0.1:${server.port}/`], { stdout: "pipe", stderr: "ignore" });
+  const dom = await new Response(proc.stdout).text();
+  await proc.exited;
+  rmSync(profile, { recursive: true, force: true });
+  const out: Seen = {};
+  for (const m of dom.matchAll(/<ascii-art ([^>]*)>/g)) {
+    const attrs: Record<string, string> = {};
+    for (const a of (m[1] ?? "").matchAll(/([\w-]+)="([^"]*)"/g)) attrs[a[1]!] = a[2]!;
+    if (attrs["id"]) out[attrs["id"]] = attrs;
+  }
+  return out;
+}
+
+describe("<ascii-art> in a real headless Chrome", () => {
+  test("plays on screen, waits below the fold, follows a dark viewer, and explains every broken source", async () => {
+    const seen = await visit(["--force-dark-mode", "--blink-settings=preferredColorScheme=0"]);
+    expect(seen["play"]?.["data-state"]).toBe("playing");
+    expect(Number(seen["play"]?.["data-ticks"])).toBe(4);
+    expect(seen["below"]?.["data-ticks"]).toBe("1");
+    expect(seen["play"]?.["data-mode"]).toBe("dark");
+    expect(seen["below"]?.["data-state"]).toBe("paused");
+    expect(seen["below"]?.["data-frame"]).toBe("0");
+    for (const id of ["broken", "foreign", "missing", "nosrc"]) expect(seen[id]?.["data-state"]).toBe("error");
+    expect(seen["broken"]?.["data-message"]).toContain("could not be read as JSON");
+    expect(seen["foreign"]?.["data-message"]).toContain("not an asciikit clip");
+    expect(seen["missing"]?.["data-message"]).toContain("404");
+    expect(seen["nosrc"]?.["data-message"]).toContain("add a src attribute");
+  }, 60_000);
+  test("follows a light viewer, and falls back to the only theme a clip has", async () => {
+    const seen = await visit(["--blink-settings=preferredColorScheme=1"]);
+    expect(seen["play"]?.["data-mode"]).toBe("light");
+    expect(seen["dark"]?.["data-mode"]).toBe("dark");
+  }, 60_000);
+  test("shows only the first frame when the viewer asks for reduced motion", async () => {
+    const seen = await visit(["--force-prefers-reduced-motion"]);
+    expect(seen["play"]?.["data-state"]).toBe("still");
+    expect(seen["play"]?.["data-ticks"]).toBe("1");
+    expect(seen["play"]?.["data-frame"]).toBe("0");
+  }, 60_000);
+});

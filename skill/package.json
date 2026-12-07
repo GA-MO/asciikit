@@ -1,1 +1,10 @@
-{ "private": true, "type": "module" }
+{
+  "name": "asciikit",
+  "version": "0.1.0",
+  "description": "Shaded ASCII art of 3D scenes: a skill for coding agents, a terminal player and a web component",
+  "type": "module",
+  "bin": { "asciikit": "bin/asciikit.mjs" },
+  "engines": { "node": ">=22.18" },
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/GA-MO/asciikit.git" }
+}

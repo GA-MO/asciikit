@@ -8,6 +8,9 @@ export type Vec3 = readonly [number, number, number];
 export type Vec2 = readonly [number, number];
 export type Plane = readonly [number, number, number, number];
 
+export const KIT = Symbol.for("asciikit.kit");
+Reflect.set(globalThis, KIT, import.meta.url);
+
 export const MIN_SIZE = 0.001;
 export const MAX_SIZE = 1000;
 export const MAX_TEXT = 12;
