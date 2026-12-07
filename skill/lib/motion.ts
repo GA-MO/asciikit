@@ -1,7 +1,8 @@
 import { colsOf, toneOf, type Picture, type Ready } from "./draw.ts";
 import { lighting, type Lighting } from "./lights.ts";
-import { CAMERA_Z, SURFACE, emission, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
-import { corners, solidOf, withoutGround, type Leaf, type Solid } from "./solid.ts";
+import { CAMERA_Z, SURFACE, addEmission, emissionAlong, emission, emitterOf, emptyField, frameAround, gridFor, shadePoint, solidExtent, surfaceLum, type Field, type Framing, type Grid } from "./raymarch.ts";
+import { corners, emitOnly, solidOf, withoutEmit, withoutGround, type Leaf, type Solid } from "./solid.ts";
+import type { Node } from "./scene.ts";
 import { glyphsOf, toned, type Tone } from "./tone.ts";
 import { dot, norm, rotY, sub, type V } from "./vec.ts";
 
@@ -66,7 +67,7 @@ export function meshOf(solid: Solid, lo: V, hi: V): Mesh {
   return { verts, tris: Uint32Array.from(tris) };
 }
 
-export function rasterize(mesh: Mesh, fr: Framing, grid: Grid, light: Lighting, angle: number): Field {
+export function rasterize(mesh: Mesh, fr: Framing, grid: Grid, light: Lighting, angle: number, emitters: Solid | null = null): Field {
   const f = emptyField(grid), aspect = f.w / f.h, { center: c, scale: s } = fr;
   const cam = mesh.verts.map((v) => {
     const q = rotY(sub(v.p, c), angle), n = rotY(v.n, angle);
@@ -110,6 +111,22 @@ export function rasterize(mesh: Mesh, fr: Framing, grid: Grid, light: Lighting, 
         f.id[i] = (lead.id % 250) + 1;
       }
   }
+  if (emitters) {
+    const toScene = (p: V): V => {
+      const q = rotY([p[0] / s, p[1] / s, -p[2] / s], -angle);
+      return [q[0] + c[0], q[1] + c[1], q[2] + c[2]];
+    };
+    const toCamera = (p: V): V => {
+      const q = rotY(sub(p, c), angle);
+      return [q[0] * s, q[1] * s, -q[2] * s];
+    };
+    const glowing = emitterOf(emitters, toScene, toCamera, s);
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        const rd = norm([((x + 0.5) / f.w * 2 - 1) * aspect * fr.focal, -((y + 0.5) / f.h * 2 - 1) * fr.focal, 1]), i = y * f.w + x;
+        addEmission(f, i, emissionAlong(glowing, ro, rd, f.depth[i]! === Infinity ? Infinity : f.depth[i]! / rd[2]));
+      }
+  }
   return f;
 }
 
@@ -118,13 +135,15 @@ export function spin(scene: Ready, frames = FRAMES.initial, givenCols: number | 
   if (!Number.isInteger(frames) || frames < FRAMES.min || frames > FRAMES.max) throw new Error(`frames must be a whole number from ${FRAMES.min} to ${FRAMES.max}, got ${frames}`);
   const cols = colsOf(scene, givenCols);
   const tone = toneOf(scene, given);
-  const grid = gridFor("glyphs", cols, scene.aspect), solid = solidOf([...scene.parts, ...scene.bleed].flatMap((p) => withoutGround(p.node) ?? [])), extent = solidExtent(solid);
+  const nodes = [...scene.parts, ...scene.bleed].flatMap((p) => withoutGround(p.node) ?? []);
+  const surfaces = nodes.flatMap((n) => withoutEmit(n) ?? []), glowing = nodes.map(emitOnly).filter((n): n is Node => n !== null);
+  const grid = gridFor("glyphs", cols, scene.aspect), extent = solidExtent(solidOf(nodes)), solid = solidOf(surfaces), emitters = glowing.length ? solidOf(glowing) : null;
   const angles = Array.from({ length: frames }, (_, i) => (i / frames) * 2 * Math.PI);
   const mid: V = [(extent.lo[0] + extent.hi[0]) / 2, (extent.lo[1] + extent.hi[1]) / 2, (extent.lo[2] + extent.hi[2]) / 2];
   const swept = angles.flatMap((a) => corners(extent).map((p) => {
     const q = rotY(sub(p, mid), a);
     return [q[0] + mid[0], q[1] + mid[1], q[2] + mid[2]] satisfies V;
   }));
-  const fr = frameAround(extent, grid, swept, extent, scene.fov), mesh = meshOf(solid, extent.lo, extent.hi), light = toned(lighting(scene.light), tone);
-  return angles.map((a) => ({ kind: "glyphs", modes: glyphsOf(rasterize(mesh, fr, grid, light, a), tone, scene.edges, light.ramp) }));
+  const fr = frameAround(extent, grid, swept, extent, scene.fov), mesh: Mesh = surfaces.length ? meshOf(solid, extent.lo, extent.hi) : { verts: [], tris: new Uint32Array() }, light = toned(lighting(scene.light), tone);
+  return angles.map((a) => ({ kind: "glyphs", modes: glyphsOf(rasterize(mesh, fr, grid, light, a, emitters), tone, scene.edges, light.ramp) }));
 }

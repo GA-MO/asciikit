@@ -4,13 +4,15 @@ import { add, clamp, dot, len, mul, sub, type V } from "./vec.ts";
 
 export type Box = { lo: V; hi: V };
 export type Surface = "solid" | "glass" | "gloss" | "ground";
-export type Leaf = { id: number; tone: number | null; glow: number; surface: Surface; fade: number };
+export type Leaf = { id: number; tone: number | null; glow: number; surface: Surface; fade: number; emit: number; soft: number };
 export type Solid = { d: (p: V) => number; leaf: (p: V) => Leaf; box: Box };
 
 type Ctx = { tone: number | null; glow: number; surface: "solid" | "glass" | "gloss"; id: number | null; next: { id: number } };
 
 const GROUND = { thickness: 0.01, fade: 0.45 };
 
+const h2 = (a: number, b: number) => Math.sqrt(a * a + b * b);
+const h3 = (a: number, b: number, c: number) => Math.sqrt(a * a + b * b + c * c);
 const toV = (v: Vec3): V => [v[0], v[1], v[2]];
 const boxOf = (lo: V, hi: V): Box => ({ lo, hi });
 const sym = (x: number, y: number, z: number): Box => boxOf([-x, -y, -z], [x, y, z]);
@@ -31,7 +33,7 @@ const grow = (b: Box, by: number): Box => boxOf(sub(b.lo, [by, by, by]), add(b.h
 
 function boxDist(b: Box, p: V) {
   const qx = Math.max(b.lo[0] - p[0], p[0] - b.hi[0]), qy = Math.max(b.lo[1] - p[1], p[1] - b.hi[1]), qz = Math.max(b.lo[2] - p[2], p[2] - b.hi[2]);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
+  return h3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
 }
 
 function rotation(deg: Vec3): number[] {
@@ -70,7 +72,7 @@ function segment(a: V, b: V, r: number) {
 function cappedCone(halfH: number, r1: number, r2: number) {
   const k1x = r2, k1y = halfH, k2x = r2 - r1, k2y = 2 * halfH, k2 = k2x * k2x + k2y * k2y;
   return (p: V) => {
-    const qx = Math.hypot(p[0], p[2]), qy = p[1];
+    const qx = h2(p[0], p[2]), qy = p[1];
     const cax = qx - Math.min(qx, qy < 0 ? r1 : r2), cay = Math.abs(qy) - halfH;
     const t = clamp(((k1x - qx) * k2x + (k1y - qy) * k2y) / k2);
     const cbx = qx - k1x + k2x * t, cby = qy - k1y + k2y * t;
@@ -95,7 +97,7 @@ function polygon(v: readonly Vec2[]) {
 
 function extruded(d2: number, z: number, halfDepth: number, bevel = 0) {
   const a = d2 + bevel, b = Math.abs(z) - halfDepth + bevel;
-  return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - bevel;
+  return Math.min(Math.max(a, b), 0) + h2(Math.max(a, 0), Math.max(b, 0)) - bevel;
 }
 
 function pyramidUnit(h: number) {
@@ -103,7 +105,7 @@ function pyramidUnit(h: number) {
   return (p: V) => {
     let px = Math.abs(p[0]), pz = Math.abs(p[2]);
     const py = p[1];
-    if (py < 0) return Math.hypot(Math.max(px - 0.5, 0), Math.max(pz - 0.5, 0), py);
+    if (py < 0) return h3(Math.max(px - 0.5, 0), Math.max(pz - 0.5, 0), py);
     if (pz > px) [px, pz] = [pz, px];
     px -= 0.5;
     pz -= 0.5;
@@ -124,7 +126,7 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
       const [rx, ry, rz] = n.radii, rmin = Math.min(rx, ry, rz);
       return {
         d: (p) => {
-          const k0 = Math.hypot(p[0] / rx, p[1] / ry, p[2] / rz), k1 = Math.hypot(p[0] / (rx * rx), p[1] / (ry * ry), p[2] / (rz * rz));
+          const k0 = h3(p[0] / rx, p[1] / ry, p[2] / rz), k1 = h3(p[0] / (rx * rx), p[1] / (ry * ry), p[2] / (rz * rz));
           return k1 === 0 ? -rmin : (k0 * (k0 - 1)) / k1;
         },
         box: sym(rx, ry, rz),
@@ -135,7 +137,7 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
       return {
         d: (p) => {
           const qx = Math.abs(p[0]) - b[0], qy = Math.abs(p[1]) - b[1], qz = Math.abs(p[2]) - b[2];
-          return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+          return h3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
         },
         box: sym(n.size[0] / 2, n.size[1] / 2, n.size[2] / 2),
       };
@@ -144,8 +146,8 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
       const r = n.round, rad = n.r - r, half = n.h / 2 - r;
       return {
         d: (p) => {
-          const dx = Math.hypot(p[0], p[2]) - rad, dy = Math.abs(p[1]) - half;
-          return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - r;
+          const dx = h2(p[0], p[2]) - rad, dy = Math.abs(p[1]) - half;
+          return Math.min(Math.max(dx, dy), 0) + h2(Math.max(dx, 0), Math.max(dy, 0)) - r;
         },
         box: sym(n.r, n.h / 2, n.r),
       };
@@ -159,7 +161,7 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
       return { d: n.r === n.r2 ? segment(a, b, n.r) : roundCone(a, b, n.r, n.r2), box: joinBoxes([boxOf(sub(a, ra), add(a, ra)), boxOf(sub(b, rb), add(b, rb))]) };
     }
     case "torus":
-      return { d: (p) => Math.hypot(Math.hypot(p[0], p[2]) - n.R, p[1]) - n.r, box: sym(n.R + n.r, n.r, n.R + n.r) };
+      return { d: (p) => h2(h2(p[0], p[2]) - n.R, p[1]) - n.r, box: sym(n.R + n.r, n.r, n.R + n.r) };
     case "wedge": {
       const [w, h, d] = n.size;
       const tri = polygon([[-w / 2, -h / 2], [w / 2, -h / 2], [0, h / 2]]);
@@ -183,6 +185,10 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
         },
         box: boxAround(n.points.map(toV)),
       };
+    }
+    case "ogive": {
+      const rho = (n.r * n.r + n.h * n.h) / (2 * n.r), cx = n.r - rho, half = n.h / 2;
+      return { d: (p) => Math.max(h2(h2(p[0], p[2]) - cx, p[1] + half) - rho, -(p[1] + half)), box: sym(n.r, half, n.r) };
     }
     case "text": {
       const word = lettering(n.text, n.weight), s = n.size, bevel = Math.min(0.04 * s, n.depth / 4);
@@ -228,7 +234,11 @@ function compile(n: Node, ctx: Ctx): Solid {
       return {
         d: (p) => {
           let d = kids[0]!.d(p);
-          for (let i = 1; i < kids.length; i++) d = smin(d, kids[i]!.d(p), n.k);
+          for (let i = 1; i < kids.length; i++) {
+            const kid = kids[i]!;
+            if (boxDist(kid.box, p) >= d + n.k) continue;
+            d = smin(d, kid.d(p), n.k);
+          }
           return d;
         },
         leaf: (p) => nearest(kids, p).leaf(p),
@@ -269,13 +279,26 @@ function compile(n: Node, ctx: Ctx): Solid {
       const lo = (a: number) => Math.max(...kids.map((k) => k.box.lo[a]!)), hi = (a: number) => Math.min(...kids.map((k) => k.box.hi[a]!));
       return { d: (p) => kids.reduce((acc, k) => Math.max(acc, k.d(p)), -Infinity), leaf: (p) => kids.reduce((a, b) => (b.d(p) > a.d(p) ? b : a)).leaf(p), box: boxOf([lo(0), lo(1), lo(2)], [hi(0), hi(1), hi(2)]) };
     }
-    case "move": {
-      const by = toV(n.by), kid = compile(n.kid, ctx);
-      return { d: (p) => kid.d(sub(p, by)), leaf: (p) => kid.leaf(sub(p, by)), box: boxOf(add(kid.box.lo, by), add(kid.box.hi, by)) };
-    }
+    case "move":
     case "rotate": {
-      const m = rotation(n.deg), kid = compile(n.kid, ctx);
-      return { d: (p) => kid.d(applyT(m, p)), leaf: (p) => kid.leaf(applyT(m, p)), box: boxAround(corners(kid.box).map((c) => apply(m, c))) };
+      let a: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1], c: V = [0, 0, 0], k: Node = n;
+      const outer: ((b: Box) => Box)[] = [];
+      while (k.kind === "move" || k.kind === "rotate") {
+        if (k.kind === "move") {
+          const by = toV(k.by);
+          c = sub(c, by);
+          outer.push((b) => boxOf(add(b.lo, by), add(b.hi, by)));
+        } else {
+          const m = rotation(k.deg), mt = [m[0]!, m[3]!, m[6]!, m[1]!, m[4]!, m[7]!, m[2]!, m[5]!, m[8]!];
+          a = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => mt[i * 3]! * a[j]! + mt[i * 3 + 1]! * a[3 + j]! + mt[i * 3 + 2]! * a[6 + j]!));
+          c = applyT(m, c);
+          outer.push((b) => boxAround(corners(b).map((q) => apply(m, q))));
+        }
+        k = k.kid;
+      }
+      const kid = compile(k, ctx), A = a, C = c;
+      const inner = (p: V): V => [A[0]! * p[0] + A[1]! * p[1] + A[2]! * p[2] + C[0], A[3]! * p[0] + A[4]! * p[1] + A[5]! * p[2] + C[1], A[6]! * p[0] + A[7]! * p[1] + A[8]! * p[2] + C[2]];
+      return { d: (p) => kid.d(inner(p)), leaf: (p) => kid.leaf(inner(p)), box: outer.reduceRight((b, f) => f(b), kid.box) };
     }
     case "scale": {
       const s = n.s, kid = compile(n.kid, ctx);
@@ -285,6 +308,10 @@ function compile(n: Node, ctx: Ctx): Solid {
       return compile(n.kid, { ...ctx, tone: n.t });
     case "glow":
       return compile(n.kid, { ...ctx, glow: Math.max(ctx.glow, n.t) });
+    case "emit": {
+      const kid = compile(n.kid, ctx), soft = Math.min(...[0, 1, 2].map((a) => (kid.box.hi[a]! - kid.box.lo[a]!) / 2)), t = n.t;
+      return { d: kid.d, leaf: (p) => ({ ...kid.leaf(p), emit: t, soft }), box: kid.box };
+    }
     case "glass":
       return compile(n.kid, { ...ctx, surface: "glass" });
     case "gloss":
@@ -293,10 +320,10 @@ function compile(n: Node, ctx: Ctx): Solid {
       const r = n.r, half = r * GROUND.thickness, id = ++ctx.next.id;
       return {
         d: (p) => {
-          const q = Math.hypot(p[0], p[2]) - r, y = Math.abs(p[1] + half) - half;
-          return Math.min(Math.max(q, y), 0) + Math.hypot(Math.max(q, 0), Math.max(y, 0));
+          const q = h2(p[0], p[2]) - r, y = Math.abs(p[1] + half) - half;
+          return Math.min(Math.max(q, y), 0) + h2(Math.max(q, 0), Math.max(y, 0));
         },
-        leaf: (p) => ({ id, tone: null, glow: 0, surface: "ground", fade: clamp((1 - Math.hypot(p[0], p[2]) / r) / GROUND.fade) }),
+        leaf: (p) => ({ id, tone: null, glow: 0, surface: "ground", fade: clamp((1 - h2(p[0], p[2]) / r) / GROUND.fade), emit: 0, soft: 1 }),
         box: boxOf([-r, -2 * half, -r], [r, 0, r]),
       };
     }
@@ -310,7 +337,7 @@ function compile(n: Node, ctx: Ctx): Solid {
     }
     default: {
       const { d, box } = primitive(n);
-      const leaf: Leaf = { id: ctx.id ?? ++ctx.next.id, tone: ctx.tone, glow: ctx.glow, surface: ctx.surface, fade: 1 };
+      const leaf: Leaf = { id: ctx.id ?? ++ctx.next.id, tone: ctx.tone, glow: ctx.glow, surface: ctx.surface, fade: 1, emit: 0, soft: 1 };
       return { d, leaf: () => leaf, box };
     }
   }
@@ -320,6 +347,43 @@ export const solidOf = (nodes: Node[]): Solid => compile({ kind: "union", kids: 
 
 export const withoutGround = (n: Node): Node | null => strip(n, (k) => k.kind === "ground");
 export const withoutGlass = (n: Node): Node | null => strip(n, (k) => k.kind === "glass");
+export const withoutEmit = (n: Node): Node | null => strip(n, (k) => k.kind === "emit");
+
+export function emitOnly(n: Node): Node | null {
+  switch (n.kind) {
+    case "emit":
+      return n;
+    case "union":
+    case "smooth":
+    case "intersect": {
+      const kids = n.kids.map(emitOnly).filter((k): k is Node => k !== null);
+      if (kids.length === 0) return null;
+      if (n.kind === "intersect") return kids.length === n.kids.length ? { ...n, kids } : null;
+      return n.kind === "smooth" && kids.length < 2 ? (kids[0] ?? null) : { ...n, kids };
+    }
+    case "blend": {
+      const a = emitOnly(n.a), b = emitOnly(n.b);
+      return a && b ? { ...n, a, b } : (a ?? b);
+    }
+    case "subtract": {
+      const base = emitOnly(n.base);
+      return base && { ...n, base };
+    }
+    case "move":
+    case "rotate":
+    case "scale":
+    case "tone":
+    case "glow":
+    case "glass":
+    case "gloss":
+    case "mirror": {
+      const kid = emitOnly(n.kid);
+      return kid && { ...n, kid };
+    }
+    default:
+      return null;
+  }
+}
 
 function strip(n: Node, drop: (n: Node) => boolean): Node | null {
   if (drop(n)) return null;
@@ -347,6 +411,7 @@ function strip(n: Node, drop: (n: Node) => boolean): Node | null {
     case "scale":
     case "tone":
     case "glow":
+    case "emit":
     case "glass":
     case "gloss":
     case "mirror": {

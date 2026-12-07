@@ -75,6 +75,7 @@ export function untoned(n: Node): Node {
     case "rotate":
     case "scale":
     case "glow":
+    case "emit":
     case "glass":
     case "gloss":
     case "mirror":

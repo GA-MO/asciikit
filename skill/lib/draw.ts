@@ -2,7 +2,7 @@ import { lighting } from "./lights.ts";
 import { photoBlocks, type Blocks } from "./photo.ts";
 import { frameAround, gridFor, march, solidPoints } from "./raymarch.ts";
 import { COLS, type Framed, type Image, type Node, type Parsed } from "./scene.ts";
-import { boxAround, solidOf, withoutGlass, withoutGround } from "./solid.ts";
+import { boxAround, emitOnly, solidOf, withoutEmit, withoutGlass, withoutGround } from "./solid.ts";
 import { DEFAULT_TONE, blocksOf, glyphsOf, toned, type Glyphs, type Mode, type Tone } from "./tone.ts";
 
 export type Picture = { kind: "glyphs"; modes: Record<Mode, Glyphs> } | { kind: "blocks"; blocks: Blocks };
@@ -26,12 +26,15 @@ function prepare(scene: Solidish) {
   const kept = subject.filter((n): n is Node => n !== null);
   if (kept.length === 0) throw new Error("scene: the parts hold only ground(); add the subject that stands on it");
   const framed = solidPoints(solidOf(kept));
-  const solid = solidOf(nodes);
+  const surfaces = nodes.map(withoutEmit).filter((n): n is Node => n !== null);
+  const glowing = nodes.map(emitOnly).filter((n): n is Node => n !== null);
+  const solid = surfaces.length ? solidOf(surfaces) : null;
+  const emitters = glowing.length ? solidOf(glowing) : null;
   const runsOff = scene.bleed.length > 0 || subject.some((n, i) => n !== scene.parts[i]!.node);
-  const reach = runsOff ? [...framed, ...solidPoints(solid)] : framed;
-  const blockers = nodes.map(withoutGlass).filter((n): n is Node => n !== null);
-  const opaque = blockers.length === nodes.length && blockers.every((n, i) => n === nodes[i]) ? solid : blockers.length ? solidOf(blockers) : null;
-  return { scene, solid, opaque, framed, reach };
+  const reach = runsOff ? [...framed, ...solidPoints(solidOf(nodes))] : framed;
+  const blockers = surfaces.map(withoutGlass).filter((n): n is Node => n !== null);
+  const opaque = blockers.length === surfaces.length && blockers.every((n, i) => n === surfaces[i]) ? solid : blockers.length ? solidOf(blockers) : null;
+  return { scene, solid, opaque, emitters, framed, reach };
 }
 
 function drawSolids(scenes: Solidish[], given: number | null, tones: Partial<Tone>): Picture[] {
@@ -41,9 +44,9 @@ function drawSolids(scenes: Solidish[], given: number | null, tones: Partial<Ton
   const ready = scenes.map(prepare);
   const framed = ready.flatMap((r) => r.framed);
   const frame = frameAround(boxAround(framed), grid, framed, boxAround(ready.flatMap((r) => r.reach)), first.fov);
-  return ready.map(({ scene, solid, opaque }): Picture => {
+  return ready.map(({ scene, solid, opaque, emitters }): Picture => {
     const tone = toneOf(scene, tones), light = lighting(scene.light);
-    const field = march(solid, frame, toned(light, tone), grid, opaque);
+    const field = march(solid, frame, toned(light, tone), grid, opaque, emitters);
     if (scene.look === "blocks") return { kind: "blocks", blocks: blocksOf(field, tone) };
     return { kind: "glyphs", modes: glyphsOf(field, tone, scene.edges, light.ramp) };
   });

@@ -17,7 +17,7 @@ export type Field = Grid & {
   shade: Float32Array;
 };
 
-export const SURFACE: Record<Surface, number> = { solid: 1, glass: 2, ground: 3, gloss: 4 };
+export const SURFACE: Record<Surface | "emit", number> = { solid: 1, glass: 2, ground: 3, gloss: 4, emit: 5 };
 
 export const CAMERA_Z = -5;
 export const FOV = { min: 15, max: 75, initial: (360 / Math.PI) * Math.atan(0.3) };
@@ -118,10 +118,51 @@ export function surfaceLum(light: Lighting, s: { diff: number; spec: number; rim
   return Math.max(lit, emission(leaf.glow, facing));
 }
 
-export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid, opaque: Solid | null = solid): Field {
+const EMIT = { samples: 48, gain: 2, faint: 0.015 };
+
+export type Emitter = { solid: Solid; toScene: (p: V) => V; scale: number; lo: V; hi: V };
+
+export function emitterOf(solid: Solid, toScene: (p: V) => V, toCamera: (p: V) => V, scale: number): Emitter {
+  const cam = boxAround(corners(solid.box).map(toCamera));
+  return { solid, toScene, scale, lo: cam.lo, hi: cam.hi };
+}
+
+export function emissionAlong(e: Emitter, ro: V, rd: V, tEnd: number): number {
+  let t0 = 0, t1 = tEnd;
+  for (let a = 0; a < 3; a++) {
+    const inv = 1 / rd[a]!, ta = (e.lo[a]! - ro[a]!) * inv, tb = (e.hi[a]! - ro[a]!) * inv;
+    t0 = Math.max(t0, Math.min(ta, tb));
+    t1 = Math.min(t1, Math.max(ta, tb));
+  }
+  if (!(t0 < t1)) return 0;
+  const dt = (t1 - t0) / EMIT.samples;
+  let sum = 0;
+  for (let k = 0; k < EMIT.samples; k++) {
+    const q = e.toScene(add(ro, mul(rd, t0 + (k + 0.5) * dt))), d = e.solid.d(q);
+    if (d >= 0) continue;
+    const leaf = e.solid.leaf(q), x = clamp(-d / leaf.soft);
+    sum += (leaf.emit * x * x * (3 - 2 * x) * dt) / e.scale / leaf.soft;
+  }
+  return 1 - Math.exp(-EMIT.gain * sum);
+}
+
+export function addEmission(f: Field, i: number, b: number) {
+  if (b < EMIT.faint) return;
+  if (f.cover[i]! > 0) {
+    f.lum[i] = clamp(f.lum[i]! + b);
+    f.glow[i] = Math.max(f.glow[i]!, b);
+    return;
+  }
+  f.lum[i] = b;
+  f.glow[i] = b;
+  f.cover[i] = 1;
+  f.surface[i] = SURFACE.emit;
+}
+
+export function march(solid: Solid | null, fr: Framing, light: Lighting, grid: Grid, opaque: Solid | null = solid, emitters: Solid | null = null): Field {
   const { center: c, scale: s } = fr;
   const toScene = (p: V): V => [p[0] / s + c[0], p[1] / s + c[1], -p[2] / s + c[2]];
-  const sdfAt = (p: V) => solid.d(toScene(p)) * s;
+  const sdfAt = (p: V) => (solid ? solid.d(toScene(p)) * s : Infinity);
   const blockerAt = (p: V) => (opaque ? opaque.d(toScene(p)) * s : Infinity);
   const softShadow = (o: V, l: V, at: (p: V) => number) => {
     let sh = 1, st = 0.03;
@@ -166,7 +207,7 @@ export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid, op
     const sh = opaque === solid ? softShadow(so, l, sdfAt) : Math.min(softShadow(so, l, blockerAt), softShadow(so, l, sdfAt) > 0 ? 1 : GLASS.shadow);
     let occ = 0;
     for (let k = 1; k <= 5; k++) occ += (0.06 * k - sdfAt(add(p, mul(n, 0.06 * k)))) / k;
-    const leaf = solid.leaf(toScene(p));
+    const leaf = solid!.leaf(toScene(p));
     const facing = Math.max(0, -dot(n, rd)), lit = shadePoint(n, p, rd, light, sh, clamp(1 - 2.5 * occ));
     let lum = surfaceLum(light, lit, leaf, facing);
     if (bounce > 0 && (leaf.surface === "gloss" || leaf.surface === "glass")) {
@@ -190,37 +231,45 @@ export function march(solid: Solid, fr: Framing, light: Lighting, grid: Grid, op
   const bhi: V = [(fr.extent.hi[0] - c[0]) * s + 0.05, (fr.extent.hi[1] - c[1]) * s + 0.05, -(fr.extent.lo[2] - c[2]) * s + 0.05];
   const f = emptyField(grid);
   const ro: V = [0, 0, CAMERA_Z];
+  const glowing = emitters && emitterOf(emitters, toScene, (p) => [(p[0] - c[0]) * s, (p[1] - c[1]) * s, -(p[2] - c[2]) * s], s);
   for (let y = 0; y < f.h; y++)
     for (let x = 0; x < f.w; x++) {
       const rd = norm([screenU(f, x) * fr.focal, screenV(f, y) * fr.focal, 1]);
-      let t0 = 0, t1 = Infinity;
-      for (let a = 0; a < 3; a++) {
-        const inv = 1 / rd[a]!, ta = (blo[a]! - ro[a]!) * inv, tb = (bhi[a]! - ro[a]!) * inv;
-        t0 = Math.max(t0, Math.min(ta, tb));
-        t1 = Math.min(t1, Math.max(ta, tb));
-      }
-      if (t0 > t1) continue;
-      let t = t0, hit = false;
-      for (let i = 0; i < 240 && t <= t1; i++) {
-        const d = sdfAt(add(ro, mul(rd, t)));
-        if (d < EPS) {
-          hit = true;
-          break;
-        }
-        t += d * STEP;
-      }
-      if (!hit) continue;
-      const i = y * f.w + x, { n, l, sh, leaf, facing, lum } = shade(add(ro, mul(rd, t)), rd, BOUNCE.depth);
-      f.lum[i] = lum;
-      f.surface[i] = SURFACE[leaf.surface];
-      if (leaf.surface === "ground" && dot(n, l) > 0.05) f.shade[i] = (1 - clamp(sh)) * leaf.fade;
-      f.glow[i] = emission(leaf.glow, facing);
-      f.cover[i] = leaf.surface === "ground" && lum < GROUND.cut ? 0 : 1;
-      f.depth[i] = t;
-      f.normal[i * 3] = n[0];
-      f.normal[i * 3 + 1] = n[1];
-      f.normal[i * 3 + 2] = n[2];
-      f.id[i] = (leaf.id % 250) + 1;
+      const i = y * f.w + x;
+      const t = solid ? surfaceAt(rd, i) : null;
+      if (glowing) addEmission(f, i, emissionAlong(glowing, ro, rd, t ?? Infinity));
     }
   return f;
+
+  function surfaceAt(rd: V, i: number): number | null {
+    let t0 = 0, t1 = Infinity;
+    for (let a = 0; a < 3; a++) {
+      const inv = 1 / rd[a]!, ta = (blo[a]! - ro[a]!) * inv, tb = (bhi[a]! - ro[a]!) * inv;
+      t0 = Math.max(t0, Math.min(ta, tb));
+      t1 = Math.min(t1, Math.max(ta, tb));
+    }
+    if (t0 > t1) return null;
+    let t = t0, hit = false;
+    for (let k = 0; k < 240 && t <= t1; k++) {
+      const d = sdfAt(add(ro, mul(rd, t)));
+      if (d < EPS) {
+        hit = true;
+        break;
+      }
+      t += d * STEP;
+    }
+    if (!hit) return null;
+    const { n, l, sh, leaf, facing, lum } = shade(add(ro, mul(rd, t)), rd, BOUNCE.depth);
+    f.lum[i] = lum;
+    f.surface[i] = SURFACE[leaf.surface];
+    if (leaf.surface === "ground" && dot(n, l) > 0.05) f.shade[i] = (1 - clamp(sh)) * leaf.fade;
+    f.glow[i] = emission(leaf.glow, facing);
+    f.cover[i] = leaf.surface === "ground" && lum < GROUND.cut ? 0 : 1;
+    f.depth[i] = t;
+    f.normal[i * 3] = n[0];
+    f.normal[i * 3 + 1] = n[1];
+    f.normal[i * 3 + 2] = n[2];
+    f.id[i] = (leaf.id % 250) + 1;
+    return t;
+  }
 }

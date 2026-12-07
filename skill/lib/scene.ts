@@ -24,6 +24,7 @@ export type Node =
   | { kind: "torus"; R: number; r: number }
   | { kind: "wedge"; size: Vec3 }
   | { kind: "pyramid"; base: number; h: number }
+  | { kind: "ogive"; r: number; h: number }
   | { kind: "extrude"; points: Vec2[]; depth: number }
   | { kind: "hull"; points: Vec3[]; planes: Plane[] }
   | { kind: "text"; text: string; size: number; depth: number; weight: number }
@@ -38,11 +39,12 @@ export type Node =
   | { kind: "scale"; s: number; kid: Node }
   | { kind: "tone"; t: number; kid: Node }
   | { kind: "glow"; t: number; kid: Node }
+  | { kind: "emit"; t: number; kid: Node }
   | { kind: "glass"; kid: Node }
   | { kind: "gloss"; kid: Node }
   | { kind: "mirror"; kid: Node };
 
-export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "extrude" | "hull" | "text" }>;
+export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "ogive" | "extrude" | "hull" | "text" }>;
 
 const show = (x: unknown): string => (typeof x === "string" ? JSON.stringify(x) : Array.isArray(x) ? `[${x.map(show).join(", ")}]` : typeof x === "object" && x !== null ? "an object" : String(x));
 
@@ -107,6 +109,10 @@ export class Shape {
     return new Shape({ kind: "glow", t: unit("glow", t, "no glow", "full glow"), kid: this.node });
   }
 
+  emit(t: number): Shape {
+    return new Shape({ kind: "emit", t: unit("emit", t, "dark", "full brightness"), kid: this.node });
+  }
+
   glass(): Shape {
     return new Shape({ kind: "glass", kid: this.node });
   }
@@ -161,6 +167,8 @@ export const torus = (ringRadius: number, tubeRadius: number) => new Shape({ kin
 export const wedge = (dims: Vec3) => new Shape({ kind: "wedge", size: vec("wedge", "size", dims, size) });
 
 export const pyramid = (base: number, height: number) => new Shape({ kind: "pyramid", base: size("pyramid", "base", base), h: size("pyramid", "height", height) });
+
+export const ogive = (radius: number, height: number) => new Shape({ kind: "ogive", r: size("ogive", "radius", radius), h: size("ogive", "height", height) });
 
 const cross2 = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
@@ -372,3 +380,9 @@ export function parseSceneModule(mod: unknown, file: string): { prompt: string; 
   };
   return { prompt, scene: timeline(0), timeline };
 }
+
+export { quadruped, SPECIES, GAITS, type Species, type Gait, type QuadrupedOptions } from "./rigs/quadruped.ts";
+export type { Rig, Pose } from "./rig.ts";
+export { hand, HAND_POSES, FINGERS, type HandPose, type HandOptions } from "./rigs/hand.ts";
+export { human, HUMAN_POSES, BUILDS, type HumanPose, type HumanOptions, type Build } from "./rigs/human.ts";
+export { bird, BIRDS, BIRD_POSES, type BirdKind, type BirdPose, type BirdOptions } from "./rigs/bird.ts";

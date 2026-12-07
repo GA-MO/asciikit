@@ -55,7 +55,7 @@ export function sCurve(x: number, c: number): number {
 export type Cell = { ch: string; level: number };
 export type Glyphs = { cols: number; rows: number; cells: (Cell | null)[] };
 
-type Cells = { cols: number; rows: number; lum: Float64Array; cover: Float64Array; scale: Float64Array; glow: Float64Array; shade: Float64Array };
+type Cells = { cols: number; rows: number; lum: Float64Array; cover: Float64Array; scale: Float64Array; glow: Float64Array; shade: Float64Array; light: Uint8Array };
 
 const PRINT = { ramp: " .:-", lift: 0.8, at: 0.1, per: 0.35, glassBelow: 0.75 };
 
@@ -73,10 +73,10 @@ function spread(f: Field, c: number, r: number): number {
 
 function cellsOf(f: Field, edges: boolean, mode: Mode): Cells {
   const n = f.sx * f.sy, size = f.cols * f.rows, print = mode === "light";
-  const lum = new Float64Array(size), cover = new Float64Array(size), scale = new Float64Array(size).fill(1), glow = new Float64Array(size), shade = new Float64Array(size);
+  const lum = new Float64Array(size), cover = new Float64Array(size), scale = new Float64Array(size).fill(1), glow = new Float64Array(size), shade = new Float64Array(size), light = new Uint8Array(size);
   for (let r = 0; r < f.rows; r++)
     for (let c = 0; c < f.cols; c++) {
-      let cv = 0, l = 0, g = 0, sh = 0;
+      let cv = 0, l = 0, g = 0, sh = 0, solid = 0;
       for (let y = r * f.sy; y < (r + 1) * f.sy; y++)
         for (let x = c * f.sx; x < (c + 1) * f.sx; x++) {
           const j = y * f.w + x, surface = f.surface[j];
@@ -85,6 +85,7 @@ function cellsOf(f: Field, edges: boolean, mode: Mode): Cells {
             continue;
           }
           const v = f.lum[j]!, k = f.cover[j]!;
+          if (surface !== SURFACE.emit) solid += k;
           cv += k;
           l += k * (print && surface === SURFACE.glass && v < PRINT.glassBelow ? 1 - v : v);
           g += k * f.glow[j]!;
@@ -94,9 +95,10 @@ function cellsOf(f: Field, edges: boolean, mode: Mode): Cells {
       lum[i] = cv > 0 ? l / cv : 0;
       glow[i] = cv > 0 ? g / cv : 0;
       shade[i] = sh / n;
+      light[i] = cv > 0 && solid === 0 ? 1 : 0;
       if (edges && cv === n && spread(f, c, r) < CREASE.below) scale[i] = CREASE.tone;
     }
-  return { cols: f.cols, rows: f.rows, lum, cover, scale, glow, shade };
+  return { cols: f.cols, rows: f.rows, lum, cover, scale, glow, shade, light };
 }
 
 function printShadow(shade: number): Cell | null {
@@ -155,7 +157,8 @@ function mapCells(cells: Cells, mode: Mode, tone: Tone, ramps: Lighting["ramp"])
         continue;
       }
       const lit = litOf(cells.lum[i]!, tone, mode) * cells.scale[i]!, spreadBy = LIFT + (1 - LIFT) * cover;
-      const amount = mode === "dark" ? lit * spreadBy : Math.max((1 - lit) * spreadBy, onEdge(cells, c, r) ? CONTOUR : 0, sCurve(clamp01(cells.glow[i]! * Math.pow(2, tone.exposure)), tone.contrast) * spreadBy);
+      const inked = sCurve(clamp01(cells.glow[i]! * Math.pow(2, tone.exposure)), tone.contrast) * spreadBy;
+      const amount = mode === "dark" ? lit * spreadBy : cells.light[i] ? inked : Math.max((1 - lit) * spreadBy, onEdge(cells, c, r) ? CONTOUR : 0, inked);
       if (mode === "dark" && amount < tone.floor) {
         out.push(null);
         continue;
