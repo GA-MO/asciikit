@@ -1,6 +1,7 @@
 import { lettering } from "./font3d.ts";
 import type { Node, Primitive, Vec2, Vec3 } from "./scene.ts";
 import { add, clamp, dot, len, mul, sub, type V } from "./vec.ts";
+import { gridDistance } from "./voxel.ts";
 
 export type Box = { lo: V; hi: V };
 export type Surface = "solid" | "glass" | "gloss" | "ground";
@@ -193,6 +194,10 @@ function primitive(n: Primitive): { d: (p: V) => number; box: Box } {
     case "text": {
       const word = lettering(n.text, n.weight), s = n.size, bevel = Math.min(0.04 * s, n.depth / 4);
       return { d: (p) => extruded(word.distance(p[0] / s, p[1] / s) * s, p[2], n.depth / 2, bevel), box: sym((word.width / 2 + 0.05) * s, 0.9 * s, n.depth / 2) };
+    }
+    case "mesh": {
+      const g = n.grid, far = (a: 0 | 1 | 2) => g.lo[a] + (g.n[a] - 1) * g.h;
+      return { d: (p) => gridDistance(g, p[0], p[1], p[2]), box: boxOf([g.lo[0], g.lo[1], g.lo[2]], [far(0), far(1), far(2)]) };
     }
   }
 }

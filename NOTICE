@@ -1,0 +1,19 @@
+asciikit bundles two 3D models in lib/meshes/. Both were trimmed to the
+animation clips the kit uses, welded, and rescaled by lab/21-mesh/trim.ts.
+
+lib/meshes/human.glb
+  "Animated Human" by Quaternius
+  https://poly.pizza/m/c3Ibh9I3udk
+  License: CC0 1.0 Universal (public domain dedication). Credit is not
+  required; it is given here so the source is easy to find.
+  Kept clips: Run and Walk.
+
+lib/meshes/hand.glb
+  "Rigged Hand" by J-Toastie
+  https://poly.pizza/m/BEy8jbxm6A
+  License: Creative Commons Attribution 3.0 (CC BY 3.0)
+  https://creativecommons.org/licenses/by/3.0/
+  Changes: converted to asciikit's trimmed glTF, its one clip kept and
+  renamed "close", vertices welded, materials and textures removed, and the
+  hand turned palm-forward and rescaled. Pictures drawn from it are
+  adaptations of this work under the same credit.

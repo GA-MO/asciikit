@@ -2,6 +2,7 @@ import { TEXT_CHARS, WEIGHT, hasGlyph } from "./font3d.ts";
 import { LIGHT_NAMES, isLightName, type LightName } from "./lights.ts";
 import { FOV } from "./raymarch.ts";
 import { TONE_KEYS, TONE_SPEC, type Tone } from "./tone.ts";
+import type { Grid3 } from "./voxel.ts";
 
 export type Vec3 = readonly [number, number, number];
 export type Vec2 = readonly [number, number];
@@ -28,6 +29,7 @@ export type Node =
   | { kind: "extrude"; points: Vec2[]; depth: number }
   | { kind: "hull"; points: Vec3[]; planes: Plane[] }
   | { kind: "text"; text: string; size: number; depth: number; weight: number }
+  | { kind: "mesh"; name: string; grid: Grid3 }
   | { kind: "ground"; r: number }
   | { kind: "union"; kids: Node[] }
   | { kind: "smooth"; kids: Node[]; k: number }
@@ -44,7 +46,7 @@ export type Node =
   | { kind: "gloss"; kid: Node }
   | { kind: "mirror"; kid: Node };
 
-export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "ogive" | "extrude" | "hull" | "text" }>;
+export type Primitive = Extract<Node, { kind: "sphere" | "ellipsoid" | "box" | "cylinder" | "cone" | "capsule" | "torus" | "wedge" | "pyramid" | "ogive" | "extrude" | "hull" | "text" | "mesh" }>;
 
 const show = (x: unknown): string => (typeof x === "string" ? JSON.stringify(x) : Array.isArray(x) ? `[${x.map(show).join(", ")}]` : typeof x === "object" && x !== null ? "an object" : String(x));
 
@@ -386,3 +388,5 @@ export type { Rig, Pose } from "./rig.ts";
 export { hand, HAND_POSES, FINGERS, type HandPose, type HandOptions } from "./rigs/hand.ts";
 export { human, HUMAN_POSES, BUILDS, type HumanPose, type HumanOptions, type Build } from "./rigs/human.ts";
 export { bird, BIRDS, BIRD_POSES, type BirdKind, type BirdPose, type BirdOptions } from "./rigs/bird.ts";
+export { mesh, MESHES, HUMAN_MOTIONS, HAND_SHAPES, type MeshName, type HumanMotion, type HandShape, type HumanMeshOptions, type HandMeshOptions } from "./mesh.ts";
+export type { View } from "./rig.ts";

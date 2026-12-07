@@ -1,0 +1,89 @@
+[
+ {
+  "name": "names at 120 columns",
+  "date": "2026-12-07",
+  "judges": "10 fresh Opus agents per picture, each shown only that one PNG (seeds 7207, 7208)",
+  "pictures": [
+   {
+    "scene": "naming/horse-gallop.ts",
+    "accept": "\\bhorse",
+    "answers": [
+     "A horse in mid-gallop, facing left, drawn in grey ASCII characters on a dark background.",
+     "A horse in mid-stride with its head raised, galloping left across a dark background, drawn in shaded ASCII characters.",
+     "ASCII art of a four-legged animal, probably a horse, trotting to the left with its head raised, a front leg lifted forward, and a long tail held straight out behind it.",
+     "A shaded ASCII-art horse or dog, seen from the side, running or trotting to the left with its head held high.",
+     "A shaded ASCII-art horse seen from the side, galloping to the left with its legs stretched out mid-stride.",
+     "A shaded ASCII-art horse seen from the side, galloping or trotting to the left with its head raised and its legs mid-stride.",
+     "A horse, made of shaded ASCII characters on a dark background, seen side-on and galloping to the left.",
+     "A horse in profile, drawn in shaded ASCII on a dark background, walking or trotting to the right with its head raised and its legs mid-stride.",
+     "ASCII-art horse seen from the side, trotting to the left with its head held high and its tail streaming out straight behind it.",
+     "A shaded ASCII-art horse seen from the side, galloping to the left, with its head and neck raised."
+    ]
+   },
+   {
+    "scene": "naming/deer-stand.ts",
+    "accept": "\\b(deer|stag|elk)\\b",
+    "answers": [
+     "An ASCII-art stag with tall branching antlers stands still in side view, facing left, on four thin legs.",
+     "ASCII art of a stag with branching antlers, standing still in side profile, facing left.",
+     "A deer with branching antlers stands still in side view, drawn in grey ASCII characters on a dark background.",
+     "A stag with branching antlers, drawn in grey ASCII characters on a dark background, standing still in side view with its head up.",
+     "ASCII art of a deer (a stag with big antlers), seen from the side, standing still with its head up.",
+     "ASCII-art stag with big antlers, standing still in profile with its head raised, on a dark background.",
+     "A stag in profile, drawn in grey ASCII characters on a dark background: it stands still on four legs facing left, with its head raised and large branching antlers.",
+     "A stag with big branching antlers, drawn in grey ASCII shading on a dark background, standing still in side view with its head up.",
+     "ASCII-art deer (stag) with branching antlers, standing in profile and facing left.",
+     "A deer (a stag with antlers) standing in profile and facing left, drawn in grey ASCII characters on a dark background."
+    ]
+   },
+   {
+    "scene": "naming/human-run.ts",
+    "accept": "(human|person|man|woman|figure|runner).*(run|sprint)|runner",
+    "answers": [
+     "A grey shaded ASCII human figure seen from the side, in a running stride or lunge: one leg planted with the foot forward, the other leg stretched out behind, and one arm reaching forward.",
+     "A shaded ASCII-art human figure in mid-stride, as if running or lunging: one leg planted down to the foot at bottom left, the other stretched back to the right, and the arms swinging, on a dark background.",
+     "A shaded ASCII-art human figure on a dark background, facing left in a long running stride or lunge: the front leg is planted under the body, the back leg stretches out far behind, and one arm reaches forward.",
+     "A shaded ASCII human figure in a deep lunge or running stride, facing left: the front leg is planted down to a foot on the left, the back leg stretches out low behind to the right, and one arm reaches forward to the left.",
+     "A grey ASCII figure of a person on a dark background, caught mid-stride running toward the left: the front leg is planted down at bottom left, the back leg stretches out behind to the right, and one arm reaches forward.",
+     "A faceless human figure in ASCII, seen side-on, runs or lunges to the left with one arm reaching forward and the back leg stretched out behind.",
+     "A shaded ASCII-art human figure seen from the side, running or lunging to the left: the front foot is planted, the back leg trails behind, and one arm reaches forward.",
+     "A shaded ASCII-art human figure seen from the side, leaning forward in mid-stride as if running: one leg planted straight down, the other swung out forward, one arm trailing behind.",
+     "A grey shaded ASCII human figure mid-stride, as if running or lunging: one leg is planted down to a foot at the bottom left, the other is stretched back flat to the right, and one arm reaches out to the left.",
+     "ASCII-shaded human figure in mid-stride: standing on one leg with the other leg raised out to the right and one arm swung out to the left, like a runner or someone kicking."
+    ]
+   },
+   {
+    "scene": "naming/fist-mesh.ts",
+    "accept": "\\bfist\\b",
+    "answers": [
+     "A raised clenched fist in shaded ASCII, knuckles at the top, thumb folded across the front and the wrist running down to the bottom.",
+     "A clenched fist held upright, knuckles at the top and the thumb folded across the front, narrowing to the wrist at the bottom, drawn in grey ASCII characters on a dark background.",
+     "A clenched fist in shaded ASCII, held up with the knuckles at the top, the thumb folded across the front and the wrist tapering away at the bottom.",
+     "A shaded ASCII raised fist, knuckles up and the thumb folded across the front, with the wrist and forearm tapering down below it.",
+     "A clenched fist held upright, knuckles at the top and the thumb folded across the front, drawn in shaded grey ASCII on a dark background.",
+     "A clenched fist raised upright, drawn in grey ASCII characters on a dark background, with the knuckles at the top, the thumb folded across the front of the fingers, and the wrist tapering down below.",
+     "A shaded ASCII clenched fist held upright: knuckles at the top, the thumb folded across the front, the wrist tapering down to the bottom.",
+     "A shaded ASCII-art clenched fist held upright, seen from the front, with the knuckles at the top, the thumb folded across the middle, and the wrist narrowing at the bottom.",
+     "A clenched fist raised upright, drawn in shaded ASCII characters on a dark background, with the knuckles at the top, the thumb folded across the curled fingers, and the wrist tapering down.",
+     "A shaded ASCII-art raised fist seen from the front, fingers curled over at the top, thumb folded across the middle, wrist tapering down at the bottom."
+    ]
+   },
+   {
+    "scene": "naming/fist-rig.ts",
+    "accept": "\\bfist\\b",
+    "answers": [
+     "A shaded ASCII bare human foot, seen from below like a sole or footprint, toes at the top and heel at the bottom, just lying still with nothing happening.",
+     "ASCII art of a single bare human foot seen from below, toes at the top and heel at the bottom, just lying still.",
+     "A shaded ASCII picture of a bare human foot seen from the sole, with the toes at the top and the heel at the bottom. It is not doing anything, just shown still.",
+     "Shaded ASCII art of the sole of a bare human foot seen from below, toes at the top and heel at the bottom, lying still with nothing happening.",
+     "A shaded ASCII-art bare human foot seen from above, toes at the top and heel at the bottom, lying still and doing nothing.",
+     "A single human foot drawn in shaded ASCII, seen from above or below, with the toes at the top and the heel at the bottom. It is not doing anything, just lying still and lit from the upper left.",
+     "ASCII-shaded picture of the bottom of a bare foot, shown upright with the toes at the top and the heel at the bottom; it is only shown, not doing anything.",
+     "ASCII-shaded bare human foot seen from the sole, toes up top and heel at the bottom, lying still and doing nothing.",
+     "A shaded ASCII bare foot seen from below, sole up and toes at the top. It isn't doing anything: the toe pads and heel are lit bright and the arch between them is darker, on a black background.",
+     "A shaded ASCII footprint of a bare human foot: toes at the top, a narrow arch in the middle and a round heel at the bottom, standing still on a dark background."
+    ]
+   }
+  ]
+ }
+]

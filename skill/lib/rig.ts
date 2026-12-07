@@ -198,3 +198,23 @@ export function phaseOf(fn: string, x: unknown): number {
   if (typeof x !== "number" || !Number.isFinite(x)) fail(fn, `phase must be a number (0 to 1 is one cycle of the gait; 1.25 is the same as 0.25), got ${show(x)}`);
   return ((x % 1) + 1) % 1;
 }
+
+export type View = { yaw?: number; pitch?: number };
+export type ViewRule = { yaw: readonly [number, number]; pitch: readonly [number, number]; why: string };
+
+export function viewOf(fn: string, x: unknown, rule: ViewRule): M3 {
+  if (x === undefined) return IDENTITY;
+  if (!isRecord(x)) fail(fn, `view must be { yaw, pitch } in degrees, got ${show(x)}`);
+  const extra = Object.keys(x).filter((k) => k !== "yaw" && k !== "pitch");
+  if (extra.length) fail(fn, `view has an unknown key ${JSON.stringify(extra[0])}; it takes yaw (turn about the vertical) and pitch (tip toward you)`);
+  const angle = (key: "yaw" | "pitch", limit: number): number => {
+    const v = x[key] ?? 0;
+    if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > limit) fail(fn, `view.${key} must be a number of degrees from -${limit} to ${limit}, got ${show(v)}`);
+    return v;
+  };
+  const yaw = angle("yaw", 180), pitch = angle("pitch", 90);
+  const [y0, y1] = rule.yaw, [p0, p1] = rule.pitch;
+  if (Math.abs(yaw) < y0 || Math.abs(yaw) > y1) fail(fn, `view.yaw ${+yaw.toFixed(3)}° does not read: keep it ${y0 > 0 ? `from ${y0} to ${y1}° either way (or -${y1} to -${y0})` : `from -${y1} to ${y1}`}, because ${rule.why}`);
+  if (pitch < p0 || pitch > p1) fail(fn, `view.pitch ${+pitch.toFixed(3)}° does not read: keep it from ${p0} to ${p1} (positive looks down on the subject), because ${rule.why}`);
+  return mulM(turnAbout([1, 0, 0], pitch), turnAbout([0, 1, 0], yaw));
+}

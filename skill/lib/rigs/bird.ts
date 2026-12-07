@@ -1,5 +1,5 @@
 import { hull, smoothUnion, union, type Shape, type Vec3 } from "../scene.ts";
-import { dofsOf, fail, fleshShape, isRecord, loop, parsePose, phaseOf, pick, rigOf, solve, turnAbout, type Dof, type JointSpec, type Mass, type Pose, type Rig, type Tools } from "../rig.ts";
+import { dofsOf, fail, viewOf, type View, type ViewRule, fleshShape, isRecord, loop, parsePose, phaseOf, pick, rigOf, solve, turnAbout, type Dof, type JointSpec, type Mass, type Pose, type Rig, type Tools } from "../rig.ts";
 
 const FN = "bird";
 export const BIRDS = ["eagle", "swan"] as const;
@@ -141,13 +141,15 @@ const STILLS: Record<"perch" | "glide", Pose> = {
   glide: { ...TUCK, shoulderLeft: 6, shoulderRight: 6, elbowLeft: 8, elbowRight: 8, wristLeft: 4, wristRight: 4, "shoulderLeft.spread": 6, "shoulderRight.spread": 6, tail: 6 },
 };
 
-export type BirdOptions = { pose?: BirdPose; phase?: number; joints?: Pose };
+export type BirdOptions = { pose?: BirdPose; phase?: number; joints?: Pose; view?: View };
+
+export const BIRD_VIEW: ViewRule = { yaw: [0, 60], pitch: [-40, 35], why: "a bird turned more than 60° from side-on folds its wings into a line and loses the head-and-tail profile that names it" };
 
 export function bird(kind: BirdKind, options: BirdOptions = {}): Rig {
   const which = pick(FN, "bird", kind, BIRDS, `. For another bird start from the closest (a hawk, falcon or gull: "eagle"; a goose, heron or flamingo: "swan") and change it with joints, on() and at()`);
   if (!isRecord(options)) fail(FN, `options must be { pose?, phase?, joints? }, got ${Array.isArray(options) ? "a list" : String(options)}`);
-  const extra = Object.keys(options).filter((k) => !["pose", "phase", "joints"].includes(k));
-  if (extra.length) fail(FN, `unknown option ${JSON.stringify(extra[0])}; options are pose, phase and joints`);
+  const extra = Object.keys(options).filter((k) => !["pose", "phase", "joints", "view"].includes(k));
+  if (extra.length) fail(FN, `unknown option ${JSON.stringify(extra[0])}; options are pose, phase, joints and view`);
   const pose = options.pose === undefined ? "perch" : pick(FN, "pose", options.pose, BIRD_POSES, ". fly is a wingbeat you move through with phase from 0 to 1");
   if (options.phase !== undefined && pose !== "fly") fail(FN, `phase only moves the wingbeat of "fly"; pose ${JSON.stringify(pose)} is a still, so leave phase out or change it with joints`);
   const phase = phaseOf(FN, options.phase);
@@ -155,6 +157,6 @@ export function bird(kind: BirdKind, options: BirdOptions = {}): Rig {
   const base: Record<string, number> = pose === "fly" ? { ...TUCK, ...Object.fromEntries(Object.entries(FLAP).map(([k, keys]) => [k, loop(keys, phase)])) } : { ...STILLS[pose] };
   const given = options.joints === undefined ? new Map<string, number>() : parsePose(FN, dofs, options.joints, "joints");
   const angles = new Map([...parsePose(FN, dofs, base, `pose "${pose}"`), ...given]);
-  const frames = solve(joints, angles, { o: [0, 0, 0], m: turnAbout(Y, 0) });
+  const frames = solve(joints, angles, { o: [0, 0, 0], m: viewOf(FN, options.view, BIRD_VIEW) });
   return rigOf(`bird ${which}`, FN, joints.map((j) => j.name), frames, (t) => bodyOf(plan, t));
 }

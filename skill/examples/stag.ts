@@ -17,16 +17,16 @@ function antler(side: number, grow: number): Shape {
   const at = (p: Vec3): Vec3 => [p[0] * grow, p[1] * grow, side * (0.03 + p[2] * grow)];
   const beam: Vec3[] = [[0, 0, 0], [0.08, 0.2, 0.12], [0.07, 0.42, 0.17], [-0.06, 0.58, 0.15]];
   return union(
-    ...beam.slice(1).map((p, i) => tine(at(beam[i] ?? p), at(p), 0.04 - i * 0.004, 0.036 - i * 0.004)),
-    tine(at([0.05, 0.1, 0.07]), at([-0.13, 0.17, 0.1]), 0.034, 0.03),
-    tine(at([0.08, 0.3, 0.15]), at([-0.07, 0.4, 0.2]), 0.033, 0.03),
-    tine(at([0.07, 0.42, 0.17]), at([0.17, 0.6, 0.2]), 0.033, 0.03),
+    ...beam.slice(1).map((p, i) => tine(at(beam[i] ?? p), at(p), 0.046 - i * 0.004, 0.042 - i * 0.004)),
+    tine(at([0.05, 0.1, 0.07]), at([-0.13, 0.17, 0.1]), 0.038, 0.034),
+    tine(at([0.08, 0.3, 0.15]), at([-0.07, 0.4, 0.2]), 0.037, 0.034),
+    tine(at([0.07, 0.42, 0.17]), at([0.17, 0.6, 0.2]), 0.037, 0.034),
   );
 }
 
 export const scene = (t: number): Scene => {
   const grow = 0.25 + 0.75 * (0.5 + 0.5 * Math.cos(2 * Math.PI * t));
-  const r = quadruped("deer", { joints: { neck: 8, head: -6, "frontLeft.shoulder": 30, "frontLeft.elbow": 70, "frontLeft.wrist": 95, "frontLeft.fetlock": 40 } });
+  const r = quadruped("deer", { antlers: 0, joints: { neck: 8, head: -6, "frontLeft.shoulder": 30, "frontLeft.elbow": 70, "frontLeft.wrist": 95, "frontLeft.fetlock": 40 } });
   const crown = r.on("head", union(antler(1, grow), antler(-1, grow)).at(0.02, 0.07, 0));
   return {
     parts: [union(r.body, crown.tone(0.9).gloss()).rotate(0, -30, 0).rotate(4, 0, 0)],

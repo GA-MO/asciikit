@@ -1,5 +1,5 @@
 import type { Vec3 } from "../scene.ts";
-import { dofsOf, fail, fleshShape, isRecord, loop, parsePose, phaseOf, pick, rigOf, solve, turnAbout, type Dof, type Flesh, type JointSpec, type Mass, type Pose, type Rig } from "../rig.ts";
+import { dofsOf, fail, viewOf, type View, type ViewRule, fleshShape, isRecord, loop, parsePose, phaseOf, pick, rigOf, solve, turnAbout, type Dof, type Flesh, type JointSpec, type Mass, type Pose, type Rig } from "../rig.ts";
 
 const FN = "human";
 export const BUILDS = ["athletic", "slender", "heavy"] as const;
@@ -131,12 +131,14 @@ const STILLS: Record<Exclude<HumanPose, "walk" | "run">, Pose> = {
   think: { "shoulderLeft.spread": 8, elbowLeft: 12, shoulderRight: 45, "shoulderRight.spread": -10, elbowRight: 140, wristRight: 10, head: 14, "head.spread": 6, "chest.spread": 4, kneeLeft: 10, "pelvis.spread": 3 },
 };
 
-export type HumanOptions = { pose?: HumanPose; phase?: number; build?: Build; joints?: Pose };
+export type HumanOptions = { pose?: HumanPose; phase?: number; build?: Build; joints?: Pose; view?: View };
+
+export const HUMAN_VIEW: ViewRule = { yaw: [0, 180], pitch: [-15, 30], why: "from far below or above a standing figure shortens into its head or its feet" };
 
 export function human(options: HumanOptions = {}): Rig {
   if (!isRecord(options)) fail(FN, `options must be { pose?, phase?, build?, joints? }, got ${Array.isArray(options) ? "a list" : String(options)}`);
-  const extra = Object.keys(options).filter((k) => !["pose", "phase", "build", "joints"].includes(k));
-  if (extra.length) fail(FN, `unknown option ${JSON.stringify(extra[0])}; options are pose, phase, build and joints`);
+  const extra = Object.keys(options).filter((k) => !["pose", "phase", "build", "joints", "view"].includes(k));
+  if (extra.length) fail(FN, `unknown option ${JSON.stringify(extra[0])}; options are pose, phase, build, joints and view`);
   const pose = options.pose === undefined ? "stand" : pick(FN, "pose", options.pose, HUMAN_POSES, ". walk and run are cycles you move through with phase from 0 to 1");
   const build = options.build === undefined ? "athletic" : pick(FN, "build", options.build, BUILDS);
   if (options.phase !== undefined && pose !== "walk" && pose !== "run") fail(FN, `phase only moves the cycles walk and run; pose ${JSON.stringify(pose)} is a still, so leave phase out or change it with joints`);
@@ -146,6 +148,6 @@ export function human(options: HumanOptions = {}): Rig {
   const given = options.joints === undefined ? new Map<string, number>() : parsePose(FN, dofs, options.joints, "joints");
   const angles = new Map([...parsePose(FN, dofs, base, `pose "${pose}"`), ...given]);
   const lift = pose === "run" ? 0.04 * Math.abs(Math.sin(phase * 2 * Math.PI)) : pose === "walk" ? 0.012 * Math.abs(Math.cos(phase * 2 * Math.PI)) : 0;
-  const frames = solve(joints, angles, { o: [0, lift, 0], m: turnAbout(Y, 0) });
+  const frames = solve(joints, angles, { o: [0, lift, 0], m: viewOf(FN, options.view, HUMAN_VIEW) });
   return rigOf(`human ${build}`, FN, joints.map((j) => j.name), frames, (t) => fleshShape(t, flesh(build)));
 }

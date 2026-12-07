@@ -1,5 +1,5 @@
-import type { Vec3 } from "../scene.ts";
-import { dofsOf, fail, fleshShape, isRecord, loop, parsePose, phaseOf, pick, rigOf, solve, turnAbout, type Dof, type Flesh, type Group, type JointSpec, type Mass, type Pose, type Rig } from "../rig.ts";
+import { hull, union, type Shape, type Vec3 } from "../scene.ts";
+import { dofsOf, fail, viewOf, type View, type ViewRule, fleshShape, isRecord, loop, parsePose, phaseOf, pick, rigOf, solve, turnAbout, type Dof, type Flesh, type Group, type JointSpec, type Mass, type Pose, type Rig } from "../rig.ts";
 
 const FN = "quadruped";
 
@@ -303,7 +303,38 @@ const STILLS: Record<"stand" | "leap" | "rear" | "graze", Pose> = {
   graze: { neck: -55, neck2: -20, head: -25, tail: 4, "frontLeft.shoulder": 6, "frontRight.shoulder": -8, "hindLeft.hip": -6, "hindRight.hip": 8 },
 };
 
-export type QuadrupedOptions = { pose?: Gait; phase?: number; joints?: Pose };
+export type QuadrupedOptions = { pose?: Gait; phase?: number; joints?: Pose; view?: View; antlers?: number };
+
+function tine(a: Vec3, b: Vec3, ra: number, rb: number): Shape {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), d: Vec3 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l];
+  const u0: Vec3 = [d[1], -d[0], 0], ul = Math.hypot(...u0) || 1, u: Vec3 = [u0[0] / ul, u0[1] / ul, 0];
+  const v: Vec3 = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+  const ring = (o: Vec3, r: number) => [0, 1, 2, 3].map((i): Vec3 => {
+    const c = r * Math.cos(0.4 + (i * Math.PI) / 2), s = r * Math.sin(0.4 + (i * Math.PI) / 2);
+    return [o[0] + u[0] * c + v[0] * s, o[1] + u[1] * c + v[1] * s, o[2] + u[2] * c + v[2] * s];
+  });
+  return hull([...ring(a, ra), ...ring(b, rb)]);
+}
+
+function antler(side: number, grow: number): Shape {
+  const at = (p: Vec3): Vec3 => [p[0] * grow, p[1] * grow, side * (0.03 + p[2] * grow)];
+  const beam: Vec3[] = [[0, 0, 0], [0.08, 0.2, 0.12], [0.07, 0.42, 0.17], [-0.06, 0.58, 0.15]];
+  return union(
+    ...beam.slice(1).map((p, i) => tine(at(beam[i] ?? p), at(p), 0.046 - i * 0.004, 0.042 - i * 0.004)),
+    tine(at([0.05, 0.1, 0.07]), at([-0.13, 0.17, 0.1]), 0.038, 0.034),
+    tine(at([0.08, 0.3, 0.15]), at([-0.07, 0.4, 0.2]), 0.037, 0.034),
+    tine(at([0.07, 0.42, 0.17]), at([0.17, 0.6, 0.2]), 0.037, 0.034),
+  );
+}
+
+function antlersOf(x: unknown, species: Species): number {
+  if (x === undefined) return species === "deer" ? 1 : 0;
+  if (species !== "deer") fail(FN, `antlers grow only on "deer"; for horns on a ${species} add them with on("head", shape)`);
+  if (typeof x !== "number" || !Number.isFinite(x) || x < 0 || x > 1) fail(FN, `antlers must be a number from 0 (a doe, none) to 1 (a full crown), got ${JSON.stringify(x)}`);
+  return x;
+}
+
+export const QUADRUPED_VIEW: ViewRule = { yaw: [0, 45], pitch: [-10, 35], why: "a four-legged animal turned more than 45° from side-on stacks its legs behind each other and its body shortens into a blob; from below it shows its belly, from far above its back" };
 
 const CYCLIC: readonly Gait[] = ["walk", "trot", "gallop"];
 
@@ -322,8 +353,9 @@ function gaitPose(gait: Gait, phase: number): Record<string, number> {
 export function quadruped(species: Species, options: QuadrupedOptions = {}): Rig {
   const kindName = pick(FN, "species", species, SPECIES, `. For another four-legged animal start from the closest one (a dog or wolf: "bigcat"; a goat, antelope or moose: "deer"; a donkey, zebra or bull: "horse") and change it with on(), at() and joints`);
   if (!isRecord(options)) fail(FN, `options must be { pose?, phase?, joints? }, got ${Array.isArray(options) ? "a list" : String(options)}`);
-  const extra = Object.keys(options).filter((k) => !["pose", "phase", "joints"].includes(k));
-  if (extra.length) fail(FN, `unknown option ${JSON.stringify(extra[0])}; options are pose, phase and joints`);
+  const extra = Object.keys(options).filter((k) => !["pose", "phase", "joints", "view", "antlers"].includes(k));
+  if (extra.length) fail(FN, `unknown option ${JSON.stringify(extra[0])}; options are pose, phase, joints, view and antlers`);
+  const crown = antlersOf(options.antlers, kindName);
   const gait = options.pose === undefined ? "stand" : pick(FN, "pose", options.pose, GAITS, `. walk, trot and gallop are cycles you move through with phase from 0 to 1`);
   if (options.phase !== undefined && !CYCLIC.includes(gait)) fail(FN, `phase only moves the cycles walk, trot and gallop; pose ${JSON.stringify(gait)} is a still, so leave phase out or change it with joints`);
   const phase = phaseOf(FN, options.phase);
@@ -335,8 +367,11 @@ export function quadruped(species: Species, options: QuadrupedOptions = {}): Rig
   const given = options.joints === undefined ? new Map<string, number>() : parsePose(FN, dofs, options.joints, "joints");
   const angles = new Map([...base, ...given]);
   const height = kind.bones.chest[1];
-  const frames = solve(joints, angles, { o: [0, (angles.get("lift") ?? 0) * height, 0], m: turnAbout([0, 0, 1], 0) });
-  return rigOf(`quadruped ${kindName}`, FN, joints.map((j) => j.name), frames, (t) => fleshShape(t, fleshOf(kind)));
+  const frames = solve(joints, angles, { o: [0, (angles.get("lift") ?? 0) * height, 0], m: viewOf(FN, options.view, QUADRUPED_VIEW) });
+  return rigOf(`quadruped ${kindName}`, FN, joints.map((j) => j.name), frames, (t) => {
+    const body = fleshShape(t, fleshOf(kind));
+    return crown > 0.05 ? union(body, t.on("head", union(antler(1, crown), antler(-1, crown)).at(0.02, 0.07, 0)).tone(0.9)) : body;
+  });
 }
 
 export const describeSpecies = (s: Species) => PROFILES[s].build;
