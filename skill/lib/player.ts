@@ -77,7 +77,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
 
 function nodeHint(e: unknown, file: string): string {
   const code = isObj(e) && typeof e["code"] === "string" ? e["code"] : "";
-  if (code === "ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING") return `Node cannot run TypeScript from inside node_modules, and ${basename(file)} imports the kit from there. Import lib/scene.ts from the skill folder instead, or run with Bun (bunx asciikit ...)`;
+  if (code === "ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING") return `Node cannot run TypeScript from inside node_modules, and ${basename(file)} imports the kit from there. Import lib/scene.ts from the skill folder instead, or run the player with Bun (bun <skill>/bin/asciikit.mjs ...)`;
   if (code === "ERR_UNKNOWN_FILE_EXTENSION") return `this Node cannot run .ts files. Use Node 22.18 or later, or Bun`;
   return e instanceof Error ? e.message : String(e);
 }
