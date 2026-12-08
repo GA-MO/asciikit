@@ -1,4 +1,4 @@
-import { Shape, capsule, ellipsoid, smoothUnion, union, type Vec3 } from "./scene.ts";
+import { Shape, capsule, cone, ellipsoid, smoothUnion, union, type Vec3 } from "./scene.ts";
 
 export type M3 = readonly [number, number, number, number, number, number, number, number, number];
 
@@ -34,7 +34,8 @@ export type Pose = Readonly<Record<string, number>>;
 export type Anchor = string | readonly [string, Vec3];
 export type Mass =
   | { kind: "seg"; from: Anchor; to: Anchor; r: readonly [number, number] }
-  | { kind: "blob"; on: string; at: Vec3; radii: Vec3; turn?: Vec3 };
+  | { kind: "blob"; on: string; at: Vec3; radii: Vec3; turn?: Vec3 }
+  | { kind: "cone"; on: string; at: Vec3; r: readonly [number, number]; h: number; turn: Vec3 };
 export type Group = { k: number; masses: readonly Mass[] };
 export type Flesh = { groups: readonly Group[]; join: number };
 
@@ -157,6 +158,7 @@ export function fleshShape(t: Tools, flesh: Flesh): Shape {
   const point = (a: Anchor): Vec3 => (typeof a === "string" ? t.at(a) : t.at(a[0], a[1]));
   const massShape = (m: Mass): Shape => {
     if (m.kind === "seg") return capsule(point(m.from), point(m.to), m.r[0], m.r[1]);
+    if (m.kind === "cone") return t.on(m.on, cone(m.r[0], m.h, m.r[1]).rotate(m.turn[0], m.turn[1], m.turn[2]).at(m.at[0], m.at[1], m.at[2]));
     const blob = ellipsoid(m.radii);
     const turned = m.turn ? blob.rotate(m.turn[0], m.turn[1], m.turn[2]) : blob;
     return t.on(m.on, turned.at(m.at[0], m.at[1], m.at[2]));

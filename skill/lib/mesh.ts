@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { clipLength, mul4, readGlb, sampleClip, slerp, triangles, worldMatrices, type Gltf, type M4, type Quat, type Trs } from "./gltf.ts";
+import { clipLength, mul4, readGlb, sampleClip, triangles, worldMatrices, type Gltf, type M4, type Quat, type Trs } from "./gltf.ts";
 import { applyM, eulerOf, fail, isRecord, phaseOf, pick, viewOf, type M3, type Rig, type ViewRule, type View } from "./rig.ts";
 import { Shape, type Vec3 } from "./scene.ts";
 import { voxelize, type Grid3 } from "./voxel.ts";
@@ -14,17 +14,29 @@ export type HandShape = (typeof HAND_SHAPES)[number];
 export type HumanMeshOptions = { pose?: HumanMotion; phase?: number; view?: View };
 export type HandMeshOptions = { pose?: HandShape; to?: HandShape; t?: number; view?: View };
 
-type Source = { clip: string; at: number };
-type Held = { base: Source; joints?: { names: readonly string[]; from: Source } };
-
-const OPEN: Source = { clip: "close", at: 0 }, FIST: Source = { clip: "close", at: 1 };
-const INDEX = ["IndexRoot", "IndexF_lower", "IndexF_middle", "IndexF_tip"];
-const HELD: Record<HandShape, Held> = {
-  open: { base: OPEN },
-  fist: { base: FIST },
-  point: { base: FIST, joints: { names: INDEX, from: OPEN } },
+const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Pinky"] as const;
+type Digit = (typeof DIGITS)[number];
+const BONES: Record<Digit, readonly string[]> = {
+  Thumb: ["ThumbRoot", "ThumbMiddle", "ThumbTop"],
+  Index: ["IndexRoot", "IndexF_lower", "IndexF_middle", "IndexF_tip"],
+  Middle: ["MiddleRoot", "MiddleF_lower", "MiddleF_middle", "MiddleF_tip"],
+  Ring: ["RingRoot", "RingF_lower", "RingF_middle", "RingF_tip"],
+  Pinky: ["PinkyRoot", "PinkyF_lower", "PinkyF_middle", "PinkyF_tip"],
 };
-
+const FLEX: Record<Digit, readonly number[]> = {
+  Thumb: [34, 22, 46],
+  Index: [6, 84, 96, 64],
+  Middle: [4, 88, 100, 66],
+  Ring: [9, 90, 98, 65],
+  Pinky: [10, 92, 92, 61],
+};
+const LEAD: Record<Digit, number> = { Pinky: 0, Ring: 0.1, Middle: 0.2, Index: 0.3, Thumb: 0.36 };
+const SPAN = 1 - LEAD.Thumb;
+const SHAPE: Record<HandShape, Record<Digit, number>> = {
+  open: { Thumb: 0.04, Index: 0.04, Middle: 0.06, Ring: 0.08, Pinky: 0.1 },
+  fist: { Thumb: 1, Index: 1, Middle: 1, Ring: 1, Pinky: 1 },
+  point: { Thumb: 1, Index: 0.02, Middle: 1, Ring: 1, Pinky: 1 },
+};
 const CYCLE_VIEW: ViewRule = { yaw: [30, 150], pitch: [-15, 30], why: "a walker or runner seen within 30° of head-on hides the stride: the legs and arms stack in front of the body" };
 const STRIDE_SIDE: View = { yaw: -80 };
 const HAND_VIEW: ViewRule = { yaw: [0, 60], pitch: [-40, 40], why: "past that the hand turns edge-on and the fingers line up behind each other" };
@@ -53,34 +65,48 @@ function clipOf(g: Gltf, name: string) {
   return a;
 }
 
-function sample(g: Gltf, s: Source): Map<number, Partial<Trs>> {
-  const a = clipOf(g, s.clip);
-  return sampleClip(g, a, s.at * clipLength(g, a));
+const qmul = (a: Quat, b: Quat): Quat => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+const turnQ = (axis: Vec3, deg: number): Quat => {
+  const h = (deg * Math.PI) / 360, s = Math.sin(h);
+  return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(h)];
+};
+
+const axes = new Map<string, Vec3>();
+function flexAxis(g: Gltf, name: string): { node: number; axis: Vec3 } {
+  const node = g.nodes.findIndex((n) => n.name === name);
+  if (node < 0) throw new Error(`${g.name}: has no joint ${name}`);
+  const have = axes.get(name);
+  if (have) return { node, axis: have };
+  const a = clipOf(g, "close"), open = sampleClip(g, a, 0).get(node)?.r ?? g.nodes[node]!.rest.r, shut = sampleClip(g, a, clipLength(g, a)).get(node)?.r ?? open;
+  const d = qmul([-open[0], -open[1], -open[2], open[3]], shut), l = Math.hypot(d[0], d[1], d[2]) || 1, k = d[3] < 0 ? -1 : 1;
+  const axis: Vec3 = [(k * d[0]) / l, (k * d[1]) / l, (k * d[2]) / l];
+  axes.set(name, axis);
+  return { node, axis };
 }
 
-function heldPose(g: Gltf, h: Held): Map<number, Partial<Trs>> {
-  const out = sample(g, h.base);
-  if (!h.joints) return out;
-  const from = sample(g, h.joints.from);
-  for (const name of h.joints.names) {
-    const i = g.nodes.findIndex((n) => n.name === name);
-    if (i < 0) throw new Error(`${g.name}: has no joint ${name}`);
-    const v = from.get(i);
-    if (v) out.set(i, v);
-  }
+function curled(g: Gltf, curl: Record<Digit, number>): Map<number, Partial<Trs>> {
+  const out = new Map<number, Partial<Trs>>();
+  for (const digit of DIGITS)
+    BONES[digit].forEach((name, k) => {
+      const { node, axis } = flexAxis(g, name), rest = g.nodes[node]!.rest.r;
+      out.set(node, { r: qmul([rest[0], rest[1], rest[2], rest[3]], turnQ(axis, FLEX[digit][k]! * curl[digit])) });
+    });
   return out;
 }
 
 const ease = (x: number) => x * x * (3 - 2 * x);
-
-function mix(g: Gltf, a: Map<number, Partial<Trs>>, b: Map<number, Partial<Trs>>, t: number): Map<number, Partial<Trs>> {
-  const out = new Map<number, Partial<Trs>>();
-  for (const i of new Set([...a.keys(), ...b.keys()])) {
-    const rest = g.nodes[i]!.rest, x = { ...rest, ...a.get(i) }, y = { ...rest, ...b.get(i) };
-    const lerp3 = (p: Vec3, q: Vec3): Vec3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-    const r = slerp(x.r, y.r, t);
-    const q: Quat = [r[0]!, r[1]!, r[2]!, r[3]!];
-    out.set(i, { t: lerp3(x.t, y.t), r: q, s: lerp3(x.s, y.s) });
+function curlAt(from: HandShape, to: HandShape | null, t: number): Record<Digit, number> {
+  const a = SHAPE[from];
+  if (to === null) return a;
+  const b = SHAPE[to], out = { ...a };
+  for (const d of DIGITS) {
+    const u = ease(Math.max(0, Math.min(1, (t - LEAD[d]) / SPAN)));
+    out[d] = a[d] + (b[d] - a[d]) * u;
   }
   return out;
 }
@@ -144,7 +170,7 @@ function human(fn: string, raw: unknown): Rig {
   const given = o["view"];
   const view = viewOf(fn, isRecord(given) ? { ...STRIDE_SIDE, ...given } : (given ?? STRIDE_SIDE), CYCLE_VIEW);
   const g = load("human");
-  return rigFrom(fn, `mesh human ${motion}`, g, sample(g, { clip: motion, at: phase }), view, `human|${motion}|${phase}|${view.join()}`);
+  return rigFrom(fn, `mesh human ${motion}`, g, sampleClip(g, clipOf(g, motion), phase * clipLength(g, clipOf(g, motion))), view, `human|${motion}|${phase}|${view.join()}`);
 }
 
 function hand(fn: string, raw: unknown): Rig {
@@ -157,8 +183,7 @@ function hand(fn: string, raw: unknown): Rig {
   const t = typeof rawT === "number" ? rawT : to === null ? 0 : 1;
   const view = viewOf(fn, o["view"], HAND_VIEW);
   const g = load("hand");
-  const a = heldPose(g, HELD[from]);
-  const pose = to === null ? a : mix(g, a, heldPose(g, HELD[to]), ease(t));
+  const pose = curled(g, curlAt(from, to, t));
   return rigFrom(fn, `mesh hand ${from}${to === null ? "" : ` to ${to}`}`, g, pose, view, `hand|${from}|${to}|${t}|${view.join()}`);
 }
 

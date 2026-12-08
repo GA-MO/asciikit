@@ -142,3 +142,26 @@ describe("ogive and emit", () => {
     for (const f of frames) expect(coverage(f).cells).toBeGreaterThan(30);
   }, 60_000);
 });
+
+describe("the horse is built like a horse", () => {
+  const stand = quadruped("horse");
+  const box = solidOf([stand.body.node]).box;
+  test("its body is about as long as it is tall at the withers, not a long tube", () => {
+    const length = box.hi[0] - box.lo[0], tall = box.hi[1] - box.lo[1];
+    expect(length / tall).toBeLessThan(1.55);
+  });
+  test("the cannon is slimmer than the knee and the fetlock, so the joints show", () => {
+    const s = solidOf([stand.body.node]);
+    const width = (y: number, x0: number) => {
+      let w = 0;
+      for (let x = x0 - 0.12; x < x0 + 0.12; x += 0.002) if (s.d([x, y, 0.11]) < 0) w += 0.002;
+      return w;
+    };
+    const x = stand.at("frontLeft.wrist")[0], knee = width(stand.at("frontLeft.wrist")[1], x), cannon = width((stand.at("frontLeft.wrist")[1] + stand.at("frontLeft.fetlock")[1]) / 2, x);
+    expect(cannon).toBeLessThan(knee * 0.85);
+  });
+  test("the head is longer than it is deep", () => {
+    const len = Math.hypot(stand.at("nose")[0] - stand.at("head")[0], stand.at("nose")[1] - stand.at("head")[1]);
+    expect(len).toBeGreaterThan(0.33);
+  });
+});

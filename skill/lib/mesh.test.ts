@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { readGlb } from "./gltf.ts";
 import { solidExtent } from "./raymarch.ts";
-import { bird, hand, human, mesh, quadruped } from "./scene.ts";
+import { bird, hand, human, mesh, quadruped, type Vec3 } from "./scene.ts";
 import { solidOf } from "./solid.ts";
 
 const extent = (r: { body: { node: Parameters<typeof solidOf>[0][number] } }) => solidExtent(solidOf([r.body.node]));
@@ -74,5 +74,33 @@ describe("rig views keep silhouettes readable", () => {
     expect(turned.at("nose")[2]).not.toBeCloseTo(flat.at("nose")[2], 3);
     expect(human({ view: { yaw: 90 } }).at("head")[1]).toBeCloseTo(human().at("head")[1], 6);
     expect(() => hand({ pose: "fist" })).not.toThrow();
+  });
+});
+
+describe("the mesh hand folds like a hand", () => {
+  const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const angle = (a: Vec3, b: Vec3) => (Math.acos((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b)) * 180) / Math.PI;
+  const bends = (pose: "open" | "fist" | "point", finger: string) => {
+    const r = mesh("hand", { pose }), p = r.at(`${finger}F_lower`), m = r.at(`${finger}F_middle`), t = r.at(`${finger}F_tip`), e = r.at(`${finger}F_tip`, [0, 0.1, 0]);
+    return { middle: angle(sub(m, p), sub(t, m)), tip: angle(sub(t, m), sub(e, t)) };
+  };
+  for (const finger of ["Index", "Middle", "Ring", "Pinky"])
+    test(`closing a fist bends the ${finger.toLowerCase()} fingertip joint about two thirds as far as its middle joint`, () => {
+      const open = bends("open", finger), fist = bends("fist", finger);
+      const ratio = (fist.tip - open.tip) / (fist.middle - open.middle);
+      expect(fist.middle - open.middle).toBeGreaterThan(80);
+      expect(ratio).toBeGreaterThan(0.55);
+      expect(ratio).toBeLessThan(0.8);
+    });
+  test("pointing keeps the index straight and the others folded", () => {
+    expect(bends("point", "Index").middle).toBeLessThan(20);
+    expect(bends("point", "Middle").middle).toBeGreaterThan(90);
+  });
+  test("the little finger leads a closing fist and the index follows", () => {
+    const half = (finger: string) => {
+      const r = mesh("hand", { pose: "open", to: "fist", t: 0.35 }), p = r.at(`${finger}F_lower`), m = r.at(`${finger}F_middle`), t = r.at(`${finger}F_tip`);
+      return angle(sub(m, p), sub(t, m));
+    };
+    expect(half("Pinky")).toBeGreaterThan(half("Index") + 15);
   });
 });

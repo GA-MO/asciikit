@@ -68,13 +68,14 @@ const seg = (from: string | readonly [string, Vec3], to: string | readonly [stri
 const blob = (on: string, at: Vec3, radii: Vec3, turn?: Vec3): Mass => (turn ? { kind: "blob", on, at, radii, turn } : { kind: "blob", on, at, radii });
 
 type Station = readonly [number, number, number];
-type LegShape = { muscle: Vec3; upper: readonly [number, number]; lower: number; joint: number; foot: "hoof" | "paw"; footSize: number };
+type LegShape = { muscle: Vec3; upper: readonly [number, number]; lower: number; joint: number; foot: "hoof" | "paw"; footSize: number; tendon?: number };
 type Profile = {
   bones: Bones;
   build: string;
   torso: readonly (readonly [number, number, number, number])[];
   neck: readonly Station[];
   head: readonly (readonly [number, number, number, number])[];
+  skull?: { jowl: Vec3; face: readonly [number, number]; muzzle: Vec3 };
   ears: { at: Vec3; length: number; width: number; lean: number };
   tail: readonly [number, number, number];
   front: LegShape;
@@ -114,20 +115,43 @@ function legMasses(p: Profile, leg: Leg, side: Side): Mass[] {
         seg([j(mid), [0.03, 0.02, 0]], [j(low), [-0.01, 0.06, 0]], s.upper[0], s.upper[1]),
         seg([j(low), [0.025, 0.0, 0]], [j(low), [-0.005, 0.05, 0]], s.joint * 1.15, s.joint),
       ];
-  const lower: Mass[] = s.foot === "hoof"
+  const lower: Mass[] = s.foot === "paw"
     ? [
-        blob(j(low), [0, 0, 0], [s.joint * 1.05, s.joint * 1.25, s.joint * 0.95]),
-        seg([j(low), [0, -0.02, 0]], [j("fetlock"), [0, 0.02, 0]], s.lower, s.lower * 0.92),
-        blob(j("fetlock"), [0.006, 0, 0], [s.joint, s.joint * 0.95, s.joint * 0.9]),
-        seg(j("fetlock"), j("hoof"), s.lower * 0.95, s.lower * 1.05),
-        seg([j("hoof"), [0, 0, 0]], [j("hoof"), [-0.02, -0.03, 0]], s.footSize * 0.8, s.footSize),
-      ]
-    : [
         seg(j(low), j("fetlock"), s.lower, s.lower * 0.95),
         seg(j("fetlock"), [j("hoof"), [0, 0.01, 0]], s.lower * 0.95, s.lower * 0.9),
         blob(j("hoof"), [0.015, 0.005, 0], [s.footSize * 1.25, s.footSize * 0.65, s.footSize]),
-      ];
+      ]
+    : s.tendon === undefined
+      ? [
+          blob(j(low), [0, 0, 0], [s.joint * 1.05, s.joint * 1.25, s.joint * 0.95]),
+          seg([j(low), [0, -0.02, 0]], [j("fetlock"), [0, 0.02, 0]], s.lower, s.lower * 0.92),
+          blob(j("fetlock"), [0.006, 0, 0], [s.joint, s.joint * 0.95, s.joint * 0.9]),
+          seg(j("fetlock"), j("hoof"), s.lower * 0.95, s.lower * 1.05),
+          seg([j("hoof"), [0, 0, 0]], [j("hoof"), [-0.02, -0.03, 0]], s.footSize * 0.8, s.footSize),
+        ]
+      : [
+          blob(j(low), [0.006, 0, 0], [s.joint * 1.15, s.joint * 1.1, s.joint * 0.8]),
+          seg([j(low), [0, -0.02, 0]], [j("fetlock"), [0, 0.02, 0]], s.lower, s.lower * 0.95),
+          seg([j(low), [0.016, -0.035, 0]], [j("fetlock"), [0.018, 0.02, 0]], s.tendon, s.tendon * 1.08),
+          blob(j("fetlock"), [0.012, -0.002, 0], [s.joint * 0.9, s.joint * 0.82, s.joint * 0.75]),
+          seg([j("fetlock"), [0.004, -0.01, 0]], [j("hoof"), [0, 0.012, 0]], s.lower * 0.95, s.lower * 1.08),
+          { kind: "cone", on: j("hoof"), at: [-0.006, -0.02, 0], r: [s.footSize * 0.85, s.footSize * 0.55], h: s.footSize * 1.2, turn: [0, 0, -16] },
+        ];
   return [...upper, ...lower];
+}
+
+function skullMasses(b: Bones, k: NonNullable<Profile["skull"]>): Mass[] {
+  const len = Math.hypot(b.nose[0] - b.head[0], b.nose[1] - b.head[1]);
+  const d: Vec3 = [(b.nose[0] - b.head[0]) / len, (b.nose[1] - b.head[1]) / len, 0], n: Vec3 = [-d[1], d[0], 0];
+  const jawSide: Vec3 = d[0] < 0 ? [-n[0], -n[1], 0] : n;
+  const p = (u: number, v: number): Vec3 => [d[0] * len * u + jawSide[0] * v, d[1] * len * u + jawSide[1] * v, 0];
+  const ang = angleOf(b.head, b.nose);
+  return [
+    seg(["head", p(0.04, -0.01)], ["head", p(0.86, -0.004)], k.face[0], k.face[1]),
+    blob("head", p(0.22, k.jowl[1] * 0.9), k.jowl, [0, 0, ang]),
+    seg(["head", p(0.3, k.jowl[1] * 0.9)], ["head", p(0.84, k.face[1] * 0.7)], k.face[1] * 0.95, k.face[1] * 0.8),
+    blob("head", p(0.9, k.face[1] * 0.35), k.muzzle, [0, 0, ang]),
+  ];
 }
 
 function fleshOf(p: Profile): Flesh {
@@ -139,7 +163,7 @@ function fleshOf(p: Profile): Flesh {
     return blob(name, [x - o[0], (top + bottom) / 2 - o[1], 0], [gap * 0.95, (top - bottom) / 2, half]);
   });
   const neck = loft([["neck", b.neck], ["neck2", b.neck2], ["head", b.head]], p.neck);
-  const head = loft([["head", b.head], ["nose", b.nose]], p.head);
+  const head = p.skull ? skullMasses(b, p.skull) : loft([["head", b.head], ["nose", b.nose]], p.head);
   const e = p.ears;
   const ear = (z: number) => blob("head", [e.at[0], e.at[1], e.at[2] * z], [e.width, e.length, e.width * 0.35], [-e.lean * z, 0, -10]);
   const tail = [seg(["tail", [-0.05, 0.01, 0]], "tail2", p.tail[0], p.tail[1]), seg("tail2", "tail3", p.tail[1], p.tail[2]), seg("tail3", "tailTip", p.tail[2], p.tail[2] * 0.8)];
@@ -155,23 +179,24 @@ const PROFILES: Record<Species, Profile> = {
   horse: {
     build: "a horse: a deep chest, a round croup, an arched neck, a long head, slim legs on hooves",
     bones: {
-      body: [0.0, 0.8, 0], pelvis: [0.32, 0.84, 0], chest: [-0.3, 0.8, 0],
-      neck: [-0.42, 0.92, 0], neck2: [-0.6, 1.16, 0], head: [-0.74, 1.37, 0], nose: [-0.94, 1.06, 0],
-      tail: [0.52, 0.92, 0], tail2: [0.62, 0.78, 0], tail3: [0.66, 0.58, 0], tip: [0.68, 0.4, 0],
-      front: { scapula: [-0.32, 0.96, 0.1], shoulder: [-0.5, 0.72, 0.13], elbow: [-0.39, 0.57, 0.12], wrist: [-0.4, 0.31, 0.11], fetlock: [-0.4, 0.11, 0.11], hoof: [-0.44, 0.035, 0.11] },
-      hind: { hip: [0.36, 0.79, 0.12], knee: [0.24, 0.58, 0.14], hock: [0.47, 0.36, 0.11], fetlock: [0.45, 0.11, 0.11], hoof: [0.49, 0.035, 0.11] },
+      body: [0.0, 0.8, 0], pelvis: [0.27, 0.84, 0], chest: [-0.25, 0.8, 0],
+      neck: [-0.38, 0.9, 0], neck2: [-0.57, 1.08, 0], head: [-0.76, 1.26, 0], nose: [-1.03, 0.99, 0],
+      tail: [0.44, 0.93, 0], tail2: [0.54, 0.78, 0], tail3: [0.58, 0.58, 0], tip: [0.6, 0.4, 0],
+      front: { scapula: [-0.27, 0.95, 0.1], shoulder: [-0.44, 0.72, 0.12], elbow: [-0.33, 0.57, 0.12], wrist: [-0.34, 0.3, 0.11], fetlock: [-0.34, 0.13, 0.11], hoof: [-0.38, 0.05, 0.11] },
+      hind: { hip: [0.3, 0.8, 0.12], knee: [0.2, 0.6, 0.14], hock: [0.4, 0.36, 0.11], fetlock: [0.39, 0.13, 0.11], hoof: [0.42, 0.05, 0.11] },
     },
     torso: [
-      [-0.58, 0.84, 0.66, 0.12], [-0.5, 0.93, 0.6, 0.16], [-0.4, 0.99, 0.56, 0.18], [-0.28, 1.0, 0.54, 0.19], [-0.16, 0.97, 0.54, 0.2],
-      [-0.04, 0.94, 0.55, 0.21], [0.08, 0.94, 0.57, 0.21], [0.2, 0.96, 0.6, 0.2], [0.32, 0.98, 0.64, 0.19], [0.43, 0.96, 0.66, 0.17], [0.52, 0.9, 0.68, 0.13],
+      [-0.46, 0.86, 0.62, 0.13], [-0.37, 0.96, 0.55, 0.17], [-0.27, 1.0, 0.52, 0.19], [-0.15, 0.97, 0.52, 0.2], [-0.03, 0.94, 0.54, 0.205],
+      [0.09, 0.94, 0.58, 0.2], [0.18, 0.96, 0.63, 0.19], [0.28, 0.99, 0.66, 0.19], [0.37, 0.97, 0.66, 0.18], [0.44, 0.9, 0.67, 0.14],
     ],
-    neck: [[0, 0.17, 0.12], [0.25, 0.15, 0.1], [0.5, 0.125, 0.085], [0.75, 0.1, 0.07], [1, 0.08, 0.06]],
-    head: [[0, 0.075, 0.07, 0.02], [0.2, 0.1, 0.075, 0.05], [0.42, 0.085, 0.068, 0.02], [0.65, 0.068, 0.058, 0], [0.85, 0.06, 0.052, 0], [1, 0.058, 0.055, 0]],
+    neck: [[0, 0.2, 0.13], [0.35, 0.13, 0.09], [0.7, 0.09, 0.07], [1, 0.065, 0.055]],
+    head: [],
+    skull: { jowl: [0.1, 0.085, 0.065], face: [0.055, 0.032], muzzle: [0.05, 0.047, 0.04] },
     ears: { at: [0.02, 0.09, 0.045], length: 0.07, width: 0.025, lean: 12 },
-    tail: [0.055, 0.045, 0.04],
-    front: { muscle: [0.12, 0.09, 0.075], upper: [0.07, 0.038], lower: 0.03, joint: 0.04, foot: "hoof", footSize: 0.05 },
-    hind: { muscle: [0.15, 0.2, 0.09], upper: [0.075, 0.036], lower: 0.032, joint: 0.042, foot: "hoof", footSize: 0.05 },
-    k: { torso: 0.1, head: 0.05, leg: 0.045, join: 0.06 },
+    tail: [0.042, 0.032, 0.026],
+    front: { muscle: [0.11, 0.09, 0.07], upper: [0.07, 0.03], lower: 0.021, joint: 0.033, foot: "hoof", footSize: 0.042, tendon: 0.015 },
+    hind: { muscle: [0.15, 0.2, 0.1], upper: [0.08, 0.032], lower: 0.022, joint: 0.035, foot: "hoof", footSize: 0.042, tendon: 0.016 },
+    k: { torso: 0.1, head: 0.05, leg: 0.025, join: 0.06 },
   },
   deer: {
     build: "a deer: a lean body high on long slender legs, a long upright neck, a small wedge head with big ears",
@@ -275,11 +300,11 @@ const GAIT: Record<"walk" | "trot" | "gallop", GaitSpec> = {
       body: [[0, -4], [0.2, 2], [0.42, 7], [0.6, 3], [0.8, -5]],
       pelvis: [[0, 10], [0.25, -6], [0.55, -4], [0.8, 12]],
       lift: [[0, 0.0], [0.2, -0.01], [0.45, 0.02], [0.7, 0.07], [0.88, 0.04]],
-      neck: [[0, 4], [0.25, -10], [0.5, -16], [0.75, -4]],
-      head: [[0, 4], [0.25, 8], [0.5, 10], [0.75, 0]],
-      tail: [[0, 45], [0.25, 55], [0.5, 50], [0.75, 40]],
-      tail2: [[0, 20], [0.5, 30]],
-      tail3: [[0, 10], [0.5, 20]],
+      neck: [[0, 8], [0.25, -2], [0.5, -8], [0.75, 4]],
+      head: [[0, 10], [0.25, 14], [0.5, 16], [0.75, 8]],
+      tail: [[0, 48], [0.25, 56], [0.5, 50], [0.75, 42]],
+      tail2: [[0, -8], [0.25, -2], [0.5, -12], [0.75, -16]],
+      tail3: [[0, -4], [0.25, -10], [0.5, -2], [0.75, 4]],
     },
   },
 };

@@ -1,5 +1,5 @@
 import { TEXT_CHARS, WEIGHT, hasGlyph } from "./font3d.ts";
-import { LIGHT_NAMES, isLightName, type LightName } from "./lights.ts";
+import { LIGHT_NAMES, LIGHT_REACH, isLightName, type LightSpec } from "./lights.ts";
 import { FOV } from "./raymarch.ts";
 import { TONE_KEYS, TONE_SPEC, type Tone } from "./tone.ts";
 import type { Grid3 } from "./voxel.ts";
@@ -285,11 +285,11 @@ export type Image = { width: number; height: number; data: Uint8Array };
 
 export type Look = "glyphs" | "blocks";
 
-export type SolidScene = { parts: Shape[]; bleed?: Shape[]; light?: LightName; edges?: boolean; look?: Look; fov?: number; tone?: Partial<Tone>; cols?: number; aspect?: number };
+export type SolidScene = { parts: Shape[]; bleed?: Shape[]; light?: LightSpec; edges?: boolean; look?: Look; fov?: number; tone?: Partial<Tone>; cols?: number; aspect?: number };
 export type PhotoScene = { photo: string | Image; tone?: Partial<Tone>; cols?: number; aspect?: number };
 export type Scene = SolidScene | PhotoScene;
 
-export type Parsed = ({ kind: "solid"; parts: Shape[]; bleed: Shape[]; light: LightName; edges: boolean; look: Look; fov: number } & Framed) | ({ kind: "photo"; photo: string | Image } & Framed);
+export type Parsed = ({ kind: "solid"; parts: Shape[]; bleed: Shape[]; light: LightSpec; edges: boolean; look: Look; fov: number } & Framed) | ({ kind: "photo"; photo: string | Image } & Framed);
 
 export type Framed = { tone: Partial<Tone>; cols: number | null; aspect: number };
 
@@ -330,6 +330,19 @@ export function parseImage(x: unknown, where: string): Image {
   return { width, height, data };
 }
 
+function lightOf(x: unknown, where: string): LightSpec {
+  const names = LIGHT_NAMES.map((l) => `"${l}"`).join(", ");
+  if (isLightName(x)) return x;
+  if (typeof x !== "object" || x === null || Array.isArray(x)) fail(where, `light must be one of ${names}, or { at: [x, y, z] } for a point light placed yourself, got ${show(x)}`);
+  const extra = Object.keys(x).filter((k) => k !== "at");
+  if (extra.length) fail(where, `light has an unknown key ${JSON.stringify(extra[0])}; a placed light is { at: [x, y, z] }`);
+  const at = "at" in x ? x.at : undefined;
+  if (!Array.isArray(at) || at.length !== 3 || !at.every((c) => typeof c === "number" && Number.isFinite(c))) fail(where, `light.at must be [x, y, z] in the scene's units (x right, y up, negative z toward the viewer; "upper-left" is [-3, 3.5, -3.5]), got ${show(at)}`);
+  const reach = Math.hypot(at[0], at[1], at[2]);
+  if (reach < LIGHT_REACH.min || reach > LIGHT_REACH.max) fail(where, `light.at is ${+reach.toFixed(3)} from the centre; keep it from ${LIGHT_REACH.min} to ${LIGHT_REACH.max} away, outside the subject and near enough to light it`);
+  return { at: [at[0], at[1], at[2]] };
+}
+
 export function parseScene(x: unknown, where = "scene"): Parsed {
   if (x instanceof Shape) fail(where, "must be an object { parts: Shape[] }, got a single shape (wrap it: { parts: [shape] })");
   if (!isRecord(x)) fail(where, `must be an object { parts: Shape[], light?, edges? } or { photo }, got ${show(x)}`);
@@ -358,8 +371,7 @@ export function parseScene(x: unknown, where = "scene"): Parsed {
     if (!(p instanceof Shape)) fail(where, `bleed[${i}] must be a shape made with this API, got ${show(p)}${twoCopies(p)}`);
     return p;
   });
-  const light = x["light"] ?? "upper-left";
-  if (!isLightName(light)) fail(where, `light must be one of ${LIGHT_NAMES.map((l) => `"${l}"`).join(", ")}, got ${show(light)}`);
+  const light = lightOf(x["light"] ?? "upper-left", where);
   const edges = x["edges"] ?? false;
   if (typeof edges !== "boolean") fail(where, `edges must be true or false, got ${show(edges)}`);
   const look = x["look"] ?? "glyphs";

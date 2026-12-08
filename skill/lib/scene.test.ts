@@ -78,6 +78,19 @@ describe("parseScene", () => {
   test("no parts", () => expect(() => parseScene({ parts: [] })).toThrow(/parts is empty/));
   test("parts that are not shapes", () => expect(() => parseScene({ parts: [1] })).toThrow(/parts\[0\] must be a shape/));
   test("an unknown light", () => expect(() => parseScene({ parts: [sphere(1)], light: "sun" })).toThrow(/light must be one of "upper-left"/));
+  test("a placed light keeps its position", () => expect(parseScene({ parts: [sphere(1)], light: { at: [-2, 3, -4] } })).toMatchObject({ light: { at: [-2, 3, -4] } }));
+  test("a placed light at a fractional position", () => expect(parseScene({ parts: [sphere(1)], light: { at: [0.5, 1.25, -2.75] } })).toMatchObject({ light: { at: [0.5, 1.25, -2.75] } }));
+  for (const [what, light, why] of [
+    ["inside the subject", { at: [0, 0, 0] }, /keep it from 1.5 to 50 away/],
+    ["too far", { at: [0, 0, -1e6] }, /keep it from 1.5 to 50 away/],
+    ["two numbers", { at: [1, 2] }, /light.at must be \[x, y, z\]/],
+    ["a NaN", { at: [1, Number.NaN, -3] }, /light.at must be \[x, y, z\]/],
+    ["strings", { at: ["1", "2", "-3"] }, /light.at must be \[x, y, z\]/],
+    ["no position", {}, /light.at must be \[x, y, z\]/],
+    ["an extra key", { at: [0, 2, -3], power: 2 }, /unknown key "power"/],
+    ["a bare list", [0, 2, -3], /or \{ at: \[x, y, z\] \}/],
+    ["as a number", 3, /or \{ at: \[x, y, z\] \}/],
+  ] as const) test(`a placed light ${what}`, () => expect(() => parseScene({ parts: [sphere(1)], light })).toThrow(why));
   test("a misspelt key", () => expect(() => parseScene({ parts: [sphere(1)], ligth: "top" })).toThrow(/unknown key "ligth"/));
   test("edges as a string", () => expect(() => parseScene({ parts: [sphere(1)], edges: "yes" })).toThrow(/edges must be true or false/));
   test("a photo path", () => expect(parseScene({ photo: "pear.png" })).toEqual({ kind: "photo", photo: "pear.png", tone: {}, cols: null, aspect: 1.425 }));

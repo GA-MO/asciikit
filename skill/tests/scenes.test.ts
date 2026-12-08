@@ -56,7 +56,7 @@ describe("examples are few, pass their own check and cover the kit", () => {
     expect(examples.some((e) => e.scene.aspect !== 1.425)).toBe(true);
   });
   test("examples use both a point light and an even directional light, three styles at least", () => {
-    const used = new Set(examples.flatMap((e) => (e.scene.kind === "solid" ? [e.scene.light] : [])));
+    const used = new Set(examples.flatMap((e) => (e.scene.kind === "solid" && typeof e.scene.light === "string" ? [e.scene.light] : [])));
     expect(used.size).toBeGreaterThanOrEqual(3);
     expect([...used].some((l) => LIGHTS[l].kind === "point")).toBe(true);
     expect([...used].some((l) => LIGHTS[l].kind === "directional")).toBe(true);

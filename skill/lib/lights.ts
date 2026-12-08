@@ -33,4 +33,8 @@ export const LIGHT_NAMES = Object.keys(LIGHTS).filter((k): k is LightName => Obj
 
 export const isLightName = (x: unknown): x is LightName => typeof x === "string" && LIGHT_NAMES.some((n) => n === x);
 
-export const lighting = (name: LightName): Lighting => LIGHTS[name];
+export type LightSpec = LightName | { at: readonly [number, number, number] };
+
+export const LIGHT_REACH = { min: 1.5, max: 50 };
+
+export const lighting = (spec: LightSpec): Lighting => (typeof spec === "string" ? LIGHTS[spec] : { ...POINT, at: [spec.at[0], spec.at[1], spec.at[2]] });
