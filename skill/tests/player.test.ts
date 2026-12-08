@@ -22,6 +22,11 @@ const play = (args: string[], cwd = SKILL) => spawnSync(process.execPath, [join(
 
 describe("clip files are checked before they play", () => {
   test("an export reads back as is", () => expect(parseClip(JSON.parse(JSON.stringify(good)))).toEqual(good));
+  test("a clip as tall as render.ts draws (320 columns at aspect 0.5, 513 lines) is accepted", () => {
+    const line = " ".repeat(320), frame = { text: Array.from({ length: 513 }, () => line).join("\n"), fg: ".".repeat(320 * 513), bg: null };
+    expect(parseClip({ ...good, cols: 320, rows: 513, modes: { dark: { ...good.modes.dark, frames: [frame] } } }).rows).toBe(513);
+  });
+  test("toClip refuses more frames than a player reads, and names the flag", () => expect(() => toClip(Array.from({ length: 241 }, () => draw(solid({ parts: [sphere(1)], cols: 16 }))), "dark", "x")).toThrow(/at most 240 frames, got 241; lower --frames/));
   const broken: [string, unknown, RegExp][] = [
     ["not an object", [1, 2], /not an asciikit clip object/],
     ["no version", { cols: 2 }, /no "asciikit": 1 field/],
@@ -75,6 +80,7 @@ describe("asciikit plays clips and scenes, and explains what it cannot play", ()
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("\x1b[");
     expect(r.stdout).toMatch(/[%@#]/);
+    expect(r.stdout.replace(/\n$/, "").split("\n").every((l) => l.endsWith("\x1b[K"))).toBe(true);
   });
   test("a scene file is drawn by the kit it imports and played", () => {
     const r = play([join(dir, "ring.ts"), "--frames", "4", "--light"]);
