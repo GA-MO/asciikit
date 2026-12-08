@@ -85,5 +85,60 @@
     ]
    }
   ]
+ },
+ {
+  "name": "blind writer at 120 columns",
+  "date": "2026-12-08",
+  "judges": "a writer agent that read only skill/SKILL.md wrote the three scenes from the prompts in them; 10 fresh Opus agents per picture, each shown only that one PNG (seed 8301)",
+  "pictures": [
+   {
+    "scene": "writer/horse.ts",
+    "accept": "\\bhorse",
+    "answers": [
+     "ASCII art of a four-legged animal, probably a horse, leaping or galloping to the left with its front legs reaching forward and a long tail streaming out behind.",
+     "A shaded ASCII four-legged animal, like a big cat or dog, stretched out mid-run or mid-leap facing left, head and neck raised, front legs reaching forward and a long thin tail streaming out behind to the right.",
+     "ASCII art of a four-legged animal, probably a horse, galloping to the left in mid-leap: front legs reach forward, back legs push off behind, and a long tail streams straight out behind it.",
+     "An ASCII-art horse galloping to the left, its front legs stretched forward, its head raised and its long tail streaming out behind.",
+     "ASCII art of a four-legged animal, probably a horse, galloping to the left with its head held high and its tail streaming out behind it.",
+     "ASCII art of a four-legged animal, probably a running horse or big cat, leaping to the left with its head raised, legs stretched out and a long tail trailing behind.",
+     "A four-legged animal in shaded ASCII, most likely a horse, galloping or leaping to the left with its front legs stretched forward and a long tail streaming straight out behind.",
+     "A four-legged animal, maybe a horse or a large dog, galloping to the left with its head held high, one front leg reaching forward and a long thin tail streaming out behind.",
+     "A four-legged animal (maybe a big cat or a horse) galloping to the left, its head and neck raised high and a long thin tail stretched straight out behind.",
+     "ASCII art of a four-legged animal, most likely a horse, leaping or galloping to the left, with its front legs reaching forward, its back legs pushing off and a long tail streaming out behind it."
+    ]
+   },
+   {
+    "scene": "writer/runner.ts",
+    "accept": "(human|person|man|woman|figure|runner).*(run|sprint)|runner",
+    "answers": [
+     "A shaded ASCII figure of a person, seen from the side, in a running stride or lunge: one leg is planted below, the other stretches back, and one arm reaches forward.",
+     "A person seen side-on, running or lunging to the left, with one arm reaching forward and the back leg stretched out behind.",
+     "A person in profile, kneeling on one knee with the other leg bent forward, one arm reaching out to the side.",
+     "A person running to the right in mid-stride, with the front knee raised and the rear leg pushing off behind.",
+     "A person, seen from the side, running or striding to the left: one leg is stepping forward and the other stretches out behind, and one arm reaches forward.",
+     "A shaded ASCII figure of a person running to the left in mid-stride: the front arm reaches forward, the back arm is bent, the front foot is planted and the back leg trails out behind.",
+     "A person seen from the side in a running stride or deep lunge toward the left: one arm reaches forward, the front leg plants its foot, and the back leg stretches out behind.",
+     "A person running to the right: one leg reaches back and the other knee lifts forward, and one arm swings out behind.",
+     "ASCII art of a person in mid-run, seen from the side, with one leg kicked out behind and arms swinging.",
+     "ASCII art of a person running or lunging to the left: front foot planted, back leg stretched out behind, one arm reaching forward."
+    ]
+   },
+   {
+    "scene": "writer/fist.ts",
+    "accept": "\\bfist\\b",
+    "answers": [
+     "A raised, clenched fist seen from the front: the curled fingers form the bumps on top, the thumb lies across the middle, and the wrist tapers down below.",
+     "A clenched fist raised upright, seen from the front: knuckles on top, thumb folded across the fingers, wrist tapering down below.",
+     "A clenched fist held up, knuckles at the top, thumb folded across the fingers, with the wrist running down to the bottom.",
+     "A closed fist held upright, seen from the front, with the fingers curled at the top, the thumb folded across them and the wrist tapering down below.",
+     "A clenched fist raised upright in shaded ASCII, knuckles at the top, the thumb folded across the fingers, and the wrist narrowing below.",
+     "A clenched fist held upright, with the curled fingers and knuckles at the top, the thumb folded across the front, and the wrist tapering down below.",
+     "A clenched fist held upright, knuckles at the top, thumb folded across the front, and the wrist running down to the bottom, drawn in grey ASCII characters on a dark background.",
+     "A clenched fist raised upright, with the knuckles at the top, the thumb folded across the fingers and the wrist tapering down below it.",
+     "A clenched fist, knuckles up and thumb folded across the front of the fingers, with the wrist running down below it.",
+     "A clenched fist, seen from the front: the knuckles are at the top, the thumb is folded across the fingers and the wrist runs down, drawn in shaded ASCII on a dark background."
+    ]
+   }
+  ]
  }
 ]
