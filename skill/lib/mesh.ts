@@ -26,6 +26,7 @@ const HELD: Record<HandShape, Held> = {
 };
 
 const CYCLE_VIEW: ViewRule = { yaw: [30, 150], pitch: [-15, 30], why: "a walker or runner seen within 30° of head-on hides the stride: the legs and arms stack in front of the body" };
+const STRIDE_SIDE: View = { yaw: -80 };
 const HAND_VIEW: ViewRule = { yaw: [0, 60], pitch: [-40, 40], why: "past that the hand turns edge-on and the fingers line up behind each other" };
 
 export const CREDITS: Record<MeshName, string> = {
@@ -140,7 +141,7 @@ function human(fn: string, raw: unknown): Rig {
   const o = options(fn, raw, ["pose", "phase", "view"]);
   const motion = o["pose"] === undefined ? "run" : pick(fn, "pose", o["pose"], HUMAN_MOTIONS, `. The human mesh moves; for a person standing, waving or thinking use human({ pose }) from the rig`);
   const phase = phaseOf(fn, o["phase"]);
-  const view = viewOf(fn, o["view"], CYCLE_VIEW);
+  const view = viewOf(fn, o["view"] ?? STRIDE_SIDE, CYCLE_VIEW);
   const g = load("human");
   return rigFrom(fn, `mesh human ${motion}`, g, sample(g, { clip: motion, at: phase }), view, `human|${motion}|${phase}|${view.join()}`);
 }

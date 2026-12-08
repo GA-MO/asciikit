@@ -24,6 +24,9 @@ describe("mesh() draws the bundled person and hand", () => {
     expect(h("fist")).toBeLessThan(h("point"));
     expect(h("point")).toBeLessThanOrEqual(h("open") + 0.05);
   });
+  test("without a view the person is seen from the side, where the stride reads", () => {
+    expect(extent(mesh("human", { pose: "run", phase: 0.25 }))).toEqual(extent(mesh("human", { pose: "run", phase: 0.25, view: { yaw: -80 } })));
+  });
   test("joints can carry props", () => {
     const r = mesh("human", { pose: "walk" });
     expect(r.joints).toContain("RightHand");

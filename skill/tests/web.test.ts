@@ -7,8 +7,14 @@ import { spin } from "../lib/motion.ts";
 import { parseScene, sphere, torus } from "../lib/scene.ts";
 import { findBrowser } from "../scripts/browser.ts";
 
+const solid = (x: unknown) => {
+  const p = parseScene(x);
+  if (p.kind !== "solid") throw new Error("expected a solid scene");
+  return p;
+};
+
 const PLAYER = readFileSync(join(import.meta.dir, "..", "web", "ascii-art.js"), "utf8");
-const scene = parseScene({ parts: [torus(1, 0.35).rotate(60, 0, 0), sphere(0.4)], cols: 24 });
+const scene = solid({ parts: [torus(1, 0.35).rotate(60, 0, 0), sphere(0.4)], cols: 24 });
 const motion = JSON.stringify(toClip(spin(scene, 4, 24), "auto", "a ring"));
 const darkOnly = JSON.stringify(toClip(spin(scene, 4, 24), "dark", "a ring"));
 

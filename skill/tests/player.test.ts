@@ -9,8 +9,14 @@ import { draw } from "../lib/draw.ts";
 import { parseArgs } from "../lib/player.ts";
 import { parseScene, sphere } from "../lib/scene.ts";
 
+const solid = (x: unknown) => {
+  const p = parseScene(x);
+  if (p.kind !== "solid") throw new Error("expected a solid scene");
+  return p;
+};
+
 const SKILL = join(import.meta.dir, "..");
-const good = toClip([draw(parseScene({ parts: [sphere(1)], cols: 20 }))], "dark", "a ball");
+const good = toClip([draw(solid({ parts: [sphere(1)], cols: 20 }))], "dark", "a ball");
 
 const play = (args: string[], cwd = SKILL) => spawnSync(process.execPath, [join(SKILL, "scripts", "play.ts"), ...args], { cwd, encoding: "utf8", timeout: 120_000 });
 
