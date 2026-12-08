@@ -140,7 +140,7 @@ function frameHtml(clip, mode, index) {
 }
 
 class AsciiArt extends HTMLElement {
-  static observedAttributes = ["src", "theme"];
+  static observedAttributes = ["src", "theme", "frame"];
   #root = this.attachShadow({ mode: "open" });
   #clip = null;
   #frame = 0;
@@ -265,6 +265,14 @@ class AsciiArt extends HTMLElement {
     if (!clip || !this.isConnected)
       return;
     const frames = pickMode(clip, this.mode).layer.frames.length;
+    const held = this.#held(frames);
+    if (held !== null) {
+      this.#stop();
+      this.#frame = held;
+      this.#paint();
+      this.#set("held");
+      return;
+    }
     if (this.#still.matches || frames < 2) {
       this.#stop();
       this.#frame = 0;
@@ -286,6 +294,17 @@ class AsciiArt extends HTMLElement {
       this.#frame = (this.#frame + 1) % frames;
       this.#paint();
     }, 1000 / clip.fps);
+  }
+  #held(frames) {
+    const raw = this.getAttribute("frame");
+    if (raw === null || raw.trim() === "")
+      return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) {
+      console.error(`ascii-art: frame must be a whole number from 0 to ${frames - 1}, got ${JSON.stringify(raw)}; playing instead`);
+      return null;
+    }
+    return Math.max(0, Math.min(frames - 1, Math.round(n)));
   }
   #onScreen() {
     const r = this.getBoundingClientRect();

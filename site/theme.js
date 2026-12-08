@@ -22,21 +22,6 @@ export function themeSwitch(el, labels) {
   return { get mode() { return mode; }, on: (f) => listeners.push(f) };
 }
 
-const now = () => (window.__clock ? window.__clock() : performance.now());
-const instant = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-export function tween(get, ms = 450) {
-  let from = get(), to = from, start = -1e9;
-  return {
-    set(v) { from = this.value; to = v; start = now(); },
-    get value() {
-      const k = instant() ? 1 : Math.min(1, (now() - start) / ms);
-      const e = 1 - Math.pow(1 - k, 3);
-      return from + (to - from) * e;
-    },
-  };
-}
-
 export function topBar() {
   const top = document.querySelector(".top");
   const f = () => top.classList.toggle("scrolled", scrollY > 8);
@@ -44,7 +29,7 @@ export function topBar() {
   f();
 }
 
-async function writeClipboard(text) {
+export async function writeClipboard(text) {
   try {
     await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(() => no(new Error("clipboard timed out")), 500))]);
     return true;

@@ -1,0 +1,53 @@
+{
+ "prompts": {
+  "hand": "A life-size human hand and forearm rising into the frame from an elbow below: the palm opens, the fingers fold into a fist little finger first with the knuckles rising, the index straightens to point, and the hand opens again. The forearm tapers from a full muscle near the elbow to a slim wrist. Key light from the upper left, a rim light behind tracing the silhouette on a dark field. Mood: a quiet anatomy study.",
+  "orrery": "An orrery in deep space: a ringed giant tilted twenty degrees holds the centre, its ring system split by a dark gap, three moons at different depths around it. One point light you can move: the moons cast their shadows across the ring and the ring casts its band across the globe. Dark field, every surface in graded grey.",
+  "horse": "A stallion in polished chrome at full gallop, seen three-quarter from the left: the neck stretched forward, the forelegs reaching and folding at the knee, the hind legs driving from the hock, a mane and a heavy tail streaming behind. Key light from the upper left sliding along the steel, a strong rim light tracing the silhouette on a dark field. Mood: speed and weight, a museum bronze come alive.",
+  "type": "The word ASCIIKIT as a heavy extruded logo in polished steel, letters cut square at every stroke end, turned slightly away to the right so the depth shows. A single light sweeps across from left to right and back, a highlight running along the bevels letter by letter. Dark field, graded grey, no colour.",
+  "photo": "Turn this photo of a stone cairn into half blocks, 72 columns wide, keeping the soft window light and the long shadow.",
+  "dials": "Drawing-class still life on a seamless floor: a plaster cube, a clear glass ball and a polished black egg, with a short column at the back, one soft key light from the upper left. Drawn again for every setting of four dials: exposure, key light, ambient light and contrast.",
+  "dagger": "An ornate dagger lying diagonally across a wide frame, point toward the upper left, seen from slightly above like a product hero shot: a long polished double-edged blade swelling to a central ridge and tapering to a needle point, a crossguard with rounded ball ends, a grip wrapped in dark bands and a round pommel. A point light from the upper left runs a crisp highlight down the ridge to the tip while the hilt falls back into shadow. Mood: premium, dramatic, quiet."
+ },
+ "orrery": {
+  "cols": 12,
+  "rows": 8
+ },
+ "dials": [
+  {
+   "key": "exposure",
+   "label": "Exposure",
+   "values": [
+    -1,
+    0,
+    1
+   ]
+  },
+  {
+   "key": "key",
+   "label": "Key",
+   "values": [
+    0.5,
+    1,
+    2
+   ]
+  },
+  {
+   "key": "ambient",
+   "label": "Ambient",
+   "values": [
+    0,
+    0.12,
+    0.35
+   ]
+  },
+  {
+   "key": "contrast",
+   "label": "Contrast",
+   "values": [
+    0.7,
+    1,
+    1.6
+   ]
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 import { extname, join, normalize, sep } from "node:path";
 const ROOT = import.meta.dir;
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".mp4": "video/mp4", ".png": "image/png", ".jpg": "image/jpeg", ".webm": "video/webm" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".mp4": "video/mp4", ".png": "image/png", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".jpg": "image/jpeg", ".webm": "video/webm" };
 const port = Number(process.env.PORT ?? 4300);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("PORT must be a free port from 1024 to 65535");
 Bun.serve({
