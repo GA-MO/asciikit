@@ -89,7 +89,7 @@ claude plugin install asciikit --marketplace GA-MO/asciikit
 ### Claude app (claude.ai and the desktop app)
 
 1. Turn on code execution: Settings > Capabilities > Code execution and file creation. On Team and Enterprise plans, an owner turns on Skills under Organization settings.
-2. Download `asciikit.zip` from the latest release. `bun scripts/zip.ts` builds the same file from a clone. *Measured* on 2026-12-08 with `bun scripts/zip.ts`: 242,398 bytes, 82 files; the two bundled 3D models are 139,400 bytes of that before compression.
+2. Download `asciikit.zip` from the latest release. `bun scripts/zip.ts` builds the same file from a clone. *Measured* on 2026-12-08 with `bun scripts/zip.ts`: 244,328 bytes, 82 files; the two bundled 3D models are 139,400 bytes of that before compression.
 3. Open Customize > Skills, click `+`, then upload `asciikit.zip`, and turn `asciikit` on.
 
 ### By hand
