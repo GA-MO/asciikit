@@ -1,6 +1,6 @@
 ---
 name: asciikit
-description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#%@` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally moving, or as a clip for a web page (`<ascii-art>`) or a terminal (`npx asciikit`). Knows horses, deer, big cats, birds, people and hands as posable figures. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat" art for a README, a terminal banner or a hero, in whatever language the request is written.
+description: Draw shaded ASCII art of 3D objects (lit and shaded with the ramp ` .:-=+*#%@` in graded grey on a dark or light field) from a short TypeScript scene, and export it as text, ANSI, HTML, SVG or PNG, optionally moving, or as a clip for a web page (`<ascii-art>`) or a terminal player. Knows horses, deer, big cats, birds, people and hands as posable figures. Use for "draw X as ASCII art", "ASCII logo", "shaded text art of a cat" art for a README, a terminal banner or a hero, in whatever language the request is written.
 ---
 
 # asciikit: shaded ASCII art from a scene
@@ -15,7 +15,7 @@ The kit lives next to this file. Call its folder `<skill>` below.
 - `scripts/check.ts`: draws a scene at its own `cols` (64 when it sets none) and warns about balls and rods too thin to show, letters too small, a subject that is mostly shadow (and says when your own dark tones cause it), an empty picture. It does not measure parts blended with `smoothUnion`, and it does not see one part lost in another's shadow; the screenshot does.
 - `scripts/screenshot.ts`: opens an HTML or SVG output in headless Chrome, Edge or Chromium (found on its own on Windows, macOS and Linux; `ASCIIKIT_BROWSER` overrides) and saves `<name>-shot-dark.png` and `<name>-shot-light.png`, the page as a viewer with a dark or a light setting sees it (`--scheme dark` saves `<name>-shot.png`). An SVG gives `<name>-svg-shot-*.png`. The `-shot` names never overwrite the PNG `render.ts` exports.
 - `examples/`: 14 finished scenes that between them use nearly every solid, combiner and transform, the figures, point and even light, edges, glow with its halo, glass, gloss, the ground, scene tone, `cols` and `aspect`, and scenes that change over time (table at the end).
-- `web/ascii-art.js`: the web player, one file with no dependencies. `bin/asciikit.mjs`: the terminal player (`npx asciikit`). Both play the clip `render.ts --formats json` writes. The pyramid and the photo mode have plain scenes in `tests/scenes/`. Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
+- `web/ascii-art.js`: the web player, one file with no dependencies. `bin/asciikit.mjs`: the terminal player. Both play the clip `render.ts --formats json` writes. The pyramid and the photo mode have plain scenes in `tests/scenes/`. Each `prompt` is written the way an art director briefs a picture: subject, view, light, mood. Read the closest one before you write.
 
 Every script runs with Node 22.18 or later (`node <skill>/scripts/render.ts ...`), or Bun (`bun <skill>/scripts/render.ts ...`). On Node 22.6 to 22.17 add `--experimental-strip-types`. Nothing to install. Only `screenshot.ts`, and reading a photo that is not a plain PNG, need a browser.
 
@@ -288,7 +288,7 @@ The tone flags override the scene's own `tone`.
 
 ### On a web page
 
-`node <skill>/scripts/render.ts ascii/horse.ts --formats json --motion --bg auto` writes `horse.json`, a clip with every frame for the dark and the light field, and copies the player `ascii-art.js` next to it (11 KB, 4.1 KB gzip, no dependencies). Copy both beside the page:
+`node <skill>/scripts/render.ts ascii/horse.ts --formats json --motion --bg auto` writes `horse.json`, a clip with every frame for the dark and the light field, and copies the player `ascii-art.js` next to it (12 KB, 4.3 KB gzip, no dependencies). Copy both beside the page:
 
 ```html
 <script type="module" src="ascii-art.js"></script>
@@ -299,7 +299,7 @@ The element fills the width of its box and keeps the picture's shape. It plays o
 
 ### In a terminal
 
-`npx asciikit ascii/horse.ts` draws the scene and plays it (its change over time, or a turn); `npx asciikit ascii/out/horse.json` plays a clip, and a folder plays every clip in it. `--light` for a terminal with a light background, `--seconds 5` to stop (otherwise Ctrl-C), `--cols` and `--frames` for a scene. Node 22.18 or later, or Bun (`bunx asciikit`). Without npm, run the same player from the skill: `node <skill>/bin/asciikit.mjs ascii/horse.ts`. Tell the user the command rather than running it from a tool call: off a terminal it prints only the first frame.
+`node <skill>/bin/asciikit.mjs ascii/horse.ts` draws the scene and plays it (its change over time, or a turn); give it `ascii/out/horse.json` to play a clip, or a folder to play every clip in it. `--light` for a terminal with a light background, `--seconds 5` to stop (otherwise Ctrl-C), `--cols` and `--frames` for a scene. Node 22.18 or later, or Bun. Once the user has the `asciikit` package from npm, `npx asciikit ascii/horse.ts` is the same player; never tell them to run `npx asciikit` before checking `npm view asciikit` names this project (repository GA-MO/asciikit). Give the user the command rather than running it from a tool call: off a terminal it prints only the first frame.
 
 A still takes 0.04 to 1.8 s at 64 columns, longest for text; the examples at 90 to 150 columns take 2 to 12 s, and 24 motion frames take 0.5 to 5.5 s more (measured on an Apple M4, Node and Bun, with other work on the machine; the README has the table). A scene with many parts on a busy machine takes longer: an 11-part elephant took 7 s with the load average at 45. Wait for it. Motion uses a mesh made from the scene, so it has no cast shadows and leaves `ground()` out; stills have both.
 
@@ -319,7 +319,7 @@ Render all of them: `node <skill>/scripts/render.ts <skill>/examples --out <some
 | `dagger.ts` | a product hero in a wide frame: a double-edged blade from `intersect`, a crossguard, a ribbed grip and a pommel, all `gloss()`, with the highlight running down the ridge |
 | `stag.ts` | the `quadruped("deer")` figure with a front leg lifted by `joints`, its own `gloss()` antlers of `hull` tines put on the head with `on()`, growing and shrinking over time, `rim` from the tone |
 | `horse.ts` | `quadruped("horse", { pose: "gallop", phase })` circling on the spot, a mane and tail of capsules run between `at()` points, toned darker |
-| `hand.ts` | the `hand()` rig closing from open to a fist and opening again with `to` and `t`, the forearm running out of a tall frame |
+| `hand.ts` | the `mesh("hand")` model closing from open to a fist and opening again with `to` and `t`, in a tall frame |
 | `launch.ts` | an `ogive` nose, four swept fins, a plume of `emit`ting cones with shock diamonds, and a contrail in `bleed` running out of the frame |
 | `fox.ts` | an animal facing three-quarter: ears, a long muzzle, a pale chest and a bushy tail, each its own `tone`, `light: "upper-left"` |
 | `morph.ts` | `scene` is a function of time: `blend()` melts a ball into a ring into a rounded cube and back, so `--motion` plays the change instead of a turn |

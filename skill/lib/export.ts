@@ -1,5 +1,5 @@
 import { BITMAPS, GLYPH_H, GLYPH_W } from "./bitmap.ts";
-import { BLANK, CLIP_LEVELS, ansiGrey, type Clip, type ClipFrame, type ClipLayer } from "./clip.ts";
+import { BLANK, CLIP_LEVELS, CLIP_LIMITS, ansiGrey, type Clip, type ClipFrame, type ClipLayer } from "./clip.ts";
 import type { Picture } from "./draw.ts";
 import type { Blocks, Half } from "./photo.ts";
 import { encodePng } from "./png.ts";
@@ -225,6 +225,8 @@ export function toClip(frames: Picture[], bg: Bg, title: string, fps = 12): Clip
   if (!first) throw new Error("a clip needs at least one frame");
   const look = lookOf(first), { cols, rows } = sizeOf(first), l = LOOKS[look];
   if (frames.some((f) => lookOf(f) !== look || sizeOf(f).cols !== cols || sizeOf(f).rows !== rows)) throw new Error("every frame of a clip must have the same look and size");
+  if (rows > CLIP_LIMITS.rows) throw new Error(`a clip holds at most ${CLIP_LIMITS.rows} lines and this picture has ${rows}; lower --cols or widen the scene's aspect`);
+  if (frames.length > CLIP_LIMITS.frames) throw new Error(`a clip holds at most ${CLIP_LIMITS.frames} frames, got ${frames.length}; lower --frames`);
   const modes: Partial<Record<Mode, ClipLayer>> = {};
   for (const m of modesOf(bg))
     modes[m] = { field: FIELD[m], ink: Array.from({ length: CLIP_LEVELS }, (_, i) => (look === "blocks" ? photoHex(m, i) : inkHex(m, i))), frames: frames.map((f) => clipFrame(f, m)) };

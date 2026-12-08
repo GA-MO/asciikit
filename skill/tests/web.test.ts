@@ -17,6 +17,7 @@ const PLAYER = readFileSync(join(import.meta.dir, "..", "web", "ascii-art.js"), 
 const scene = solid({ parts: [torus(1, 0.35).rotate(60, 0, 0), sphere(0.4)], cols: 24 });
 const motion = JSON.stringify(toClip(spin(scene, 4, 24), "auto", "a ring"));
 const darkOnly = JSON.stringify(toClip(spin(scene, 4, 24), "dark", "a ring"));
+const wide = JSON.stringify(toClip(spin(scene, 4, 96), "dark", "a wide ring"));
 
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <ascii-art id="play" src="motion.json" style="width:300px"></ascii-art>
@@ -25,13 +26,27 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <ascii-art id="foreign" src="foreign.json"></ascii-art>
 <ascii-art id="missing" src="missing.json"></ascii-art>
 <ascii-art id="nosrc"></ascii-art>
+<ascii-art id="swap" src="dark.json" style="width:300px"></ascii-art>
+<ascii-art id="gone" src="motion.json" style="width:300px"></ascii-art>
 <div style="height:6000px"></div>
 <ascii-art id="below" src="motion.json" style="width:300px"></ascii-art>
 <script>const ticks = {}; new MutationObserver((ms) => { for (const m of ms) (ticks[m.target.id] ??= new Set()).add(m.target.getAttribute("data-frame")) }).observe(document.body, { subtree: true, attributeFilter: ["data-frame"] })</script>
 <script type="module" src="ascii-art.js"></script>
+<script type="module">
+const gone = document.getElementById("gone"), seen = new Set();
+new MutationObserver(() => seen.add(gone.getAttribute("data-frame"))).observe(gone, { attributeFilter: ["data-frame"] });
+gone.remove();
+const swap = document.getElementById("swap");
+swap.addEventListener("load", () => swap.setAttribute("src", "wide.json"), { once: true });
+setTimeout(() => {
+  const pre = swap.shadowRoot?.querySelector("pre");
+  document.body.setAttribute("data-swap", JSON.stringify({ host: swap.getBoundingClientRect().width, pre: pre?.scrollWidth ?? -1 }));
+  document.body.setAttribute("data-gone", JSON.stringify({ state: gone.getAttribute("data-state"), frames: seen.size }));
+}, 2500);
+</script>
 <script>setTimeout(() => { for (const el of document.querySelectorAll("ascii-art")) { el.setAttribute("data-ticks", String(ticks[el.id]?.size ?? 0)); el.setAttribute("data-message", el.shadowRoot?.querySelector("p")?.textContent?.slice(0, 200) ?? "") } }, 2500)</script>`;
 
-const FILES: Record<string, string> = { "/": PAGE, "/ascii-art.js": PLAYER, "/motion.json": motion, "/dark.json": darkOnly, "/broken.json": '{"asciikit": 1, "cols": ', "/foreign.json": JSON.stringify({ name: "not a clip" }) };
+const FILES: Record<string, string> = { "/": PAGE, "/ascii-art.js": PLAYER, "/motion.json": motion, "/dark.json": darkOnly, "/wide.json": wide, "/broken.json": '{"asciikit": 1, "cols": ', "/foreign.json": JSON.stringify({ name: "not a clip" }) };
 let server: ReturnType<typeof Bun.serve>;
 
 beforeAll(() => {
@@ -45,6 +60,8 @@ afterAll(() => server.stop(true));
 
 type Seen = Record<string, Record<string, string>>;
 
+const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
 async function visit(flags: string[]): Promise<Seen> {
   const profile = mkdtempSync(join(tmpdir(), "asciikit-web-"));
   const proc = Bun.spawn([findBrowser(), "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, ...flags, "--window-size=800,600", "--virtual-time-budget=4000", "--dump-dom", `http://127.0.0.1:${server.port}/`], { stdout: "pipe", stderr: "ignore" });
@@ -52,6 +69,8 @@ async function visit(flags: string[]): Promise<Seen> {
   await proc.exited;
   rmSync(profile, { recursive: true, force: true });
   const out: Seen = {};
+  const body = /<body ([^>]*)>/.exec(dom)?.[1] ?? "";
+  out["body"] = Object.fromEntries([...body.matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1] ?? "", unescape(a[2] ?? "")]));
   for (const m of dom.matchAll(/<ascii-art ([^>]*)>/g)) {
     const attrs: Record<string, string> = {};
     for (const a of (m[1] ?? "").matchAll(/([\w-]+)="([^"]*)"/g)) attrs[a[1]!] = a[2]!;
@@ -74,6 +93,14 @@ describe("<ascii-art> in a real headless Chrome", () => {
     expect(seen["foreign"]?.["data-message"]).toContain("not an asciikit clip");
     expect(seen["missing"]?.["data-message"]).toContain("404");
     expect(seen["nosrc"]?.["data-message"]).toContain("add a src attribute");
+  }, 60_000);
+  test("a new src is drawn at its own size, and an element removed while loading never starts playing", async () => {
+    const body = (await visit(["--force-dark-mode"]))["body"] ?? {};
+    const swap: unknown = JSON.parse(body["data-swap"] ?? "null"), gone: unknown = JSON.parse(body["data-gone"] ?? "null");
+    expect(swap).toMatchObject({ host: 300 });
+    expect(typeof swap === "object" && swap !== null && "pre" in swap && typeof swap.pre === "number" && swap.pre > 0 && swap.pre <= 300).toBe(true);
+    expect(typeof gone === "object" && gone !== null && "frames" in gone && typeof gone.frames === "number" && gone.frames <= 1).toBe(true);
+    expect(gone).not.toMatchObject({ state: "playing" });
   }, 60_000);
   test("follows a light viewer, and falls back to the only theme a clip has", async () => {
     const seen = await visit(["--blink-settings=preferredColorScheme=1"]);

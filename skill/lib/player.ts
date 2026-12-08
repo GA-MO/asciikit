@@ -95,21 +95,19 @@ async function sceneClip(file: string, o: Options): Promise<Clip> {
   if (typeof make !== "function") throw new PlayError(`the kit at ${kit} is older than this player: update the skill, or render a clip with its render.ts --formats json and play that`);
   const width = terminalWidth();
   process.stderr.write(`drawing ${basename(file)}: ${o.frames} frames...\n`);
-  let raw: unknown;
   try {
-    raw = await Reflect.apply(make, undefined, [file, { cols: o.cols, fit: width, bg: o.mode, frames: o.frames, motion: true }]);
+    return parseClip(await Reflect.apply(make, undefined, [file, { cols: o.cols, fit: width, bg: o.mode, frames: o.frames, motion: true }]), basename(file));
   } catch (e) {
     throw new PlayError(`${basename(file)}: ${e instanceof Error ? e.message : String(e)}`);
   }
-  return parseClip(raw, basename(file));
 }
 
-function ansiFrames(clip: Clip, mode: ClipMode, width: number | null): string[] {
+function ansiFrames(clip: Clip, mode: ClipMode, width: number | null, height: number): string[] {
   const { layer } = pickMode(clip, mode);
   const code = (level: number) => ansiGrey(layer.ink[level] ?? "#808080");
   return layer.frames.map((frame) => {
     const lines: string[] = [];
-    for (let r = 0; r < clip.rows; r++) {
+    for (let r = 0; r < Math.min(clip.rows, height); r++) {
       let line = "", used = 0;
       const runs = rowRuns(clip, frame, r);
       while (runs.length && runs.at(-1)!.fg < 0 && runs.at(-1)!.bg < 0) runs.pop();
@@ -122,22 +120,24 @@ function ansiFrames(clip: Clip, mode: ClipMode, width: number | null): string[] 
         else if (run.fg >= 0) line += `\x1b[49;38;5;${code(run.fg)}m${text}`;
         else line += `\x1b[0m${text}`;
       }
-      lines.push(`${line}\x1b[0m`);
+      lines.push(`${line}\x1b[0m\x1b[K`);
     }
     return lines.join("\n");
   });
 }
 
 const terminalWidth = (): number | null => (process.stdout.isTTY === true && process.stdout.columns > 0 ? process.stdout.columns : null);
+const terminalHeight = (): number | null => (process.stdout.isTTY === true && process.stdout.rows > 1 ? process.stdout.rows - 1 : null);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function play(clip: Clip, o: Options, name: string) {
   const { mode } = pickMode(clip, o.mode);
   if (mode !== o.mode) process.stderr.write(`note: ${name} has no ${o.mode} version, so it plays ${mode}; export with --bg auto for both\n`);
-  const tty = process.stdout.isTTY === true, width = terminalWidth();
+  const tty = process.stdout.isTTY === true, width = terminalWidth(), height = terminalHeight();
   if (width !== null && clip.cols > width) process.stderr.write(`note: ${name} is ${clip.cols} columns wide and the terminal ${width}; the right side is cut. Widen the terminal${o.target.endsWith(".json") ? "" : " or pass --cols"}\n`);
-  const frames = ansiFrames(clip, mode, width);
+  if (height !== null && clip.rows > height) process.stderr.write(`note: ${name} is ${clip.rows} lines tall and the terminal shows ${height}; the bottom is cut. Make the terminal taller${o.target.endsWith(".json") ? "" : " or pass a smaller --cols"}\n`);
+  const frames = ansiFrames(clip, mode, width, height ?? clip.rows);
   if (!tty || frames.length === 1) {
     process.stdout.write(`${frames[0] ?? ""}\n`);
     if (frames.length > 1 && !tty) process.stderr.write(`note: not a terminal, so only the first of ${frames.length} frames is printed\n`);
@@ -153,7 +153,7 @@ async function play(clip: Clip, o: Options, name: string) {
   const end = o.seconds === null ? Infinity : performance.now() + o.seconds * 1000;
   try {
     for (let i = 0; performance.now() < end; i++) {
-      process.stdout.write(`\x1b[H${frames[i % frames.length]}`);
+      process.stdout.write(`\x1b[H${frames[i % frames.length]}\x1b[J`);
       await sleep(1000 / clip.fps);
     }
   } finally {
@@ -199,7 +199,7 @@ export async function run(argv: string[]): Promise<void> {
     if (e instanceof UsageError) {
       console.error(e.message ? `${e.message}\n\n${USAGE}` : USAGE);
       process.exitCode = 2;
-    } else if (e instanceof PlayError) {
+    } else if (e instanceof PlayError || e instanceof ClipError) {
       console.error(e.message);
       process.exitCode = 1;
     } else throw e;

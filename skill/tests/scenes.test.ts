@@ -47,8 +47,8 @@ describe("examples are few, pass their own check and cover the kit", () => {
     if (n.kind === "blend") [n.a, n.b].forEach(walk);
   };
   for (const { scene } of examples) if (scene.kind === "solid") scene.parts.forEach((p) => walk(p.node));
-  const ALL = ["sphere", "ellipsoid", "box", "cylinder", "cone", "capsule", "torus", "wedge", "ogive", "extrude", "hull", "text", "union", "smooth", "subtract", "intersect", "blend", "move", "rotate", "scale", "tone", "glow", "emit", "mirror", "ground", "glass", "gloss"];
-  test("every solid, combiner and transform appears in some example (pyramid only in tests/scenes/gem.ts)", () => expect(ALL.filter((k) => !kinds.has(k))).toEqual([]));
+  const ALL = ["sphere", "ellipsoid", "box", "cylinder", "cone", "capsule", "torus", "wedge", "ogive", "extrude", "hull", "text", "mesh", "union", "smooth", "subtract", "intersect", "blend", "move", "rotate", "scale", "tone", "glow", "emit", "mirror", "ground", "glass", "gloss"];
+  test("every solid, mesh, combiner and transform appears in some example (pyramid only in tests/scenes/gem.ts)", () => expect(ALL.filter((k) => !kinds.has(k))).toEqual([]));
   test("edges, a scene tone, cols and a non-default aspect appear", () => {
     expect(examples.some((e) => e.scene.kind === "solid" && e.scene.edges)).toBe(true);
     expect(examples.some((e) => Object.keys(e.scene.tone).length > 0)).toBe(true);

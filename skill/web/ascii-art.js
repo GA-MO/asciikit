@@ -2,8 +2,9 @@
 var CLIP_MODES = ["dark", "light"];
 var CLIP_LEVELS = 16;
 var CLIP_FPS = { min: 1, max: 60 };
-var MAX_CELLS = 320 * 400;
-var MAX_FRAMES = 240;
+var CLIP_LIMITS = { cols: 320, rows: 640, frames: 240 };
+var MAX_CELLS = CLIP_LIMITS.cols * CLIP_LIMITS.rows;
+var MAX_FRAMES = CLIP_LIMITS.frames;
 var BLANK = ".";
 var LEVEL = /^[0-9a-f.]*$/;
 var HEX = /^#[0-9a-f]{6}$/i;
@@ -27,7 +28,7 @@ function parseClip(x, where = "clip") {
       return bad(`"${k}" must be a whole number from ${min} to ${max}, got ${show(v)}`);
     return v;
   };
-  const cols = whole("cols", 1, 320), rows = whole("rows", 1, 400);
+  const cols = whole("cols", 1, CLIP_LIMITS.cols), rows = whole("rows", 1, CLIP_LIMITS.rows);
   if (cols * rows > MAX_CELLS)
     bad(`${cols} × ${rows} cells is more than ${MAX_CELLS}`);
   const fps = x["fps"];
@@ -144,24 +145,30 @@ class AsciiArt extends HTMLElement {
   #clip = null;
   #frame = 0;
   #timer = 0;
-  #visible = false;
+  #visible = null;
   #load = 0;
+  #src = null;
+  #started = false;
   #cache = new Map;
   #seen = new IntersectionObserver((entries) => {
-    this.#visible = entries.some((e) => e.isIntersecting);
+    this.#visible = entries.at(-1)?.isIntersecting ?? this.#visible;
     this.#sync();
   });
   #still = matchMedia("(prefers-reduced-motion: reduce)");
   #dark = matchMedia("(prefers-color-scheme: dark)");
   #onMedia = () => this.#sync();
   connectedCallback() {
+    this.#visible = null;
     this.#seen.observe(this);
     this.#still.addEventListener("change", this.#onMedia);
     this.#dark.addEventListener("change", this.#onMedia);
-    if (!this.#clip)
+    if (!this.#started || this.getAttribute("src") !== this.#src)
       this.#fetch();
+    else
+      this.#sync();
   }
   disconnectedCallback() {
+    this.#visible = false;
     this.#seen.disconnect();
     this.#still.removeEventListener("change", this.#onMedia);
     this.#dark.removeEventListener("change", this.#onMedia);
@@ -182,15 +189,20 @@ class AsciiArt extends HTMLElement {
   }
   async#fetch() {
     const src = this.getAttribute("src"), load = ++this.#load;
+    this.#started = true;
+    this.#src = src;
     this.#stop();
     this.#clip = null;
     this.#cache.clear();
+    this.#root.innerHTML = "";
     this.#set("loading");
     if (!src)
       return this.#fail('ascii-art: add a src attribute that points to a clip, for example <ascii-art src="horse.json">');
     let raw;
     try {
       const res = await fetch(src);
+      if (load !== this.#load)
+        return;
       if (!res.ok)
         return this.#fail(`ascii-art: ${src} answered ${res.status} ${res.statusText}. Check the path; it is relative to the page`);
       const body = await res.text();
@@ -250,7 +262,7 @@ class AsciiArt extends HTMLElement {
   }
   #sync() {
     const clip = this.#clip;
-    if (!clip)
+    if (!clip || !this.isConnected)
       return;
     const frames = pickMode(clip, this.mode).layer.frames.length;
     if (this.#still.matches || frames < 2) {
@@ -260,7 +272,7 @@ class AsciiArt extends HTMLElement {
       this.#set("still");
       return;
     }
-    if (!this.#visible) {
+    if (!(this.#visible ?? this.#onScreen())) {
       this.#stop();
       this.#paint();
       this.#set("paused");
@@ -274,6 +286,10 @@ class AsciiArt extends HTMLElement {
       this.#frame = (this.#frame + 1) % frames;
       this.#paint();
     }, 1000 / clip.fps);
+  }
+  #onScreen() {
+    const r = this.getBoundingClientRect();
+    return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
   }
   #stop() {
     if (this.#timer)

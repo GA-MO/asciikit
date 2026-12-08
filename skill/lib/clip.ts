@@ -2,8 +2,9 @@ export const CLIP_MODES = ["dark", "light"] as const;
 export type ClipMode = (typeof CLIP_MODES)[number];
 export const CLIP_LEVELS = 16;
 export const CLIP_FPS = { min: 1, max: 60 };
-const MAX_CELLS = 320 * 400;
-const MAX_FRAMES = 240;
+export const CLIP_LIMITS = { cols: 320, rows: 640, frames: 240 };
+const MAX_CELLS = CLIP_LIMITS.cols * CLIP_LIMITS.rows;
+const MAX_FRAMES = CLIP_LIMITS.frames;
 
 export type ClipFrame = { text: string; fg: string; bg: string | null };
 export type ClipLayer = { field: string; ink: string[]; frames: ClipFrame[] };
@@ -40,7 +41,7 @@ export function parseClip(x: unknown, where = "clip"): Clip {
     if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) return bad(`"${k}" must be a whole number from ${min} to ${max}, got ${show(v)}`);
     return v;
   };
-  const cols = whole("cols", 1, 320), rows = whole("rows", 1, 400);
+  const cols = whole("cols", 1, CLIP_LIMITS.cols), rows = whole("rows", 1, CLIP_LIMITS.rows);
   if (cols * rows > MAX_CELLS) bad(`${cols} × ${rows} cells is more than ${MAX_CELLS}`);
   const fps = x["fps"];
   if (typeof fps !== "number" || !Number.isFinite(fps) || fps < CLIP_FPS.min || fps > CLIP_FPS.max) bad(`"fps" must be a number from ${CLIP_FPS.min} to ${CLIP_FPS.max}, got ${show(fps)}`);

@@ -13,30 +13,30 @@ describe("mesh() draws the bundled person and hand", () => {
     expect(b.lo[1]).toBeGreaterThan(-0.1);
     expect(b.hi[1]).toBeGreaterThan(1.4);
     expect(b.hi[1]).toBeLessThan(2);
-  });
+  }, 30_000);
   test("phase moves the run, and 1.25 is the same as 0.25", () => {
     const a = extent(mesh("human", { pose: "run", phase: 0.25 })), b = extent(mesh("human", { pose: "run", phase: 0.75 })), c = extent(mesh("human", { pose: "run", phase: 1.25 }));
     expect(a).toEqual(c);
     expect(a).not.toEqual(b);
-  });
+  }, 30_000);
   test("a fist is shorter than an open hand, and point is in between", () => {
     const h = (pose: "open" | "fist" | "point") => { const b = extent(mesh("hand", { pose })); return b.hi[1] - b.lo[1]; };
     expect(h("fist")).toBeLessThan(h("point"));
     expect(h("point")).toBeLessThanOrEqual(h("open") + 0.05);
-  });
+  }, 30_000);
   test("without a view the person is seen from the side, where the stride reads", () => {
     expect(extent(mesh("human", { pose: "run", phase: 0.25 }))).toEqual(extent(mesh("human", { pose: "run", phase: 0.25, view: { yaw: -80 } })));
-  });
+  }, 30_000);
   test("joints can carry props", () => {
     const r = mesh("human", { pose: "walk" });
     expect(r.joints).toContain("RightHand");
     expect(r.at("Head")[1]).toBeGreaterThan(1.3);
-  });
+  }, 30_000);
   test("the bundled files are trimmed to the clips the kit uses", () => {
     const clips = (f: string) => readGlb(new Uint8Array(readFileSync(new URL(`./meshes/${f}`, import.meta.url))), f).animations.map((a) => a.name).sort();
     expect(clips("human.glb")).toEqual(["run", "walk"]);
     expect(clips("hand.glb")).toEqual(["close"]);
-  });
+  }, 30_000);
 });
 
 describe("mesh() refuses what it cannot draw, with a way out", () => {

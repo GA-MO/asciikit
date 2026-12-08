@@ -130,7 +130,7 @@ writes `horse.json` (every frame, for a dark and a light page) and copies the pl
 <ascii-art src="horse.json"></ascii-art>
 ```
 
-The player is one file with no dependencies: 11,346 bytes, 4,100 gzip (`wc -c` and `gzip -9 -c | wc -c`, 2026-12-08). The element fills its box, plays only while it is on screen, shows the first frame to a viewer who asks for reduced motion, and follows their light or dark setting (`theme="dark"` or `"light"` fixes one). A missing or broken clip shows why in the box and in the console. The horse clip, 110 columns by 24 frames for both backgrounds, is 694,853 bytes and 46,494 gzip; one background or fewer `--frames` makes it smaller. `bun test skill/tests/web.test.ts` checks all of that in headless Chrome.
+The player is one file with no dependencies: 11,959 bytes, 4,261 gzip (`wc -c` and `gzip -9 -c | wc -c`, 2026-12-08). The element fills its box, plays only while it is on screen, shows the first frame to a viewer who asks for reduced motion, and follows their light or dark setting (`theme="dark"` or `"light"` fixes one). A missing or broken clip shows why in the box and in the console. The horse clip, 110 columns by 24 frames for both backgrounds, is 694,853 bytes and 46,494 gzip; one background or fewer `--frames` makes it smaller. `bun test skill/tests/web.test.ts` checks all of that in headless Chrome.
 
 ### In a terminal
 
@@ -174,7 +174,7 @@ Fourteen scenes. Each `prompt` reads like an art direction: subject, view, light
 | `whale.ts` | A whale, side view |
 | `stag.ts` | A porcelain stag from the deer figure, one foreleg raised, steel antlers growing and shrinking |
 | `horse.ts` | A bronze stallion galloping in a circle, mane and tail streaming |
-| `hand.ts` | A hand closing into a fist and opening again, one finger after another |
+| `hand.ts` | A hand from the bundled hand model closing into a fist and opening again |
 | `launch.ts` | A launch vehicle climbing across a wide frame, a plume with shock diamonds and a contrail |
 | `fox.ts` | A fox sitting, three-quarter view |
 | `dagger.ts` | An ornate dagger, wide frame, a highlight down the blade |

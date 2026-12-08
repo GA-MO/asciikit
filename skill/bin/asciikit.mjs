@@ -8,8 +8,9 @@ import { pathToFileURL } from "node:url";
 var CLIP_MODES = ["dark", "light"];
 var CLIP_LEVELS = 16;
 var CLIP_FPS = { min: 1, max: 60 };
-var MAX_CELLS = 320 * 400;
-var MAX_FRAMES = 240;
+var CLIP_LIMITS = { cols: 320, rows: 640, frames: 240 };
+var MAX_CELLS = CLIP_LIMITS.cols * CLIP_LIMITS.rows;
+var MAX_FRAMES = CLIP_LIMITS.frames;
 var BLANK = ".";
 var LEVEL = /^[0-9a-f.]*$/;
 var HEX = /^#[0-9a-f]{6}$/i;
@@ -33,7 +34,7 @@ function parseClip(x, where = "clip") {
       return bad(`"${k}" must be a whole number from ${min} to ${max}, got ${show(v)}`);
     return v;
   };
-  const cols = whole("cols", 1, 320), rows = whole("rows", 1, 400);
+  const cols = whole("cols", 1, CLIP_LIMITS.cols), rows = whole("rows", 1, CLIP_LIMITS.rows);
   if (cols * rows > MAX_CELLS)
     bad(`${cols} × ${rows} cells is more than ${MAX_CELLS}`);
   const fps = x["fps"];
@@ -233,20 +234,18 @@ async function sceneClip(file, o) {
   const width = terminalWidth();
   process.stderr.write(`drawing ${basename(file)}: ${o.frames} frames...
 `);
-  let raw;
   try {
-    raw = await Reflect.apply(make, undefined, [file, { cols: o.cols, fit: width, bg: o.mode, frames: o.frames, motion: true }]);
+    return parseClip(await Reflect.apply(make, undefined, [file, { cols: o.cols, fit: width, bg: o.mode, frames: o.frames, motion: true }]), basename(file));
   } catch (e) {
     throw new PlayError(`${basename(file)}: ${e instanceof Error ? e.message : String(e)}`);
   }
-  return parseClip(raw, basename(file));
 }
-function ansiFrames(clip, mode, width) {
+function ansiFrames(clip, mode, width, height) {
   const { layer } = pickMode(clip, mode);
   const code = (level) => ansiGrey(layer.ink[level] ?? "#808080");
   return layer.frames.map((frame) => {
     const lines = [];
-    for (let r = 0;r < clip.rows; r++) {
+    for (let r = 0;r < Math.min(clip.rows, height); r++) {
       let line = "", used = 0;
       const runs = rowRuns(clip, frame, r);
       while (runs.length && runs.at(-1).fg < 0 && runs.at(-1).bg < 0)
@@ -264,24 +263,28 @@ function ansiFrames(clip, mode, width) {
         else
           line += `\x1B[0m${text}`;
       }
-      lines.push(`${line}\x1B[0m`);
+      lines.push(`${line}\x1B[0m\x1B[K`);
     }
     return lines.join(`
 `);
   });
 }
 var terminalWidth = () => process.stdout.isTTY === true && process.stdout.columns > 0 ? process.stdout.columns : null;
+var terminalHeight = () => process.stdout.isTTY === true && process.stdout.rows > 1 ? process.stdout.rows - 1 : null;
 var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function play(clip, o, name) {
   const { mode } = pickMode(clip, o.mode);
   if (mode !== o.mode)
     process.stderr.write(`note: ${name} has no ${o.mode} version, so it plays ${mode}; export with --bg auto for both
 `);
-  const tty = process.stdout.isTTY === true, width = terminalWidth();
+  const tty = process.stdout.isTTY === true, width = terminalWidth(), height = terminalHeight();
   if (width !== null && clip.cols > width)
     process.stderr.write(`note: ${name} is ${clip.cols} columns wide and the terminal ${width}; the right side is cut. Widen the terminal${o.target.endsWith(".json") ? "" : " or pass --cols"}
 `);
-  const frames = ansiFrames(clip, mode, width);
+  if (height !== null && clip.rows > height)
+    process.stderr.write(`note: ${name} is ${clip.rows} lines tall and the terminal shows ${height}; the bottom is cut. Make the terminal taller${o.target.endsWith(".json") ? "" : " or pass a smaller --cols"}
+`);
+  const frames = ansiFrames(clip, mode, width, height ?? clip.rows);
   if (!tty || frames.length === 1) {
     process.stdout.write(`${frames[0] ?? ""}
 `);
@@ -302,7 +305,7 @@ async function play(clip, o, name) {
   const end = o.seconds === null ? Infinity : performance.now() + o.seconds * 1000;
   try {
     for (let i = 0;performance.now() < end; i++) {
-      process.stdout.write(`\x1B[H${frames[i % frames.length]}`);
+      process.stdout.write(`\x1B[H${frames[i % frames.length]}\x1B[J`);
       await sleep(1000 / clip.fps);
     }
   } finally {
@@ -352,7 +355,7 @@ async function run(argv) {
 
 ${USAGE}` : USAGE);
       process.exitCode = 2;
-    } else if (e instanceof PlayError) {
+    } else if (e instanceof PlayError || e instanceof ClipError) {
       console.error(e.message);
       process.exitCode = 1;
     } else
