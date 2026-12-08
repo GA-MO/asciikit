@@ -237,6 +237,8 @@ async function sceneClip(file, o) {
   try {
     return parseClip(await Reflect.apply(make, undefined, [file, { cols: o.cols, fit: width, bg: o.mode, frames: o.frames, motion: true }]), basename(file));
   } catch (e) {
+    if (e instanceof ClipError)
+      throw new PlayError(e.message.replace(/ Export a clip with: .*$/, " Update the skill so its kit and this player match"));
     throw new PlayError(`${basename(file)}: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
@@ -246,7 +248,7 @@ function ansiFrames(clip, mode, width, height) {
   return layer.frames.map((frame) => {
     const lines = [];
     for (let r = 0;r < Math.min(clip.rows, height); r++) {
-      let line = "", used = 0;
+      let line = "\x1B[2K", used = 0;
       const runs = rowRuns(clip, frame, r);
       while (runs.length && runs.at(-1).fg < 0 && runs.at(-1).bg < 0)
         runs.pop();
@@ -263,7 +265,7 @@ function ansiFrames(clip, mode, width, height) {
         else
           line += `\x1B[0m${text}`;
       }
-      lines.push(`${line}\x1B[0m\x1B[K`);
+      lines.push(`${line}\x1B[0m`);
     }
     return lines.join(`
 `);
@@ -271,18 +273,20 @@ function ansiFrames(clip, mode, width, height) {
 }
 var terminalWidth = () => process.stdout.isTTY === true && process.stdout.columns > 0 ? process.stdout.columns : null;
 var terminalHeight = () => process.stdout.isTTY === true && process.stdout.rows > 1 ? process.stdout.rows - 1 : null;
+var isScene = (file) => [".ts", ".mts"].includes(extname(file).toLowerCase());
 var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function play(clip, o, name) {
   const { mode } = pickMode(clip, o.mode);
   if (mode !== o.mode)
     process.stderr.write(`note: ${name} has no ${o.mode} version, so it plays ${mode}; export with --bg auto for both
 `);
-  const tty = process.stdout.isTTY === true, width = terminalWidth(), height = terminalHeight();
+  const tty = process.stdout.isTTY === true, width = terminalWidth(), scene = isScene(o.target);
+  const redraws = tty && (pickMode(clip, mode).layer.frames.length > 1 || o.seconds !== null), height = redraws ? terminalHeight() : null;
   if (width !== null && clip.cols > width)
-    process.stderr.write(`note: ${name} is ${clip.cols} columns wide and the terminal ${width}; the right side is cut. Widen the terminal${o.target.endsWith(".json") ? "" : " or pass --cols"}
+    process.stderr.write(`note: ${name} is ${clip.cols} columns wide and the terminal ${width}; the right side is cut. Widen the terminal${scene ? " or pass --cols" : ""}
 `);
   if (height !== null && clip.rows > height)
-    process.stderr.write(`note: ${name} is ${clip.rows} lines tall and the terminal shows ${height}; the bottom is cut. Make the terminal taller${o.target.endsWith(".json") ? "" : " or pass a smaller --cols"}
+    process.stderr.write(`note: ${name} is ${clip.rows} lines tall and the terminal shows ${height}; the bottom is cut. Make the terminal taller${scene ? " or pass a smaller --cols" : ""}
 `);
   const frames = ansiFrames(clip, mode, width, height ?? clip.rows);
   if (!tty || frames.length === 1) {
@@ -340,7 +344,7 @@ async function main(argv) {
   const ext = extname(o.target).toLowerCase();
   if (ext === ".json")
     await play(readClip(o.target), o, basename(o.target));
-  else if (ext === ".ts" || ext === ".mts")
+  else if (isScene(o.target))
     await play(await sceneClip(o.target, o), o, basename(o.target));
   else
     throw new UsageError(`${basename(o.target)}: play a scene (.ts or .mts), a clip (.json) or a folder of clips`);

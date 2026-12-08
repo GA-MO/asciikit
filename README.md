@@ -7,7 +7,7 @@
 <h1 align="center">asciikit</h1>
 
 <p align="center"><b>Describe a thing. Get shaded ASCII art you can paste anywhere.</b><br>
-A skill for any coding agent. It turns one sentence into a 3D scene, lights it, and draws it with <code> .:-=+*#%@</code> in graded grey. Text, ANSI, HTML, SVG or PNG, or a moving clip for a web page (<code>&lt;ascii-art&gt;</code>) or a terminal (<code>npx asciikit</code>). No dependencies.<br>
+A skill for any coding agent. It turns one sentence into a 3D scene, lights it, and draws it with <code> .:-=+*#%@</code> in graded grey. Text, ANSI, HTML, SVG or PNG, or a moving clip for a web page (<code>&lt;ascii-art&gt;</code>) or a terminal player. No dependencies.<br>
 <a href="#gallery">Gallery</a> · <a href="#install">Install</a> · <a href="#use">Use</a> · <a href="#the-kit">The kit</a> · <a href="#numbers">Numbers</a></p>
 
 It is not an image generator and not a hosted service. You describe the subject, the view, the light and the mood. The `asciikit` skill writes a short scene from simple solids, and the kit frames it, lights it with a point light and draws every cell. The same scene draws again, exactly, on Windows, macOS and Linux. The pictures above are three scenes from this repo, drawn by the kit into `docs/img/`.
@@ -135,12 +135,12 @@ The player is one file with no dependencies: 11,959 bytes, 4,261 gzip (`wc -c` a
 ### In a terminal
 
 ```sh
-npx asciikit skill/examples/horse.ts            # draw the scene, then play it
-npx asciikit site-assets/horse.json --light --seconds 5
-npx asciikit site-assets                        # every clip in a folder
+node skill/bin/asciikit.mjs skill/examples/horse.ts       # draw the scene, then play it
+node skill/bin/asciikit.mjs site-assets/horse.json --light --seconds 5
+node skill/bin/asciikit.mjs site-assets                   # every clip in a folder
 ```
 
-`--light` is for a terminal with a light background, `--seconds` stops it (otherwise Ctrl-C), `--cols` and `--frames` size a scene. It runs on Node 22.18 or later and on Bun (`bunx asciikit`); a clip also played on Node 22.15, which cannot run a `.ts` scene and says so. The package is `skill/`, whose `package.json` names the `asciikit` command; until it is on npm, run `npx --yes ./skill` or `node skill/bin/asciikit.mjs` from a clone.
+`--light` is for a terminal with a light background, `--seconds` stops it (otherwise Ctrl-C), `--cols` and `--frames` size a scene. It runs on Node 22.18 or later and on Bun (`bun skill/bin/asciikit.mjs`); a clip also played on Node 22.15, which cannot run a `.ts` scene and says so. `skill/` is also an npm package whose `package.json` names the `asciikit` command, so `npx --yes ./skill <scene>` works from a clone. It is not on the npm registry yet: `npx asciikit` will work once it is published there, and until then that name belongs to nobody, so do not run it.
 
 ## The kit
 

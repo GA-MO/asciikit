@@ -29,7 +29,7 @@ const SWITCHES = ["motion", "play"] as const;
 export const OPTION_HELP = `  --out <dir>      where files go (default: an out/ folder next to each scene file)
   --bg <mode>      ${BGS.join(", ")} (auto: HTML and SVG follow the viewer's light or dark setting), default dark
   --cols <n>       whole number from ${COLS.min} to ${COLS.max}; default the scene's own cols, else ${COLS.initial}
-  --formats <list> any of ${FORMATS.join(",")}, default ${DEFAULT_FORMATS.join(",")}; json is a clip for <ascii-art> and npx asciikit, written with ascii-art.js
+  --formats <list> any of ${FORMATS.join(",")}, default ${DEFAULT_FORMATS.join(",")}; json is a clip for <ascii-art> and bin/asciikit.mjs, written with ascii-art.js
   --motion         also write <name>-motion.html: the subject turning once, played as text
   --frames <n>     frames per turn for --motion and --play, ${FRAMES.min} to ${FRAMES.max}, default ${FRAMES.initial}
   --play           play the turn in this terminal (ANSI), twice

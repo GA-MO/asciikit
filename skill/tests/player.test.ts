@@ -80,7 +80,7 @@ describe("asciikit plays clips and scenes, and explains what it cannot play", ()
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("\x1b[");
     expect(r.stdout).toMatch(/[%@#]/);
-    expect(r.stdout.replace(/\n$/, "").split("\n").every((l) => l.endsWith("\x1b[K"))).toBe(true);
+    expect(r.stdout.replace(/\n$/, "").split("\n").every((l) => l.startsWith("\x1b[2K"))).toBe(true);
   });
   test("a scene file is drawn by the kit it imports and played", () => {
     const r = play([join(dir, "ring.ts"), "--frames", "4", "--light"]);

@@ -27,7 +27,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <ascii-art id="missing" src="missing.json"></ascii-art>
 <ascii-art id="nosrc"></ascii-art>
 <ascii-art id="swap" src="dark.json" style="width:300px"></ascii-art>
-<ascii-art id="gone" src="motion.json" style="width:300px"></ascii-art>
+<ascii-art id="gone" src="slow.json" style="width:300px"></ascii-art>
 <div style="height:6000px"></div>
 <ascii-art id="below" src="motion.json" style="width:300px"></ascii-art>
 <script>const ticks = {}; new MutationObserver((ms) => { for (const m of ms) (ticks[m.target.id] ??= new Set()).add(m.target.getAttribute("data-frame")) }).observe(document.body, { subtree: true, attributeFilter: ["data-frame"] })</script>
@@ -35,7 +35,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0">
 <script type="module">
 const gone = document.getElementById("gone"), seen = new Set();
 new MutationObserver(() => seen.add(gone.getAttribute("data-frame"))).observe(gone, { attributeFilter: ["data-frame"] });
-gone.remove();
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => gone.remove(), 100)));
 const swap = document.getElementById("swap");
 swap.addEventListener("load", () => swap.setAttribute("src", "wide.json"), { once: true });
 setTimeout(() => {
@@ -50,8 +50,10 @@ const FILES: Record<string, string> = { "/": PAGE, "/ascii-art.js": PLAYER, "/mo
 let server: ReturnType<typeof Bun.serve>;
 
 beforeAll(() => {
-  server = Bun.serve({ port: 0, fetch: (req) => {
-    const path = new URL(req.url).pathname, body = FILES[path];
+  server = Bun.serve({ port: 0, fetch: async (req) => {
+    const path = new URL(req.url).pathname;
+    if (path === "/slow.json") await Bun.sleep(600);
+    const body = path === "/slow.json" ? motion : FILES[path];
     if (body === undefined) return new Response("not found", { status: 404 });
     return new Response(body, { headers: { "content-type": path.endsWith(".js") ? "text/javascript" : path === "/" ? "text/html" : "application/json" } });
   } });
