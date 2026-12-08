@@ -239,7 +239,8 @@ async function sceneClip(file, o) {
   } catch (e) {
     if (e instanceof ClipError)
       throw new PlayError(e.message.replace(/ Export a clip with: .*$/, " Update the skill so its kit and this player match"));
-    throw new PlayError(`${basename(file)}: ${e instanceof Error ? e.message : String(e)}`);
+    const message = e instanceof Error ? e.message : String(e);
+    throw new PlayError(message.startsWith(`${basename(file)}:`) ? message : `${basename(file)}: ${message}`);
   }
 }
 function ansiFrames(clip, mode, width, height) {

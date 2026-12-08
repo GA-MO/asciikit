@@ -141,7 +141,8 @@ function human(fn: string, raw: unknown): Rig {
   const o = options(fn, raw, ["pose", "phase", "view"]);
   const motion = o["pose"] === undefined ? "run" : pick(fn, "pose", o["pose"], HUMAN_MOTIONS, `. The human mesh moves; for a person standing, waving or thinking use human({ pose }) from the rig`);
   const phase = phaseOf(fn, o["phase"]);
-  const view = viewOf(fn, o["view"] ?? STRIDE_SIDE, CYCLE_VIEW);
+  const given = o["view"];
+  const view = viewOf(fn, isRecord(given) ? { ...STRIDE_SIDE, ...given } : (given ?? STRIDE_SIDE), CYCLE_VIEW);
   const g = load("human");
   return rigFrom(fn, `mesh human ${motion}`, g, sample(g, { clip: motion, at: phase }), view, `human|${motion}|${phase}|${view.join()}`);
 }

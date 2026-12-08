@@ -157,7 +157,7 @@ The camera never moves, so a figure has a `view: { yaw, pitch }` in degrees: `ya
 | `quadruped` | side-on, head on the left | -45 to 45 | -10 to 35 | `{ yaw: -15, pitch: 4 }` galloping, `{ yaw: -30, pitch: 6 }` standing |
 | `bird` | side-on, head on the left | -60 to 60 | -40 to 35 | |
 | `human` | facing you | any | -15 to 30 | |
-| `mesh("human")` | from the side (`yaw: -80`), heading left | 30 to 150 either way | -15 to 30 | the default |
+| `mesh("human")` | from the side (`yaw: -80`, kept when a `view` gives only `pitch`), heading left | 30 to 150 either way | -15 to 30 | the default |
 | `mesh("hand")` | palm toward you, fingers up | -60 to 60 | -40 to 40 | `{ yaw: -15 }` as a fist |
 
 Turn an animal 15 to 30° so the near legs separate from the far ones; head-on or from behind its legs stack into one post. A person walking or running needs the side view: seen within 30° of head-on the legs and arms stack in front of the body.

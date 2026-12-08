@@ -74,6 +74,7 @@ describe("asciikit plays clips and scenes, and explains what it cannot play", ()
   writeFileSync(join(dir, "broken.json"), '{"asciikit": 1, "cols": ');
   writeFileSync(join(dir, "notes.txt"), "hello");
   writeFileSync(join(dir, "plain.ts"), 'export const prompt = "x";\nexport const scene = { photo: "nope.png" };\n');
+  writeFileSync(join(dir, "noprompt.ts"), `import { sphere } from ${JSON.stringify(join(SKILL, "lib", "scene.ts").replaceAll("\\", "/"))};\nexport const scene = { parts: [sphere(1)] };\n`);
   writeFileSync(join(dir, "ring.ts"), `import { torus, type Scene } from ${JSON.stringify(join(SKILL, "lib", "scene.ts").replaceAll("\\", "/"))};\nexport const prompt = "a ring";\nexport const scene: Scene = { parts: [torus(1, 0.3).rotate(60, 0, 0)], cols: 24 };\n`);
   test("a clip prints its first frame when the output is not a terminal", () => {
     const r = play([join(dir, "ball.json")]);
@@ -100,6 +101,12 @@ describe("asciikit plays clips and scenes, and explains what it cannot play", ()
       expect(r.status).not.toBe(0);
       expect(r.stderr).toMatch(why);
     });
+  test("a scene error names the file once", () => {
+    const r = play([join(dir, "noprompt.ts"), "--frames", "4"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/^noprompt\.ts: must export prompt/m);
+    expect(r.stderr).not.toContain("noprompt.ts: noprompt.ts:");
+  });
   test("a folder with no clips says how to make one", () => {
     const empty = mkdtempSync(join(tmpdir(), "asciikit-empty-"));
     writeFileSync(join(empty, "package.json"), '{"type":"module"}');
