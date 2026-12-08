@@ -7,7 +7,7 @@
 <h1 align="center">asciikit</h1>
 
 <p align="center"><b>Describe a thing. Get shaded ASCII art you can paste anywhere.</b><br>
-A skill for any coding agent. It turns one sentence into a 3D scene, lights it, and draws it with <code> .:-=+*#%@</code> in graded grey. Text, ANSI, HTML, SVG or PNG, no dependencies.<br>
+A skill for any coding agent. It turns one sentence into a 3D scene, lights it, and draws it with <code> .:-=+*#%@</code> in graded grey. Text, ANSI, HTML, SVG or PNG, or a moving clip for a web page (<code>&lt;ascii-art&gt;</code>) or a terminal (<code>npx asciikit</code>). No dependencies.<br>
 <a href="#gallery">Gallery</a> · <a href="#install">Install</a> · <a href="#use">Use</a> · <a href="#the-kit">The kit</a> · <a href="#numbers">Numbers</a></p>
 
 It is not an image generator and not a hosted service. You describe the subject, the view, the light and the mood. The `asciikit` skill writes a short scene from simple solids, and the kit frames it, lights it with a point light and draws every cell. The same scene draws again, exactly, on Windows, macOS and Linux. The pictures above are three scenes from this repo, drawn by the kit into `docs/img/`.
@@ -89,7 +89,7 @@ claude plugin install asciikit --marketplace GA-MO/asciikit
 ### Claude app (claude.ai and the desktop app)
 
 1. Turn on code execution: Settings > Capabilities > Code execution and file creation. On Team and Enterprise plans, an owner turns on Skills under Organization settings.
-2. Download `asciikit.zip` from the latest release. `bun scripts/zip.ts` builds the same file from a clone.
+2. Download `asciikit.zip` from the latest release. `bun scripts/zip.ts` builds the same file from a clone. *Measured* on 2026-12-08 with `bun scripts/zip.ts`: 242,398 bytes, 82 files; the two bundled 3D models are 139,400 bytes of that before compression.
 3. Open Customize > Skills, click `+`, then upload `asciikit.zip`, and turn `asciikit` on.
 
 ### By hand
@@ -117,6 +117,31 @@ node skill/scripts/screenshot.ts out/fox.html
 
 `--bg auto` writes a dark and a light copy. On a light background the picture is printed, not inverted: a floor stays blank paper and glass prints as an outline.
 
+### On a web page
+
+```sh
+node skill/scripts/render.ts skill/examples/horse.ts --formats json --motion --bg auto --out site-assets
+```
+
+writes `horse.json` (every frame, for a dark and a light page) and copies the player `ascii-art.js` beside it. Then, in any page:
+
+```html
+<script type="module" src="ascii-art.js"></script>
+<ascii-art src="horse.json"></ascii-art>
+```
+
+The player is one file with no dependencies: 11,346 bytes, 4,100 gzip (`wc -c` and `gzip -9 -c | wc -c`, 2026-12-08). The element fills its box, plays only while it is on screen, shows the first frame to a viewer who asks for reduced motion, and follows their light or dark setting (`theme="dark"` or `"light"` fixes one). A missing or broken clip shows why in the box and in the console. The horse clip, 110 columns by 24 frames for both backgrounds, is 694,853 bytes and 46,494 gzip; one background or fewer `--frames` makes it smaller. `bun test skill/tests/web.test.ts` checks all of that in headless Chrome.
+
+### In a terminal
+
+```sh
+npx asciikit skill/examples/horse.ts            # draw the scene, then play it
+npx asciikit site-assets/horse.json --light --seconds 5
+npx asciikit site-assets                        # every clip in a folder
+```
+
+`--light` is for a terminal with a light background, `--seconds` stops it (otherwise Ctrl-C), `--cols` and `--frames` size a scene. It runs on Node 22.18 or later and on Bun (`bunx asciikit`); a clip also played on Node 22.15, which cannot run a `.ts` scene and says so. The package is `skill/`, whose `package.json` names the `asciikit` command; until it is on npm, run `npx --yes ./skill` or `node skill/bin/asciikit.mjs` from a clone.
+
 ## The kit
 
 `skill/lib/` builds and draws a scene and has no dependencies beyond Node. A scene file imports only from `skill/lib/scene.ts`:
@@ -133,11 +158,13 @@ export const scene: Scene = {
 };
 ```
 
-`node skill/scripts/render.ts` writes txt, ANSI, HTML, SVG and PNG. `export const scene = (t) => ({ parts })` makes a scene that changes with time, and `--motion` plays it. `skill/SKILL.md` is the whole guide: the solids, the lights (`upper-left`, `side`, `top`, `front-flat`, `faces`, `close`), gloss, glass, glow, the ground, and what still reads at 64 columns.
+Horses, deer, big cats, eagles, swans, people and hands come ready to pose: `quadruped("horse", { pose: "gallop", phase })`, `bird("eagle", { pose: "glide" })`, `human({ pose: "wave" })`, and two real 3D models, `mesh("human", { pose: "run" })` and `mesh("hand", { pose: "fist" })`. Each takes a `view` and refuses the angles where its outline stops reading, with the reason.
+
+`node skill/scripts/render.ts` writes txt, ANSI, HTML, SVG and PNG, and with `--formats json` a clip for the players above. `export const scene = (t) => ({ parts })` makes a scene that changes with time, and `--motion` plays it. `skill/SKILL.md` is the whole guide: the solids, the lights (`upper-left`, `side`, `top`, `front-flat`, `faces`, `close`), gloss, glass, glow, the ground, and what still reads at 64 columns.
 
 ## What is in `skill/examples/`
 
-Eleven scenes. Each `prompt` reads like an art direction: subject, view, light, mood. Between them they use every solid but the pyramid, every combiner including `blend()`, gloss, glass, glow, the ground, edges, and both point and even light. `bun test skill` fails if they stop covering that.
+Fourteen scenes. Each `prompt` reads like an art direction: subject, view, light, mood. Between them they use every solid but the pyramid, every combiner including `blend()`, the figures, gloss, glass, glow, the ground, edges, and both point and even light. `bun test skill` fails if they stop covering that.
 
 | Scene | What it is |
 |---|---|
@@ -145,7 +172,10 @@ Eleven scenes. Each `prompt` reads like an art direction: subject, view, light, 
 | `steel-ship.ts` | A polished steel ship lifting off, a bright edge and a dark side |
 | `planet.ts` | A ringed planet, cloud bands, a wide frame |
 | `whale.ts` | A whale, side view |
-| `stag.ts` | A stag carved as a faceted sculpture from `hull()` pieces, its antlers growing and shrinking |
+| `stag.ts` | A porcelain stag from the deer figure, one foreleg raised, steel antlers growing and shrinking |
+| `horse.ts` | A bronze stallion galloping in a circle, mane and tail streaming |
+| `hand.ts` | A hand closing into a fist and opening again, one finger after another |
+| `launch.ts` | A launch vehicle climbing across a wide frame, a plume with shock diamonds and a contrail |
 | `fox.ts` | A fox sitting, three-quarter view |
 | `dagger.ts` | An ornate dagger, wide frame, a highlight down the blade |
 | `neon.ts` | An OPEN sign in glowing letters |
@@ -166,6 +196,19 @@ Recognition by a model that saw only `skill/`. A fresh agent got a copy of `skil
 | 3 | 3, 2, 2 | 0 | 3 of 3 |
 | 4 | 4, 1, 3 | 0 | 2 of 3 |
 | 5 | 5, 1, 2 | 0 | 3 of 3 |
+
+Naming the figures. Each picture was drawn by `skill/scripts/render.ts` at 120 columns (`bun lab/20-bench/panel.ts`), and ten fresh judges per picture, each shown only that one screenshot, said what it shows. Answers and scenes are in [`lab/20-bench/naming.json`](lab/20-bench/naming.json); `bun test lab/20-bench` fails if a picture drops below 8 of 10.
+
+| picture | who wrote the scene | named |
+|---|---|---:|
+| a horse galloping | us, 2026-12-07 | 10 of 10 |
+| a deer standing | us | 10 of 10 |
+| a person running (mesh) | us | 10 of 10 |
+| a fist (mesh) | us | 10 of 10 |
+| a fist (rig of rounded parts) | us | 0 of 10, all said a foot |
+| a chrome stallion mid-gallop | a writer that read only `SKILL.md`, 2026-12-08 | 9 of 10 |
+| a runner, side view (Thai prompt) | the same writer | 9 of 10 |
+| a raised fist | the same writer | 10 of 10 |
 
 Fifteen pictures from five writers (14 named) is a small sample: it shows a new writer gets a recognisable picture from the guide alone, not a recognition rate.
 
@@ -206,7 +249,7 @@ The showcase build draws each new picture once per background and logs the time.
 | elephant | 21035 | 20569 |
 | padlock | 2106 | 2095 |
 
-The kit has no runtime dependencies: `skill/lib` imports only `node:zlib` and its own files. `bun test lab/portability.test.ts` fails on any Bun-only API in `skill/` or `site/`.
+The kit has no runtime dependencies: `skill/lib` imports only `node:zlib`, `node:fs`, `node:path`, `node:url` and its own files. `bun test lab/portability.test.ts` fails on any Bun-only API in `skill/` or `site/`.
 
 ## The lab
 
@@ -232,3 +275,8 @@ Pushing a tag that starts with `v` (for example `git tag v1.0.0 && git push orig
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The kit bundles two 3D models in `skill/lib/meshes/`, trimmed to the clips it uses (see [`NOTICE`](NOTICE)):
+
+- "Animated Human" by Quaternius, CC0 1.0 (public domain), https://poly.pizza/m/c3Ibh9I3udk
+- "Rigged Hand" by J-Toastie, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), https://poly.pizza/m/BEy8jbxm6A, converted and trimmed by asciikit. A picture drawn from `mesh("hand")` is an adaptation of it: credit the model where you publish one.
